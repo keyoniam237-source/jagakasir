@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Jaga Kasir · Aplikasi kasir warung bayar sekali, siap jualan dalam 10 menit</title><meta name="description" content="Kasir warung tanpa install, coba gratis 3 hari lalu bayar sekali: barang langsung lengkap dengan foto, stok otomatis, kasbon tertagih, dan laporan tutup toko ke WhatsApp pemilik."><link rel="canonical" href="https://jagakasir.my.id/tentang/">
+<meta property="og:title" content="Jaga Kasir · Aplikasi kasir warung bayar sekali, siap jualan dalam 10 menit"><meta property="og:description" content="Kasir warung tanpa install, coba gratis 3 hari lalu bayar sekali: barang langsung lengkap dengan foto, stok otomatis, kasbon tertagih, dan laporan tutup toko ke WhatsApp pemilik."><meta property="og:image" content="https://jagakasir.my.id/icon-512.png">
+<meta name="theme-color" content="#0F1B2D"><link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#0F1B2D;--gold:#B08D4F;--gold2:#C9A96A;--ink:#0F1B2D;--muted:#6B6F78;--line:#E4DCCB;--bg:#F6F2EA;--ok:#3F6B52;--r:18px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.6 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:800;line-height:1.15;letter-spacing:-.015em;margin:0;text-wrap:balance}
+a{color:var(--brand)}
+.w{max-width:1080px;margin:0 auto;padding:0 20px}
+.nav{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .w{display:flex;align-items:center;gap:14px;height:62px}
+.brand{display:flex;align-items:center;gap:8px;color:var(--brand);text-decoration:none;font:700 23px "Cormorant Garamond",Georgia,serif}
+.brand .mk{width:22px;height:29px}.brand b{letter-spacing:.1em}.brand span{color:var(--gold);font-weight:600}
+.nav nav{margin-left:auto;display:flex;gap:18px;align-items:center}.nav nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px 22px;font-weight:700;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:#fff;min-height:48px}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 8px 22px rgba(15,27,45,.22)}
+.btn.sm{min-height:40px;padding:8px 16px;font-size:14.5px}
+.muted{color:var(--muted)}
+footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0 40px;font-size:14px;color:var(--muted)}
+footer .w{display:flex;gap:18px;flex-wrap:wrap;align-items:center}footer a{color:var(--muted);text-decoration:none;font-weight:600}
+@media (max-width:640px){.nav nav a.hide{display:none}}
+
+.hero{background:linear-gradient(180deg,#F6F2EA 0%,#fff 100%);padding:56px 0 40px}
+.hero .w{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
+.tag{display:inline-block;background:#F3EAD8;color:#7A5C2A;font-weight:700;font-size:13px;border-radius:99px;padding:5px 12px;margin-bottom:14px}
+.hero h1{font-size:clamp(34px,5.4vw,56px);font-weight:800}.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p.lead{font-size:18.5px;color:var(--muted);margin:16px 0 24px;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap}.trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:20px;font-size:14px;color:var(--muted);font-weight:600}.trust span::before{content:"✓ ";color:var(--ok);font-weight:800}
+.phone{justify-self:center;width:290px;border-radius:38px;background:#0a1220;padding:12px;box-shadow:0 30px 70px rgba(15,27,45,.28)}
+.scr{border-radius:28px;overflow:hidden;background:#F6F2EA;height:560px;display:flex;flex-direction:column}
+.scr .tb{background:var(--brand);color:#fff;padding:14px 14px 12px;border-bottom:2px solid var(--gold);font:700 17px "Cormorant Garamond",serif;letter-spacing:.06em;display:flex;justify-content:space-between}
+.scr .tb small{font:600 11px "Plus Jakarta Sans",system-ui,sans-serif;opacity:.9}
+.scr .sr{margin:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px;color:var(--muted)}
+.scr .g{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:0 10px}
+.it{background:#fff;border-radius:10px;padding:6px;box-shadow:0 2px 8px rgba(15,27,45,.08);font-size:10px;font-weight:600;line-height:1.25}
+.it i{display:block;aspect-ratio:1;border-radius:7px;margin-bottom:4px;position:relative}
+.it b{display:block;color:var(--brand);font-size:11.5px;margin-top:3px}
+.it .q{position:absolute;top:4px;right:4px;background:var(--gold);color:#fff;border-radius:99px;font:800 10px/18px sans-serif;min-width:18px;text-align:center;font-style:normal}
+.scr .pb{margin:auto 10px 10px;background:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 8px 20px rgba(15,27,45,.18)}
+.scr .pb small{display:block;font-size:10px;color:var(--muted)}.scr .pb b{font:800 19px "Plus Jakarta Sans",system-ui,sans-serif}
+.scr .pb span{background:var(--brand);color:#fff;border-radius:10px;padding:8px 16px;font-weight:800;font-size:13px}
+.wa{margin:8px 10px 0;background:#E7F7EC;border-radius:12px;padding:8px 10px;font-size:10.5px;line-height:1.45;color:#0d4f2c}
+section{padding:56px 0}section h2{font-size:clamp(26px,3.6vw,38px);font-weight:800;margin-bottom:10px}section .sub{color:var(--muted);max-width:40em;margin:0 0 28px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:22px;background:#fff}
+.card .n{width:40px;height:40px;border-radius:12px;background:#F3EAD8;color:#7A5C2A;display:flex;align-items:center;justify-content:center;font:800 18px "Plus Jakarta Sans",system-ui,sans-serif;margin-bottom:12px}
+.card h3{font-size:19px;margin-bottom:6px}.card p{margin:0;color:var(--muted);font-size:15px}
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.feat div{background:var(--bg);border-radius:16px;padding:18px}.feat b{display:block;margin-bottom:4px}.feat span{font-size:14px;color:var(--muted)}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.steps div{counter-increment:s;padding:20px;border-left:4px solid var(--gold);background:#fff}.steps div::before{content:counter(s);font:700 38px "Cormorant Garamond",serif;color:var(--gold);display:block}
+.price,.price3{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:820px}.price3{grid-template-columns:repeat(3,1fr);max-width:none}.price3 .amt{font:800 30px "Plus Jakarta Sans",system-ui,sans-serif;margin:6px 0}.price3 ul{padding-left:18px;margin:10px 0 0;font-size:15px}.price3 li{margin:4px 0}.price3 .card.hl{border:2px solid var(--gold)}
+.price .card.hl{border:2px solid var(--gold)}.price .amt{font:800 34px "Plus Jakarta Sans",system-ui,sans-serif;margin:6px 0}.price ul{padding-left:18px;margin:10px 0 0;color:var(--ink);font-size:15px}.price li{margin:4px 0}
+.soon{display:inline-block;background:#FFF3D6;color:#6B4A00;border-radius:99px;font-size:12px;font-weight:700;padding:3px 10px}
+details{border-bottom:1px solid var(--line);padding:14px 0}details summary{font-weight:700;cursor:pointer;font-size:16.5px}details p{margin:8px 0 0;color:var(--muted)}
+.band{background:var(--brand);color:#fff;border-radius:24px;padding:36px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.band h2{color:#fff;margin:0}.band .btn{background:var(--gold2);color:var(--ink);border-color:var(--gold2)}.band{border-bottom:3px solid var(--gold)}
+@media (max-width:900px){.hero .w{grid-template-columns:1fr}.phone{display:none}.three,.steps{grid-template-columns:1fr}.feat{grid-template-columns:1fr 1fr}.price,.price3{grid-template-columns:1fr}}
+@media (max-width:480px){.feat{grid-template-columns:1fr}.hero{padding-top:36px}}
+</style></head><body>
+<header class="nav"><div class="w"><a class="brand" href="../tentang/"><svg class="mk" viewBox="30 24 136 178" aria-hidden="true"><defs><mask id="jkm" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="220"><rect width="200" height="220" fill="#fff"/><path d="M36 172 L156 106 V126 L36 192 Z" fill="#000"/></mask></defs><path d="M128 44 L152 30 V142 A56 56 0 0 1 40 142 V122 L64 110 V142 A32 32 0 0 0 128 142 Z" fill="#0F1B2D" mask="url(#jkm)"/><path d="M74 132 V84 L96 72 V132 Z" fill="#0F1B2D" mask="url(#jkm)"/><path d="M104 132 V64 L120 55 V132 Z" fill="#b08d4f" mask="url(#jkm)"/><path d="M40 176 L152 114.4 V126.4 L40 188 Z" fill="#b08d4f"/></svg><b>JAGA</b><span>Kasir</span></a><nav><a class="hide" href="../tentang/#fitur">Fitur</a><a class="hide" href="../tentang/#harga">Harga</a><a class="hide" href="../tentang/#tanya">Tanya jawab</a><a class="btn p sm" href="../">Buka aplikasi</a></nav></div></header>
+<main>
+<div class="hero"><div class="w"><div>
+<span class="tag">Coba gratis 3 hari · bayar sekali, pakai seterusnya</span>
+<h1>Kasir warung yang <em>siap jualan dalam 10 menit</em>.</h1>
+<p class="lead">Barang langsung lengkap dengan foto, stok terhitung otomatis, kasbon tertagih, dan laporan tutup toko masuk ke WhatsApp pemilik setiap malam.</p>
+<div class="cta"><a class="btn p" href="../">Coba gratis 3 hari</a><a class="btn" href="../?coba=1">Coba dulu tanpa daftar</a></div>
+<div class="trust"><span>Android, iPhone, laptop</span><span>Data tercadang online</span><span>Bisa jalan tanpa internet</span></div>
+</div>
+<div class="phone" aria-hidden="true"><div class="scr"><div class="tb"><span>JAGA Kasir</span><small>Warung Bu Sari</small></div><div class="sr">Cari barang atau scan…</div><div class="g"><div class="it"><i style="background:linear-gradient(160deg,#5ED35E 0 62%,#fff 62%)"></i>Teh Melati 350 ml<b>Rp3.600</b></div><div class="it"><i style="background:linear-gradient(160deg,#F2C14E 0 62%,#fff 62%)"><em class="q">3</em></i>Mi Goreng 85 g<b>Rp3.500</b></div><div class="it"><i style="background:linear-gradient(160deg,#4BA3F2 0 62%,#fff 62%)"><em class="q">2</em></i>Air Mineral 600 ml<b>Rp4.000</b></div><div class="it"><i style="background:linear-gradient(160deg,#C850C0 0 62%,#fff 62%)"></i>Keripik 140 g<b>Rp13.500</b></div><div class="it"><i style="background:linear-gradient(160deg,#E8743B 0 62%,#fff 62%)"><em class="q">5</em></i>Kopi Susu Sachet<b>Rp2.000</b></div><div class="it"><i style="background:linear-gradient(160deg,#3E3F9E 0 62%,#fff 62%)"></i>Roti Sisir 80 g<b>Rp8.000</b></div></div>
+<div class="wa"><b>Tutup toko · Warung Bu Sari</b><br>Omzet Rp1.284.000 (96 transaksi)<br>Laci dihitung Rp912.000 · <b>selisih pas</b></div>
+<div class="pb"><div><small>Total bayar · 10 barang</small><b>Rp27.500</b></div><span>Bayar</span></div></div></div>
+</div></div>
+
+<section><div class="w"><h2>Bukan sekadar aplikasi kasir</h2><p class="sub">Tiga hal yang paling sering membuat warung berhenti memakai aplikasi kasir, kami selesaikan dari awal.</p>
+<div class="three">
+<div class="card"><div class="n">1</div><h3>Tidak mengetik barang satu per satu</h3><p>Centang barang dari daftar siap pakai dan Katalog JAGA lengkap dengan foto, isi harga, selesai. Barang baru cukup discan, nama dan fotonya terisi sendiri.</p></div>
+<div class="card"><div class="n">2</div><h3>Pemilik tetap memantau dari jauh</h3><p>Penjaga masuk dengan PIN dan hanya bisa berjualan. Saat tutup toko, uang laci dihitung dan ringkasannya, termasuk selisih kas, terkirim ke WhatsApp pemilik.</p></div>
+<div class="card"><div class="n">3</div><h3>Data tidak hilang walau HP rusak</h3><p>Semua data tercadang online otomatis. Masuk dengan akun yang sama di HP baru, semua barang, struk, dan kasbon kembali.</p></div>
+</div></div></section>
+
+<section id="fitur" style="background:var(--bg)"><div class="w"><h2>Semua yang dibutuhkan warung</h2><p class="sub">Dirancang untuk warung kelontong, toko sembako, dan UMKM kecil.</p>
+<div class="feat">
+<div><b>Scan barcode</b><span>Pakai kamera HP. Barcode sama otomatis menambah jumlah.</span></div>
+<div><b>Foto barang</b><span>Barang tanpa barcode dikenali dari fotonya, makin lama makin pintar.</span></div>
+<div><b>Ketuk barang</b><span>Kartu barang bergambar dengan harga, cukup diketuk.</span></div>
+<div><b>Satuan &amp; grosir</b><span>Jual per pcs, renteng, atau dus. Harga grosir otomatis.</span></div>
+<div><b>Kasbon tertagih</b><span>Catat utang pelanggan dan kirim pengingat sopan lewat WhatsApp.</span></div>
+<div><b>Stok masuk cepat</b><span>Scan barang yang datang, stok langsung bertambah.</span></div>
+<div><b>Daftar belanja</b><span>Barang yang menipis jadi pesanan siap kirim ke grosir.</span></div>
+<div><b>Struk printer &amp; WA</b><span>Printer Bluetooth 58/80 mm, atau kirim struk lewat WhatsApp.</span></div>
+<div><b>QRIS warung</b><span>Tampilkan QRIS Anda di layar bayar, tercatat terpisah dari tunai.</span></div>
+<div><b>Laporan laba</b><span>Omzet, laba, barang terlaris, dan kas harian.</span></div>
+<div><b>Penjaga &amp; PIN</b><span>Menu harga, laba, dan pengaturan terkunci untuk penjaga.</span></div>
+<div><b>Jalan offline</b><span>Tetap bisa jualan saat sinyal hilang, tersinkron saat online.</span></div>
+</div></div></section>
+
+<section><div class="w"><h2>Mulai dalam 3 langkah</h2><p class="sub">Tanpa unduh aplikasi dari toko aplikasi. Buka di browser HP, lalu pasang ke layar utama bila mau.</p>
+<div class="steps"><div><h3>Daftar dengan WhatsApp</h3><p class="muted">Isi nama warung dan nomor WhatsApp, masukkan kode verifikasi. Akun langsung aktif.</p></div>
+<div><h3>Isi barang cepat</h3><p class="muted">Centang barang yang Anda jual, isi harga. Barang dari Katalog JAGA sudah lengkap dengan foto.</p></div>
+<div><h3>Mulai jualan</h3><p class="muted">Scan, foto, atau ketuk barang. Struk tercetak atau terkirim ke WhatsApp pembeli.</p></div></div></div></section>
+
+<section id="harga" style="background:var(--bg)"><div class="w"><h2>Harga: bayar sekali, pakai seterusnya</h2><p class="sub">Tanpa langganan bulanan. Coba semua fitur 3 hari (maksimal 30 transaksi), lalu pilih paket yang cocok untuk warung Anda.</p>
+<div class="price3">
+<div class="card"><h3>Coba gratis</h3><div class="amt">Rp0</div><span class="muted">3 hari atau 30 transaksi</span><ul><li>Semua fitur Lifetime Plus</li><li>Tanpa kartu kredit</li><li>Data tetap aman setelah masa coba</li></ul><p style="margin-top:16px"><a class="btn" href="../">Coba gratis 3 hari</a></p></div>
+<div class="card"><h3>Lifetime Basic</h3><div class="amt">Rp129.000</div><span class="muted">sekali bayar, untuk 1 warung</span><ul><li>Kasir: scan barcode, foto, dan ketuk barang</li><li>Stok, satuan lain, harga grosir</li><li>Kasbon &amp; pengingat WhatsApp</li><li>Struk printer Bluetooth &amp; WhatsApp</li><li>Laporan &amp; kas harian</li><li>Isi barang cepat, stok masuk cepat, daftar belanja</li><li>Cadangan online, 2 perangkat</li></ul><p style="margin-top:16px"><a class="btn p" href="../">Mulai coba</a></p></div>
+<div class="card hl"><h3>Lifetime Plus <span class="soon">+ Pendampingan</span></h3><div class="amt">Rp349.000</div><span class="muted">sekali bayar, untuk warung dengan penjaga</span><ul><li>Semua fitur Lifetime Basic</li><li>Penjaga dengan PIN, menu pemilik terkunci</li><li>Tutup toko: hitung laci &amp; laporan ke WhatsApp pemilik</li><li>3 perangkat</li><li>1–2 kali kunjungan atau video call: audit stok &amp; pelatihan sampai mandiri</li></ul><p style="margin-top:16px"><a class="btn p" href="../">Mulai coba</a></p></div>
+</div><p class="muted" style="font-size:14px;margin-top:14px">Kunjungan langsung di kota layanan JAGA; di kota lain pendampingan lewat video call. Pembayaran lewat WhatsApp resmi JAGA. <a href="../pembayaran/">Ketentuan pembayaran</a>.</p></div></section>
+
+<section id="tanya"><div class="w"><h2>Tanya jawab</h2>
+<details><summary>Berapa biayanya?</summary><p>Coba gratis dengan semua fitur selama 3 hari atau sampai 30 transaksi, mana yang lebih dulu. Setelah itu bayar sekali: Lifetime Basic Rp129.000 atau Lifetime Plus + Pendampingan Rp349.000. Tidak ada biaya bulanan. Data Anda tetap aman walau masa coba habis.</p></details>
+<details><summary>Perlu internet terus?</summary><p>Tidak. Jaga Kasir tetap bisa dipakai berjualan saat sinyal hilang. Data dicadangkan online begitu tersambung lagi.</p></details>
+<details><summary>Bisa di HP apa saja?</summary><p>HP Android, iPhone, tablet, dan laptop lewat browser. Tidak perlu mengunduh dari toko aplikasi; bisa dipasang ke layar utama seperti aplikasi.</p></details>
+<details><summary>Printer apa yang bisa dipakai?</summary><p>Printer thermal Bluetooth 58 mm atau 80 mm yang memakai perintah ESC/POS, tersambung langsung dari Chrome di Android. Di iPhone, struk dicetak lewat layar cetak perangkat atau dikirim lewat WhatsApp.</p></details>
+<details><summary>Bagaimana kalau HP hilang atau rusak?</summary><p>Masuk dengan akun yang sama di HP lain, semua data kembali dari cadangan online. Anda juga bisa mengeluarkan HP lama dari akun lewat dukungan JAGA.</p></details>
+<details><summary>Apakah data warung saya aman?</summary><p>Kata sandi disimpan terenkripsi, akses data hanya lewat akun Anda, dan jumlah perangkat per akun dibatasi. Baca <a href="../privasi/">kebijakan privasi</a> untuk rinciannya.</p></details>
+<div class="band" style="margin-top:40px"><div><h2>Siap jualan malam ini?</h2><p style="margin:6px 0 0;opacity:.92">Daftar 1 menit, isi barang 3 menit.</p></div><div class="cta"><a class="btn" href="../">Coba gratis 3 hari</a><a class="btn" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.6)" href="https://wa.me/62882008275023?text=Halo%20JAGA%2C%20saya%20mau%20tanya%20tentang%20Jaga%20Kasir." target="_blank" rel="noopener">Tanya lewat WhatsApp</a></div></div>
+</div></section></main>
+<footer><div class="w"><span>© 2026 JAGA · Jaga Kasir</span><a href="../tentang/">Tentang</a><a href="../privasi/">Kebijakan privasi</a><a href="../syarat/">Syarat layanan</a><a href="../pembayaran/">Ketentuan pembayaran</a><a href="https://wa.me/62882008275023?text=Halo%20JAGA%2C%20saya%20mau%20tanya%20tentang%20Jaga%20Kasir." target="_blank" rel="noopener">WhatsApp dukungan</a><a href="mailto:jagamanajemen@gmail.com">jagamanajemen@gmail.com</a></div></footer>
+</body></html>
