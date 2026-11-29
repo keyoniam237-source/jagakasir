@@ -702,7 +702,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v31';
+const APP_VER='jaga-kasir-v32';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2004,7 +2004,9 @@ const A={
     if(!u||!p){$('#lg-err').textContent='Isi nama pengguna dan kata sandi.';return}
     return loginAccount(u,p);
   },
-  'login-local':()=>startSession('local'),
+  'login-local':()=>trialPick(),
+  'trial-go':e=>startSession('local',e.dataset.t),
+  'trial-back':()=>showLogin(),
   'trial-register':()=>showRegister(),
   wizard:()=>wizard(),
   'wz-c':e=>{WZ.c=e.dataset.c;WZ.lim=48;wzRender();const l=$('#wz-list');if(l)l.scrollTop=0},
@@ -2558,7 +2560,14 @@ async function boot(){
   if(REG_PLAN&&isAcc()){const pl=REG_PLAN;REG_PLAN='';setTimeout(async()=>{try{const r=await rpc('jk_pay_request',{p_key:await devKey(),p_plan:pl});if(r.ok){invoiceSheet(r);sheetClose=()=>{if(!S.products.length&&!S.onb){S.onb=1;save();setTimeout(()=>RESTO()?restoStart():wizard(),200)}}}}catch(e){}},300);return}
   if(!S.demo&&!S.products.length&&!S.onb&&!WHO&&(isAcc()||SESS==='local')){S.onb=1;save();setTimeout(()=>{if(!$('#sheet-root').firstChild&&!$('#login-root').firstChild)(RESTO()?restoStart():wizard())},400)}
 }
-async function startSession(kind){SESS=kind;await Store.set('jk_session',kind);$('#login-root').innerHTML='';await boot();if(kind==='local'&&S&&!S.trialStart){S.trialStart=Date.now();save();render()}}
+async function startSession(kind,jenis){SESS=kind;await Store.set('jk_session',kind);$('#login-root').innerHTML='';await boot();if(kind==='local'&&S&&!S.trialStart){S.trialStart=Date.now();save();render()}
+  if(kind==='local'&&S&&jenis&&!S.sales.length&&(S.shop.type||'toko')!==jenis){S.shop.type=jenis;if(jenis==='resto'&&S.shop.footer==='Terima kasih, selamat belanja kembali')S.shop.footer='Terima kasih, selamat menikmati';if(jenis==='toko'&&S.shop.footer==='Terima kasih, selamat menikmati')S.shop.footer='Terima kasih, selamat belanja kembali';save();render()}}
+function trialPick(){const c=document.querySelector('#login-root .login-card')||document.querySelector('#login-root>div>div');if(!c){showLogin();return trialPick()}
+  c.innerHTML='<div class="login-head">'+MARK('mk')+'<div class="word"><b>JAGA</b> Kasir</div><h1>Coba Jaga Kasir</h1><p>Pilih jenis usaha yang ingin dicoba. Gratis 3 hari atau 30 transaksi, tanpa daftar.</p></div>'+
+  '<button class="catbtn" data-act="trial-go" data-t="toko">'+ico('barang')+'<span><b>Kasir warung / toko sembako</b><span class="muted small">Scan barcode, stok barang, harga grosir, katalog 1.000+ barang berfoto</span></span></button>'+
+  '<button class="catbtn" data-act="trial-go" data-t="resto">'+ico('dapur')+'<span><b>Kasir makanan & minuman</b><span class="muted small">Warung makan, kafe, kedai minuman: meja, pilihan & topping, dapur, bahan baku</span></span></button>'+
+  '<p class="muted small" style="margin:0">Jenis usaha bisa diganti kapan saja di menu Atur.</p>'+
+  '<button class="btn ghost block" data-act="trial-back">Kembali ke halaman masuk</button>'}
 (async function(){
   await Store.init();
   if(location.hash==='#pemilik'){
@@ -2566,7 +2575,7 @@ async function startSession(kind){SESS=kind;await Store.set('jk_session',kind);$
     OWN.key=await Store.get('jk_owner_key'); if(OWN.key) await ownerOpen(); else showOwnerLogin(); return;
   }
   SESS=await Store.get('jk_session');
-  if(/[?&]coba=1/.test(location.search)){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}if(!isAcc()&&SESS!=='local'){SESS='local';await Store.set('jk_session','local')}}
+  if(/[?&]coba=1/.test(location.search)){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}if(!isAcc()&&SESS!=='local'){showLogin();trialPick();return}}
   if(isAcc()){ACC=await Store.get('jk_account_'+SESS);
     if(!ACC){try{const r=await rpc('jk_me',{p_key:await devKey()});if(r&&r.account){ACC=r.account;await Store.set('jk_account_'+SESS,ACC)}}catch(e){if(e.expired){SESS=null;await Store.set('jk_session','')}}}
     if(!ACC){SESS=null;showLogin()}else{await Sync.load();await boot();
