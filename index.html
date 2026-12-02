@@ -702,7 +702,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v32';
+const APP_VER='jaga-kasir-v33';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1257,7 +1257,7 @@ function vBarang(){
   const low=S.products.filter(p=>(!trk(p)||p.stock>0)&&(trk(p)&&p.stock<=p.min)).length,out=S.products.filter(p=>(trk(p)&&p.stock<=0)).length;
   const val=S.products.reduce((a,p)=>a+Math.max(0,p.stock)*(p.buy||0),0);
   $('#view').innerHTML='<div class="wrap stack"><div class="row"><h2 class="grow">'+(RESTO()?'Menu &amp; bahan':'Barang &amp; stok')+'</h2>'+(RESTO()?'<button class="btn" data-act="rs-start">Siapkan menu</button>':'')+'<button class="btn primary" data-act="p-new">'+ico('plus')+(RESTO()?'Tambah menu':'Tambah barang')+'</button></div>'+bmSeg()+
-    '<div class="row acts"><button class="btn primary-soft" data-act="wizard">'+ico('barang')+'Pilih dari Katalog JAGA</button><button class="btn" data-act="sm-start">'+ico('scan')+'Stok masuk cepat</button><button class="btn" data-act="kulak">Daftar belanja'+(low+out?' · '+(low+out):'')+'</button><button class="btn" data-act="sup-list">Kontak supplier'+(sups().length?' · '+sups().length:'')+'</button></div>'+
+    '<div class="row acts">'+(RESTO()?'<button class="btn primary-soft" data-act="mk">'+ico('dapur')+'Pilih dari Katalog Menu</button>'+(isAcc()?'<button class="btn" data-act="wizard">'+ico('barang')+'Minuman & jajanan kemasan</button>':''):'<button class="btn primary-soft" data-act="wizard">'+ico('barang')+'Pilih dari Katalog JAGA</button>')+'<button class="btn" data-act="sm-start">'+ico('scan')+'Stok masuk cepat</button><button class="btn" data-act="kulak">Daftar belanja'+(low+out?' · '+(low+out):'')+'</button><button class="btn" data-act="sup-list">Kontak supplier'+(sups().length?' · '+sups().length:'')+'</button></div>'+
     '<div class="tiles"><div class="stat"><small>'+(RESTO()?'Jumlah menu':'Jenis barang')+'</small><b class="num">'+S.products.length+'</b></div><div class="stat"><small>Stok menipis</small><b class="num" style="color:'+(low?'var(--warn)':'inherit')+'">'+low+'</b></div>'+
     '<div class="stat"><small>Stok habis</small><b class="num" style="color:'+(out?'var(--bad)':'inherit')+'">'+out+'</b></div><div class="stat"><small>Nilai stok (harga beli)</small><b class="num">'+rp(val)+'</b></div></div>'+
     catPhNote('barang')+(!RESTO()&&!S.demo&&!WHO&&noPhoto().length&&!catPhMatches().length?'<button class="catbtn" data-act="cph-open">'+ico('barang')+'<span><b>Cari foto barang dari Katalog JAGA</b><span class="muted small">'+noPhoto().length+' barang belum berfoto</span></span></button>':'')+
@@ -1792,23 +1792,23 @@ async function wizard(){WZ={rows:[],q:'',c:'',sel:{},step:1,lim:48};
   let rows=[];try{rows=await wzFetch()}catch(e){if($('#sheet-root .sheet'))sheet('<div class="hd"><h2>Katalog JAGA</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><div class="empty">'+esc(e.message||'Katalog tidak bisa dimuat.')+'<br><button class="btn" data-act="wizard" style="margin-top:10px">Coba lagi</button></div>');return}
   if(!$('#sheet-root .sheet')||!WZ)return;
   const haveN=new Set(S.products.map(p=>normN(p.name))),haveC=new Set(S.products.map(p=>p.code).filter(Boolean));
-  WZ.rows=rows.map(x=>({id:x.id,name:x.name,cat:x.cat||'Lainnya',unit:x.unit||'pcs',code:x.code||'',price:x.price||0,photo:x.has_photo,have:haveN.has(normN(x.name))||(x.code&&haveC.has(x.code))}));
+  WZ.rows=rows.filter(x=>!RESTO()||KEMASAN.includes(x.cat)).map(x=>({id:x.id,name:x.name,cat:x.cat||'Lainnya',unit:x.unit||'pcs',code:x.code||'',price:x.price||0,photo:x.has_photo,have:haveN.has(normN(x.name))||(x.code&&haveC.has(x.code))}));if(RESTO())WZ.src='kemasan';
   wzShell();wzRender()}
-function wzShell(){
-  sheet('<div class="hd"><h2>Katalog JAGA</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
+function wzShell(){const mk=WZ&&WZ.src==='menu';
+  sheet('<div class="hd"><h2>'+(mk?'Katalog Menu JAGA':WZ&&WZ.src==='kemasan'?'Minuman & jajanan kemasan':'Katalog JAGA')+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     '<p class="muted small" style="margin:0" id="wz-help"></p>'+
-    '<div id="wz-top"><input type="search" id="wz-q" placeholder="Cari barang, misalnya indomie, gula, sabun" autocomplete="off" value="'+esc(WZ.q)+'"><div class="seg scroll" id="wz-cats"></div></div>'+
+    '<div id="wz-top"><input type="search" id="wz-q" placeholder="'+(mk?'Cari menu, misalnya nasi goreng, es teh, bakso':'Cari barang, misalnya indomie, gula, sabun')+'" autocomplete="off" value="'+esc(WZ.q)+'"><div class="seg scroll" id="wz-cats"></div></div>'+
     '<div id="wz-list"></div>'+
-    '<div class="wz-foot"><span class="muted small" id="wz-n">0 dipilih</span><span class="row" style="gap:8px"><button class="btn" data-act="wz-back" id="wz-back" hidden>Kembali</button><button class="btn pay" data-act="wz-next" id="wz-next" disabled>Lanjut isi harga</button></span></div>');
+    '<div class="wz-foot"><span class="muted small" id="wz-n">0 dipilih</span><span class="row" style="gap:8px"><button class="btn" data-act="wz-back" id="wz-back" hidden>Kembali</button><button class="btn pay" data-act="wz-next" id="wz-next" disabled>Lanjut isi harga</button></span></div>'+(mk?'<button class="btn ghost block" data-act="p-new">Menu saya tidak ada, tambah sendiri</button>':''));
   const sh=$('#sheet-root .sheet');if(sh)sh.classList.add('wzs')}
 function wzRender(){if(!WZ||!$('#wz-list'))return;const two=WZ.step===2;
-  $('#wz-help').textContent=two?'Isi harga jual tiap barang. Stok boleh diisi sekarang atau nanti lewat Stok masuk cepat.':WZ.rows.length+' barang berfoto. Ketuk barang yang Anda jual, nama, jenis, dan fotonya terisi otomatis.';
+  const mk=WZ.src==='menu';$('#wz-help').textContent=mk?(two?'Harga sudah terisi saran, ubah sesuai warung Anda. Pilihan ukuran dan topping ikut terisi, bisa diubah nanti.':WZ.rows.length+' contoh menu makanan & minuman. Ketuk menu yang Anda jual.'):two?'Isi harga jual tiap barang. Stok boleh diisi sekarang atau nanti lewat Stok masuk cepat.':WZ.rows.length+' barang berfoto. Ketuk barang yang Anda jual, nama, jenis, dan fotonya terisi otomatis.';
   $('#wz-top').hidden=two;$('#wz-back').hidden=!two;
   if(two){const l=Object.keys(WZ.sel).map(id=>WZ.rows.find(r=>r.id===id)).filter(Boolean);
     $('#wz-list').className='list wz';
     $('#wz-list').innerHTML=l.map(r=>{const s=WZ.sel[r.id];return '<div class="wz-row on"><div class="wz-l"><span class="th" data-wzimg="'+r.id+'">'+(WZPH[r.id]?'<img src="'+WZPH[r.id]+'" alt="">':esc(r.name.charAt(0)))+'</span><span><b>'+esc(r.name)+'</b><span class="muted small"><a href="#" data-act="wz-pick" data-id="'+r.id+'">hapus</a></span></span></div>'+
-      '<input type="text" inputmode="numeric" data-rp class="wz-p" data-id="'+r.id+'" placeholder="Harga jual" value="'+(s.price?fmt(s.price):'')+'" autocomplete="off">'+unitPick('wz'+r.id,s.unit||r.unit,s.uq||1,'data-wzu="'+r.id+'"')+
-      '<input type="text" inputmode="numeric" class="wz-s" data-id="'+r.id+'" placeholder="Stok" value="'+(s.stock||'')+'" autocomplete="off"></div>'}).join('')||'<div class="empty">Belum ada barang dipilih.</div>';
+      '<input type="text" inputmode="numeric" data-rp class="wz-p" data-id="'+r.id+'" placeholder="Harga jual" value="'+(s.price?fmt(s.price):'')+'" autocomplete="off">'+(r.menu?'':unitPick('wz'+r.id,s.unit||r.unit,s.uq||1,'data-wzu="'+r.id+'"')+
+      '<input type="text" inputmode="numeric" class="wz-s" data-id="'+r.id+'" placeholder="Stok" value="'+(s.stock||'')+'" autocomplete="off">')+'</div>'}).join('')||'<div class="empty">Belum ada barang dipilih.</div>';
     wzCount();return}
   const cnt={};WZ.rows.forEach(r=>cnt[r.cat]=(cnt[r.cat]||0)+1);
   $('#wz-cats').innerHTML='<button data-act="wz-c" data-c="" aria-pressed="'+(!WZ.c)+'">Semua</button>'+Object.keys(cnt).map(c=>'<button data-act="wz-c" data-c="'+esc(c)+'" aria-pressed="'+(WZ.c===c)+'">'+esc(c)+' <span class="muted">'+cnt[c]+'</span></button>').join('');
@@ -1817,9 +1817,9 @@ function wzRender(){if(!WZ||!$('#wz-list'))return;const two=WZ.step===2;
   $('#wz-list').className='cgrid wzg';
   $('#wz-list').innerHTML=show.length?show.map(r=>{const on=!!WZ.sel[r.id];return '<button class="pcard wzc'+(on?' on':'')+(r.have?' have':'')+'" data-act="wz-pick" data-id="'+r.id+'"'+(r.have?' disabled':'')+'><span class="pic" data-wzimg="'+r.id+'">'+(WZPH[r.id]?'<img src="'+WZPH[r.id]+'" alt="" loading="lazy">':esc(r.name.charAt(0)))+'</span>'+
       (on?'<i class="wzk">'+ico('check')+'</i>':'')+'<span class="nm">'+esc(r.name)+'</span><span class="muted small">'+(r.have?'Sudah ada di daftar Anda':esc(r.cat))+'</span></button>'}).join('')+
-    (l.length>WZ.lim?'<button class="btn block wz-more" data-act="wz-more">Tampilkan lagi ('+(l.length-WZ.lim)+')</button>':''):'<div class="empty">Tidak ada di katalog. Tutup lalu pakai Tambah barang untuk mengisi sendiri.</div>';
+    (l.length>WZ.lim?'<button class="btn block wz-more" data-act="wz-more">Tampilkan lagi ('+(l.length-WZ.lim)+')</button>':''):'<div class="empty">'+(mk?'Menu tidak ada di katalog. Pakai tombol tambah sendiri di bawah.':'Tidak ada di katalog. Tutup lalu pakai Tambah barang untuk mengisi sendiri.')+'</div>';
   wzCount();wzPhotos(show.filter(r=>r.photo).map(r=>r.id))}
-function wzCount(){const n=Object.keys(WZ.sel).length,e=$('#wz-n');if(e)e.textContent=n+' dipilih';const b=$('#wz-next');if(b){b.disabled=!n;b.textContent=WZ.step===2?(n?'Simpan '+n+' barang':'Simpan barang'):(n?'Lanjut isi harga · '+n:'Lanjut isi harga')}}
+function wzCount(){const n=Object.keys(WZ.sel).length,e=$('#wz-n');if(e)e.textContent=n+' dipilih';const b=$('#wz-next');if(b){b.disabled=!n;b.textContent=WZ.step===2?(n?'Simpan '+n+(WZ.src==='menu'?' menu':' barang'):'Simpan'):(n?'Lanjut isi harga · '+n:'Lanjut isi harga')}}
 function wzPick(id){const r=WZ.rows.find(x=>x.id===id);if(!r||r.have)return;if(WZ.sel[id])delete WZ.sel[id];else WZ.sel[id]={price:r.price||0,stock:0,unit:r.unit||'pcs',uq:1};
   if(WZ.step===2){if(!Object.keys(WZ.sel).length)WZ.step=1;return wzRender()}
   const b=document.querySelector('.wzc[data-id="'+CSS.escape(id)+'"]');if(b){b.classList.toggle('on',!!WZ.sel[id]);const k=b.querySelector('.wzk');if(WZ.sel[id]&&!k)b.insertAdjacentHTML('beforeend','<i class="wzk">'+ico('check')+'</i>');if(!WZ.sel[id]&&k)k.remove()}wzCount()}
@@ -1827,9 +1827,9 @@ async function wzSave(){const ids=Object.keys(WZ.sel),miss=ids.filter(id=>!WZ.se
   if(miss.length){toast('Isi harga jual untuk '+miss.length+' barang.');const f=document.querySelector('.wz-p[data-id="'+CSS.escape(miss[0])+'"]');if(f){f.focus();f.scrollIntoView({block:'center'})}return}
   const b=$('#wz-next');b.disabled=true;b.textContent='Menyimpan…';const rows=ids.map(id=>WZ.rows.find(r=>r.id===id)).filter(Boolean);
   await wzPhotos(rows.filter(r=>r.photo).map(r=>r.id));
-  const ts=Date.now();rows.forEach(r=>{if(r.code&&byCode(r.code))return;const s=WZ.sel[r.id],p={id:uid(),code:r.code,name:r.name,cat:r.cat==='Lainnya'?'':r.cat,unit:s.unit||r.unit,uq:s.uq||1,buy:0,sell:s.price,stock:s.stock||0,min:3,img:WZPH[r.id]||''};
+  const ts=Date.now();rows.forEach(r=>{if(r.menu){const o=MK_OPT[r.opt]||[[],[]];S.products.push({id:uid(),code:'',name:r.name,cat:r.cat,buy:0,sell:WZ.sel[r.id].price,stock:0,min:0,unit:'porsi',nost:true,img:WZPH[r.id]||'',vars:o[0].map(([n,p])=>({n,p})),tops:o[1].map(([n,p])=>({n,p})),rcp:[]});return}if(r.code&&byCode(r.code))return;const s=WZ.sel[r.id],p={id:uid(),code:r.code,name:r.name,cat:r.cat==='Lainnya'?'':r.cat,unit:s.unit||r.unit,uq:s.uq||1,buy:0,sell:s.price,stock:s.stock||0,min:3,img:WZPH[r.id]||''};
     S.products.push(p);if(p.stock)S.moves.push({ts,pid:p.id,qty:p.stock,type:'masuk'})});
-  S.onb=1;save();closeSheet();WZ=null;track('wizard');if(S.products.length)track('barang_pertama');render();toast(rows.length+' barang siap dijual.')}
+  S.onb=1;save();closeSheet();WZ=null;track('wizard');if(S.products.length)track('barang_pertama');render();toast(rows.length+(rows[0]&&rows[0].menu?' menu siap dijual. Atur resep di tiap menu kalau ingin stok bahan berkurang otomatis.':' barang siap dijual.'))}
 
 /* ============ aksi ============ */
 /* ============ JENIS USAHA · MAKANAN & MINUMAN ============ */
@@ -1967,6 +1967,27 @@ function restoFormRead(){const rows=(sel,num2)=>[...document.querySelectorAll(se
   const rcp=[...document.querySelectorAll('#pf-rcp .rrow')].map(r=>({b:r.querySelector('select').value,q:pnum(r.querySelector('input').value)})).filter(x=>x.b&&x.q>0);
   const t=$('#pf-trk');return {nost:t?!t.checked:false,vars:rows('#pf-vars .vrow'),tops:rows('#pf-tops .trow'),rcp}}
 /* contoh menu untuk mulai cepat */
+
+/* ---- Katalog Menu JAGA (warung makan & minum): contoh menu siap pakai, tanpa barang grosir ---- */
+const MK_CAT=[
+['Nasi & Lauk','🍛',[['Nasi Putih',5000],['Nasi Goreng',15000,1],['Nasi Goreng Seafood',22000],['Nasi Uduk',12000],['Nasi Kuning',12000],['Nasi Campur',18000],['Nasi Rames',15000],['Nasi Pecel',13000],['Nasi Ayam Geprek',18000,2],['Ayam Goreng + Nasi',22000,2],['Ayam Bakar + Nasi',25000,2],['Ayam Penyet',20000,2],['Lele Goreng + Nasi',17000,2],['Ikan Bakar + Nasi',28000],['Bebek Goreng + Nasi',30000,2],['Sate Ayam',20000],['Sate Kambing',30000],['Gado-gado',15000],['Ketoprak',14000],['Pecel Lele',17000,2],['Telur Dadar',5000],['Tempe Goreng',2000],['Tahu Goreng',2000],['Capcay',18000],['Nasi Babi Guling',30000],['Ayam Betutu',35000]]],
+['Mie & Bakso','🍜',[['Mie Goreng',14000,1],['Mie Rebus',14000,1],['Mie Ayam',13000,3],['Mie Ayam Bakso',17000,3],['Bakso Urat',16000,3],['Bakso Campur',15000,3],['Kwetiau Goreng',18000,1],['Bihun Goreng',15000,1],['Indomie Goreng Telur',10000,1],['Indomie Rebus Telur',10000,1],['Seblak',13000,4]]],
+['Soto & Sup','🍲',[['Soto Ayam',15000],['Soto Betawi',25000],['Rawon',25000],['Sop Buntut',45000],['Sop Iga',35000],['Sayur Asem',8000],['Tongseng',28000]]],
+['Camilan','🍟',[['Kentang Goreng',13000],['Pisang Goreng',10000],['Roti Bakar',15000,5],['Pisang Bakar',15000,5],['Cireng',10000],['Tahu Crispy',10000],['Martabak Telur',25000],['Martabak Manis',22000,5],['Dimsum',18000],['Gorengan (per biji)',2000],['Kerupuk',2000]]],
+['Kopi','☕',[['Kopi Hitam',6000,6],['Kopi Susu',8000,6],['Es Kopi Susu Gula Aren',18000,7],['Americano',18000,6],['Cappuccino',22000,6],['Caffe Latte',22000,6],['Kopi Tubruk',6000],['Kopi Sachet Seduh',5000,6]]],
+['Teh & Susu','🧋',[['Es Teh',4000,8],['Teh Manis Panas',4000],['Es Teh Lemon',8000,8],['Teh Tarik',10000,6],['Thai Tea',15000,7],['Es Susu Coklat',12000,7],['Matcha Latte',20000,7],['Susu Jahe',10000],['Wedang Jahe',8000]]],
+['Jus & Es','🥤',[['Es Jeruk',6000,8],['Jus Alpukat',15000,9],['Jus Mangga',13000,9],['Jus Jambu',12000,9],['Jus Semangka',12000,9],['Es Campur',15000],['Es Kelapa Muda',12000],['Es Buah',15000],['Es Cendol',12000],['Air Mineral Gelas',2000]]]];
+// pilihan & topping umum per jenis menu (nomor di kolom ke-3)
+const MK_OPT={1:[[['Biasa',0],['Spesial',5000]],[['Telur ceplok',4000],['Ayam suwir',6000],['Kerupuk',2000]]],2:[[['Dada',0],['Paha',0]],[['Sambal extra',2000],['Lalapan',2000],['Nasi tambah',5000]]],3:[[['Biasa',0],['Jumbo',5000]],[['Pangsit',2000],['Bakso tambah',5000]]],4:[[['Level 1',0],['Level 3',0],['Level 5',0]],[['Ceker',4000],['Sosis',3000],['Telur',4000]]],5:[[],[['Keju',4000],['Coklat',3000],['Susu',2000]]],6:[[['Panas',0],['Dingin',2000]],[['Extra shot',4000],['Gula aren',2000]]],7:[[['Reguler',0],['Large',4000]],[['Boba',3000],['Less sugar',0]]],8:[[['Panas',0],['Dingin',0],['Jumbo',2000]],[]],9:[[['Biasa',0],['Jumbo',4000]],[['Susu coklat',2000]]]};
+const MK_BG={'Nasi & Lauk':'#fde7c8','Mie & Bakso':'#fbe3d0','Soto & Sup':'#f9e0c6','Camilan':'#fff0bf','Kopi':'#ead9c8','Teh & Susu':'#f3e4d3','Jus & Es':'#dff3e3'};
+const MK_EMO=[[/kentang/i,'🍟'],[/pisang/i,'🍌'],[/roti|martabak manis/i,'🍞'],[/sate/i,'🍢'],[/ayam|bebek/i,'🍗'],[/ikan|lele/i,'🐟'],[/telur/i,'🍳'],[/tahu|tempe|gorengan|cireng|kerupuk/i,'🥟'],[/dimsum/i,'🥟'],[/martabak/i,'🥙'],[/gado|ketoprak|pecel|capcay|sayur/i,'🥗'],[/bakso|mie|kwetiau|bihun|indomie|seblak/i,'🍜'],[/soto|sop|rawon|tongseng/i,'🍲'],[/jeruk|lemon/i,'🍊'],[/alpukat/i,'🥑'],[/mangga/i,'🥭'],[/semangka/i,'🍉'],[/jambu/i,'🍹'],[/kelapa/i,'🥥'],[/es campur|es buah|cendol/i,'🍧'],[/air mineral/i,'💧'],[/matcha/i,'🍵'],[/thai|boba/i,'🧋'],[/coklat|susu jahe|wedang/i,'🥛'],[/teh/i,'🍵'],[/kopi|americano|cappuccino|latte/i,'☕'],[/nasi/i,'🍛']];
+function mkEmo(n,c){for(const [r,e] of MK_EMO)if(r.test(n))return e;return c}
+function mkImg(n,cat,e){return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="18" fill="'+(MK_BG[cat]||'#f3ead9')+'"/><text x="60" y="80" font-size="62" text-anchor="middle">'+e+'</text></svg>')}
+function mkRows(){const haveN=new Set(S.products.map(p=>normN(p.name)));const out=[];
+  MK_CAT.forEach(([cat,ce,l])=>l.forEach(([n,pr,o],i)=>{const id='mk:'+normN(n).replace(/[^a-z0-9]+/g,'-');WZPH[id]=mkImg(n,cat,mkEmo(n,ce));out.push({id,name:n,cat,unit:'porsi',code:'',price:pr,photo:false,opt:o||0,menu:1,have:haveN.has(normN(n))})}));return out}
+function menuKatalog(){WZ={rows:mkRows(),q:'',c:'',sel:{},step:1,lim:96,src:'menu'};wzShell();wzRender()}
+// barang kemasan untuk dijual lagi di warung makan: hanya minuman, jajanan, roti, kopi sachet, rokok
+const KEMASAN=['Minuman','Kopi Sachet','Jajanan Anak','Roti & Biskuit','Susu','Rokok'];
 function restoSample(){const B=[['Beras','gram',5000,1000,14],['Telur','butir',30,10,2000],['Mi telur','bungkus',20,5,3500],['Minyak goreng','ml',3000,500,18],['Ayam potong','potong',20,5,9000],['Teh celup','pcs',50,10,300],['Gula pasir','gram',3000,500,17],['Kopi bubuk','gram',1000,200,120],['Es batu','pcs',100,20,200]];
   const id={};B.forEach(([n,u,s,m,buy])=>{let b=bahan().find(x=>x.name===n);if(!b){b={id:uid(),name:n,unit:u,stock:s,min:m,buy};bahan().push(b)}id[n]=b.id});
   const M=[['Nasi Goreng','Makanan',15000,[{n:'Biasa',p:0},{n:'Spesial',p:5000}],[{n:'Telur ceplok',p:4000},{n:'Ayam suwir',p:6000},{n:'Kerupuk',p:2000}],[['Beras',150],['Telur',1],['Minyak goreng',15]]],
@@ -1979,9 +2000,10 @@ function restoSample(){const B=[['Beras','gram',5000,1000,14],['Telur','butir',3
   save();closeSheet();render();toast(k?k+' contoh menu dan bahan baku ditambahkan. Ubah harga dan resep sesuai warung Anda.':'Contoh menu sudah ada.')}
 function restoStart(){sheet('<div class="hd"><h2>Siapkan menu</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
   '<p class="muted" style="margin:0">Mulai dengan contoh menu lalu ubah harganya, atau tambah menu sendiri satu per satu.</p>'+
+  '<button class="catbtn" data-act="mk">'+ico('dapur')+'<span><b>Pilih dari Katalog Menu</b><span class="muted small">'+MK_CAT.reduce((a,c)=>a+c[2].length,0)+' menu makanan & minuman: nasi, mie, bakso, soto, kopi, jus, lengkap dengan harga saran</span></span></button>'+
   '<button class="catbtn" data-act="rs-sample">'+ico('dapur')+'<span><b>Isi contoh menu</b><span class="muted small">Nasi goreng, mie goreng, es teh, kopi susu, lengkap dengan pilihan, topping, dan resep</span></span></button>'+
   '<button class="catbtn" data-act="p-new">'+ico('plus')+'<span><b>Tambah menu sendiri</b><span class="muted small">Nama, harga, foto, pilihan ukuran, topping</span></span></button>'+
-  (isAcc()?'<button class="catbtn" data-act="wizard">'+ico('barang')+'<span><b>Minuman & jajanan kemasan dari Katalog JAGA</b><span class="muted small">Air mineral, teh botol, kerupuk, rokok, lengkap dengan foto</span></span></button>':''))}
+  (isAcc()?'<button class="catbtn" data-act="wizard">'+ico('barang')+'<span><b>Minuman & jajanan kemasan</b><span class="muted small">Air mineral, teh botol, roti, rokok untuk dijual lagi, lengkap dengan foto</span></span></button>':''))}
 const bmSeg=()=>RESTO()?'<div class="seg">'+[['menu','Menu'],['bahan','Bahan baku'+(bLow().length?' · '+bLow().length+' menipis':'')]].map(x=>'<button data-act="bm" data-m="'+x[0]+'" aria-pressed="'+(bmode===x[0])+'">'+x[1]+'</button>').join('')+'</div>':'';
 function jenisCard(){if(WHO)return '';const sh=S.shop;return '<div class="card stack"><h3>Jenis usaha</h3><div class="jn">'+JENIS.map(j=>'<label><input type="radio" name="jn" value="'+j[0]+'"'+((sh.type||'toko')===j[0]?' checked':'')+'><span><b>'+j[1]+'</b><span>'+j[2]+'</span></span></label>').join('')+'</div>'+
   '<div class="two"><label class="f">Jumlah meja (makanan & minuman)<input type="text" inputmode="numeric" id="jn-tables" value="'+(sh.tables||10)+'" autocomplete="off"></label><label class="ck" style="align-self:end"><input type="checkbox" id="jn-kp"'+(sh.kitchenPrint?' checked':'')+'><span><b>Cetak struk dapur</b><span class="muted small">Otomatis di printer saat pesanan dikirim ke dapur</span></span></label></div>'+
@@ -2008,7 +2030,7 @@ const A={
   'trial-go':e=>startSession('local',e.dataset.t),
   'trial-back':()=>showLogin(),
   'trial-register':()=>showRegister(),
-  wizard:()=>wizard(),
+  wizard:()=>wizard(), mk:()=>menuKatalog(),
   'wz-c':e=>{WZ.c=e.dataset.c;WZ.lim=48;wzRender();const l=$('#wz-list');if(l)l.scrollTop=0},
   'wz-pick':e=>{if(e.preventDefault)e.preventDefault();wzPick(e.dataset.id)},
   'wz-more':()=>{WZ.lim+=48;wzRender()},
