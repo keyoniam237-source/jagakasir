@@ -821,7 +821,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v34';
+const APP_VER='jaga-kasir-v35';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1905,7 +1905,7 @@ async function ownerMapRender(){
     '<div class="seg">'+[['semua','Semua'],['bayar','Berbayar'],['coba','Masa coba'],['habis','Coba habis']].map(x=>'<button data-act="omap-f" data-f="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
     '<div class="omap-wrap"><div id="omap" role="region" aria-label="Peta lokasi warung"></div><div class="omap-leg">'+Object.values(PLAN_C).map(c=>'<span><i style="background:'+c[1]+'"></i>'+c[0]+'</span>').join('')+'</div></div>'+
     (nopin.length?'<div class="card"><h3 style="margin-bottom:6px">Belum menandai lokasi · '+nopin.length+'</h3><p class="muted small" style="margin:0 0 8px">Warung menandai titiknya dari menu Atur → Lokasi warung. Kirim pengingat lewat WhatsApp.</p><div class="list">'+
-      nopin.map(a=>'<div class="item"><div class="grow"><b>'+esc(a.shop_name)+'</b><span class="muted small">'+esc(a.owner_name)+(a.address?' · '+esc(a.address):'')+'</span></div><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/'+esc(a.wa)+'?text='+encodeURIComponent('Halo '+a.owner_name+', ini JAGA. Mohon tandai lokasi '+a.shop_name+' di aplikasi Jaga Kasir: buka Atur → Lokasi warung → Tandai lokasi warung sekarang (lakukan saat berada di warung). Terima kasih.')+'">Ingatkan</a></div>').join('')+'</div></div>':'')+
+      nopin.map(a=>'<div class="item"><div class="grow"><b>'+esc(a.shop_name)+'</b><span class="muted small">'+esc(a.owner_name)+(a.address?' · '+esc(a.address):'')+'</span></div><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/'+esc(a.wa||'')+'?text='+encodeURIComponent('Halo '+a.owner_name+', ini JAGA. Mohon tandai lokasi '+a.shop_name+' di aplikasi Jaga Kasir: buka Atur → Lokasi warung → Tandai lokasi warung sekarang (lakukan saat berada di warung). Terima kasih.')+'">Ingatkan</a></div>').join('')+'</div></div>':'')+
     '</div></div>';
   try{await leafletLoad()}catch(e){$('#omap').innerHTML='<div class="empty">'+esc(e.message)+'</div>';return}
   if(OMAP){try{OMAP.remove()}catch(e){}OMAP=null}
@@ -1915,7 +1915,7 @@ async function ownerMapRender(){
     L.circleMarker([a.lat,a.lng],{radius:9,color:'#FFFFFF',weight:2,fillColor:c[1],fillOpacity:.95}).addTo(m)
       .bindPopup('<div class="mpop"><b>'+esc(a.shop_name)+'</b><span>'+esc(a.owner_name)+' · '+c[0]+'</span>'+(a.address?'<span>'+esc(a.address)+'</span>':'')+
         '<span>Daftar '+fmtDate(Date.parse(a.created_at))+(a.last_login?' · masuk '+fmtDate(Date.parse(a.last_login)):'')+'</span>'+
-        '<span class="mpop-a"><a href="'+mapsUrl(a.lat,a.lng)+'" target="_blank" rel="noopener">Rute (Google Maps)</a><a href="https://wa.me/'+esc(a.wa)+'" target="_blank" rel="noopener">WhatsApp</a></span></div>');
+        '<span class="mpop-a"><a href="'+mapsUrl(a.lat,a.lng)+'" target="_blank" rel="noopener">Rute (Google Maps)</a>'+(a.wa?'<a href="https://wa.me/'+esc(a.wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</span></div>');
     return [a.lat,a.lng]});
   if(pts.length===1)m.setView(pts[0],15);else if(pts.length)m.fitBounds(pts,{padding:[30,30],maxZoom:15});
   setTimeout(()=>m.invalidateSize(),60)}
@@ -2289,7 +2289,7 @@ const A={
       '<div class="two"><label class="f">Metode<select id="op-method">'+PAY_METHODS.concat(['Gratis / promo']).map(m=>'<option>'+m+'</option>').join('')+'</select></label><label class="f">Catatan<input type="text" id="op-note" autocomplete="off"></label></div>'+
       (a.plan==='plus'?'':'<button class="btn pay block" data-act="op-pay">Catat pembayaran &amp; aktifkan</button>')+
       '<button class="btn block" data-act="op-set" data-p="trial">Perpanjang masa coba 3 hari + 30 transaksi</button>'+
-      '<a class="btn block" target="_blank" rel="noopener" href="https://wa.me/'+a.wa+'?text='+encodeURIComponent('Halo '+a.owner_name+', ini JAGA. Terima kasih sudah memakai Jaga Kasir untuk '+a.shop_name+'.')+'">WhatsApp warung</a>')},
+      '<a class="btn block" target="_blank" rel="noopener" href="https://wa.me/'+(a.wa||'')+'?text='+encodeURIComponent('Halo '+a.owner_name+', ini JAGA. Terima kasih sudah memakai Jaga Kasir untuk '+a.shop_name+'.')+'">WhatsApp warung</a>')},
   'op-pay':async()=>{const id=$('#op-id').value,pl=$('#op-plan').value,amt=num($('#op-amt').value),m=$('#op-method').value;
     try{const r=await rpc('jk_owner_pay_manual',{p_key:OWN.key,p_account:id,p_plan:pl,p_amount:m==='Gratis / promo'?0:amt,p_method:m,p_note:$('#op-note').value.trim()});if(!r.ok)return toast(r.error);closeSheet();await ownerOpen();toast('Pembayaran tercatat dan paket aktif.')}catch(err){toast(err.message)}},
   'op-set':async e=>{const id=$('#op-id').value,p=e.dataset.p;try{const r=await rpc('jk_owner_set_plan',{p_key:OWN.key,p_id:id,p_plan:p,p_days:3});if(!r.ok)return toast(r.error);closeSheet();await ownerOpen();toast(p==='trial'?'Masa coba diperpanjang 3 hari dan 30 transaksi.':'Paket aktif. Minta warung membuka ulang aplikasi.')}catch(err){toast(err.message)}},
@@ -3135,11 +3135,9 @@ async function loginAccount(u,p){
 }
 function showRegister(){
   $('#login-root').innerHTML='<div class="login"><div class="login-card">'+
-    '<div class="login-head">'+MARK('mk')+'<div class="word"><b>JAGA</b> Kasir</div><h1>Daftar akun warung</h1><p>Coba gratis 3 hari atau 30 transaksi. Verifikasi nomor WhatsApp, akun langsung aktif.</p></div>'+
+    '<div class="login-head">'+MARK('mk')+'<div class="word"><b>JAGA</b> Kasir</div><h1>Daftar akun warung</h1><p>Coba gratis 3 hari atau 30 transaksi. Cukup nama warung, nama pengguna, dan kata sandi. Akun langsung aktif.</p></div>'+
     '<label class="f">Nama warung<input type="text" id="rg-shop" autocomplete="organization"></label>'+
     '<label class="f">Nama pemilik<input type="text" id="rg-name" autocomplete="name"></label>'+
-    '<label class="f">Nomor WhatsApp<input type="tel" id="rg-wa" inputmode="tel" placeholder="0812xxxxxxxx" autocomplete="tel"></label>'+
-    '<div class="otp-box" id="rg-otp-box" hidden><label class="f">Kode verifikasi WhatsApp<span class="row" style="flex-wrap:nowrap"><input class="grow" type="text" inputmode="numeric" maxlength="6" id="rg-otp" autocomplete="one-time-code" placeholder="6 angka" style="width:auto"><button class="btn" type="button" data-act="otp-send" id="otp-btn">Kirim kode</button></span></label><p class="small muted" id="otp-msg" style="margin:0">Tekan Kirim kode, lalu masukkan kode dari WhatsApp.</p></div>'+
     '<label class="f">Alamat warung<input type="text" id="rg-addr" autocomplete="street-address"></label>'+
     '<label class="f">Nama pengguna (untuk masuk)<input type="text" id="rg-user" autocapitalize="none" spellcheck="false" placeholder="contoh: warungsari" autocomplete="username"></label>'+
     '<div class="two"><label class="f">Kata sandi<input type="password" id="rg-pass" autocomplete="new-password"></label><label class="f">Ulangi kata sandi<input type="password" id="rg-pass2" autocomplete="new-password"></label></div>'+
@@ -3151,22 +3149,19 @@ function showRegister(){
     '<button class="btn pay block" data-act="register" id="rg-btn">Daftar</button>'+
     '<button class="btn ghost block" data-act="to-login">Sudah punya akun? Masuk</button></div></div>';
   setTimeout(()=>{const u=$('#rg-shop');if(u&&(!document.activeElement||document.activeElement===document.body))u.focus()},50);
-  rpc('jk_otp_status',{}).then(r=>{const bx=$('#rg-otp-box');if(bx&&r&&r.on)bx.hidden=false}).catch(()=>{});
 }
 let REG_PLAN='';
 async function doRegister(){
   const v=id=>($('#'+id).value||'').trim(),err=$('#lg-err');err.textContent='';
-  const d={p_username:v('rg-user').toLowerCase(),p_pass:$('#rg-pass').value,p_shop:v('rg-shop'),p_name:v('rg-name'),p_wa:v('rg-wa'),p_address:v('rg-addr'),p_setup:{jenis:(document.querySelector('[name=rg-jenis]:checked')||{}).value||'toko'}};
+  const d={p_username:v('rg-user').toLowerCase(),p_pass:$('#rg-pass').value,p_shop:v('rg-shop'),p_name:v('rg-name'),p_wa:'',p_address:v('rg-addr'),p_setup:{jenis:(document.querySelector('[name=rg-jenis]:checked')||{}).value||'toko'}};
   if(d.p_shop.length<2)return err.textContent='Isi nama warung.';
   if(d.p_name.length<2)return err.textContent='Isi nama pemilik warung.';
-  if(!/^[0-9+\-\s]{9,}$/.test(d.p_wa))return err.textContent='Isi nomor WhatsApp yang benar.';
   if(!/^[a-z0-9_.]{3,24}$/.test(d.p_username))return err.textContent='Nama pengguna 3-24 huruf kecil, angka, titik, atau garis bawah, tanpa spasi.';
   if(d.p_pass.length<6)return err.textContent='Kata sandi minimal 6 karakter.';
   if(d.p_pass!==$('#rg-pass2').value)return err.textContent='Kedua kata sandi tidak sama.';
-  const ob=$('#rg-otp-box');if(ob&&!ob.hidden){d.p_otp=($('#rg-otp').value||'').trim();if(!/^\d{6}$/.test(d.p_otp)){err.textContent='Masukkan 6 angka kode verifikasi dari WhatsApp. Tekan Kirim kode jika belum menerimanya.';return $('#rg-otp').focus()}}
   const b=$('#rg-btn');b.disabled=true;
   try{const r=await rpc('jk_register',d);
-    if(!r||!r.ok){err.textContent=(r&&r.error)||'Pendaftaran gagal.';if(r&&r.otp){const bx=$('#rg-otp-box');if(bx){bx.hidden=false;$('#rg-otp').focus()}}return}
+    if(!r||!r.ok){err.textContent=(r&&r.error)||'Pendaftaran gagal.';return}
     if(r.status==='active'){const pl=(document.querySelector('[name=rg-plan]:checked')||{}).value;REG_PLAN=pl==='basic'||pl==='plus'?pl:'';toast('Akun aktif. Selamat datang!');return loginAccount(d.p_username,d.p_pass)}
     showLogin(); $('#lg-user').value=d.p_username;
     const ok=$('#lg-ok');ok.hidden=false;ok.textContent='Pendaftaran '+d.p_shop+' terkirim. Akun aktif setelah disetujui JAGA, lalu masuk dengan nama pengguna dan kata sandi tadi.';
@@ -3265,7 +3260,7 @@ function ownerRender(){
     '<div class="seg">'+[['pending','Menunggu'],['active','Aktif'],['disabled','Nonaktif'],['rejected','Ditolak'],['semua','Semua']].map(f=>'<button data-act="owner-f" data-f="'+f[0]+'" aria-pressed="'+(OWN.f===f[0])+'">'+f[1]+(f[0]!=='semua'&&cnt(f[0])?' · '+cnt(f[0]):'')+'</button>').join('')+'</div>'+
     (l.length?'<div class="accs">'+l.map(a=>{const plan=a.plan==='plus'?'Lifetime Plus':a.plan==='basic'?'Lifetime Basic':(a.trial_until&&Date.parse(a.trial_until)<Date.now()?'Masa coba habis':'Masa coba s/d '+fmtDate(Date.parse(a.trial_until||Date.now())));
       return '<div class="card acc2"><div class="acc-h"><span class="av">'+esc((a.shop_name||'?').trim().charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(a.shop_name)+'</b><span class="muted small">'+esc(a.owner_name)+' · @'+esc(a.username)+'</span></div><span class="pill '+ST[a.status][1]+'">'+ST[a.status][0]+'</span></div>'+
-      '<dl class="acc-m"><div><dt>Paket</dt><dd>'+esc(plan)+'</dd></div><div><dt>WhatsApp</dt><dd class="num">+'+esc(a.wa)+'</dd></div><div><dt>Perangkat</dt><dd class="num">'+(a.devices||0)+(a.max_devices?' / '+a.max_devices:' · bebas')+'</dd></div>'+
+      '<dl class="acc-m"><div><dt>Paket</dt><dd>'+esc(plan)+'</dd></div><div><dt>WhatsApp</dt><dd class="num">'+(a.wa?'+'+esc(a.wa):'Tidak diisi')+'</dd></div><div><dt>Perangkat</dt><dd class="num">'+(a.devices||0)+(a.max_devices?' / '+a.max_devices:' · bebas')+'</dd></div>'+
         '<div><dt>Lokasi</dt><dd>'+(a.lat!=null?'<a href="'+mapsUrl(a.lat,a.lng)+'" target="_blank" rel="noopener">Lihat peta</a>':'<span class="muted">Belum ditandai</span>')+'</dd></div>'+
         '<div><dt>Terdaftar</dt><dd>'+fmtDate(Date.parse(a.created_at))+'</dd></div><div><dt>Terakhir masuk</dt><dd>'+(a.last_login?fmtDate(Date.parse(a.last_login)):'<span class="muted">-</span>')+'</dd></div>'+
         '<div><dt>Cadangan</dt><dd>'+(a.backup_at?fmtDate(Date.parse(a.backup_at))+' '+fmtTime(Date.parse(a.backup_at)):'<span class="muted">Belum ada</span>')+'</dd></div></dl>'+
