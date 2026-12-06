@@ -436,6 +436,10 @@ details.more summary{font-weight:700;cursor:pointer;color:var(--brand)}
 .upick .up-q{width:58px!important;min-width:0;text-align:center;padding-left:4px;padding-right:4px}
 .upick .up-s{min-height:38px;flex:1 1 auto;min-width:84px;max-width:130px}
 .upick .up-c{width:96px!important;min-width:0}
+.sess-bar{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:121;display:flex;gap:12px;align-items:center;background:#7A2E26;color:#fff;padding:10px 12px 10px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(15,27,45,.35);font-size:13.5px;max-width:calc(100vw - 24px);width:max-content}
+.sess-bar>span{display:flex;gap:8px;align-items:flex-start}.sess-bar .i{width:18px;height:18px;flex:none;margin-top:1px}.sess-bar .btn{min-height:38px;padding:7px 14px;flex:none}
+.chip.out{gap:5px}.chip.out .i{width:15px;height:15px}
+@media (max-width:599px){.chip.out span{display:none}.chip.out{padding:5px 8px}}
 .upd-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:120;display:flex;gap:12px;align-items:center;background:var(--ink);color:#fff;padding:10px 12px 10px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(15,27,45,.35);font-weight:600;font-size:14px}
 .wz-foot{position:static;margin-top:auto}
 @media (max-width:600px){.sheet.wzs{height:94vh;max-width:100%}.sheet.wzs .wzg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
@@ -797,7 +801,7 @@ const ico=n=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</sv
 const Store={
   idb:null, mode:'memori', mem:{}, late:null,
   // kunci kecil penting (sesi, akun, kunci perangkat, status sinkron) disimpan ganda: IndexedDB + localStorage
-  keep:k=>/(_session|_account_|_branch_|_brn_|_devkey|_owner_key|_rev_|_dirty_|_at_|_fq_|_fd_)/.test(k),
+  keep:k=>/(_session|_account_|_branch_|_brn_|_sk_|_devkey|_owner_key|_rev_|_dirty_|_at_|_fq_|_fd_)/.test(k),
   async init(){
     const open=new Promise((res,rej)=>{try{const rq=indexedDB.open('jaga-kasir',1);
       rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error);rq.onblocked=()=>{}}catch(e){rej(e)}});
@@ -821,7 +825,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v35';
+const APP_VER='jaga-kasir-v36';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -839,7 +843,7 @@ async function rpc(fn,args,ms){
     throw new Error(d&&d.hint||'Server sedang bermasalah. Coba lagi sebentar.')}
   return d;
 }
-async function devKey(){let k=await Store.get('jk_devkey');if(!k||k.length<20){k=randKey();await Store.set('jk_devkey',k)}return k}
+async function devKey(){if(typeof SESS==='string'&&SESS.startsWith('acc:')){const sk=await Store.get('jk_sk_'+SESS);if(sk&&sk.length>=20)return sk}let k=await Store.get('jk_devkey');if(!k||k.length<20){k=randKey();await Store.set('jk_devkey',k)}return k}
 const blank=()=>({v:1,shop:{name:'',address:'',phone:'',footer:'Terima kasih, selamat belanja kembali',paper:58,autoPrint:false,type:'toko',tables:10},
   orders:[],tickets:[],bahan:[],ctx:{type:'',table:'',oid:''},products:[],sales:[],moves:[],expenses:[],suppliers:[],modal:{},cart:[],seq:{day:'',n:0},demo:false});
 function normalize(d){const s=Object.assign(blank(),d);s.shop=Object.assign(blank().shop,d.shop||{});
@@ -921,6 +925,7 @@ function render(){
   $('#printer-chip').className='chip'+(PR.ch?' on':''); const pq=pending().length;$('#printer-label').textContent=(PR.ch?(PR.name||'Printer siap'):'Tanpa printer')+(pq?' · '+pq+' antre':'');
   if(WHO&&!['kasir','riwayat','dapur'].includes(view))view='kasir';if(view==='dapur'&&!RESTO())view='kasir';
   const pc=$('#printer-chip');let wc=$('#who-chip');if(!wc){wc=document.createElement('button');wc.id='who-chip';wc.className='chip who';wc.dataset.act='who-menu';pc.parentNode.insertBefore(wc,pc)}
+  let lo=$('#out-chip');if(!lo){lo=document.createElement('button');lo.id='out-chip';lo.className='chip out';lo.dataset.act='out-menu';lo.setAttribute('aria-label','Keluar');lo.title='Keluar';lo.innerHTML=ico('keluar')+'<span>Keluar</span>';pc.parentNode.insertBefore(lo,pc.nextSibling)}lo.hidden=!isAcc()&&SESS!=='local';
   wc.hidden=!WHO;if(WHO)wc.innerHTML=WHO.id==='_br'?ico('kunci')+esc(WHO.name):'Penjaga: '+esc(WHO.name);
   if(view==='cabang'&&!isMain())view='kasir';
   ({kasir:vKasir,dapur:vDapur,barang:vBarang,riwayat:vRiwayat,laporan:vLaporan,pengaturan:vAtur,cabang:vCabang})[view]();
@@ -941,6 +946,7 @@ function pickList(){
 }
 function pickHtml(){
   const l=pickList();
+  if(!S.products.length&&WHO) return '<div class="empty">'+(RESTO()?'Belum ada menu.':'Belum ada barang.')+'<br><span class="small">'+(isBr()?'Minta pemilik menekan "'+(RESTO()?'Kirim menu':'Kirim barang')+'" untuk cabang ini, atau buka menu kepala cabang.':'Minta pemilik menambahkannya.')+'</span></div>';
   if(!S.products.length) return RESTO()?'<div class="empty">Belum ada menu.<br><button class="btn primary" data-act="rs-start" style="margin-top:10px">Siapkan menu</button></div>':'<div class="empty">Belum ada barang di daftar.<br><button class="btn primary" data-act="p-new" style="margin-top:10px">Tambah barang pertama</button></div>';
   if(!l.length) return '<div class="empty">Tidak ada barang bernama "'+esc(q)+'". <button class="btn" data-act="p-new" data-name="'+esc(q)+'">Tambah barang ini</button></div>';
   return l.map(p=>tileHtml(p,'add')).join('');
@@ -1752,7 +1758,8 @@ let PINFN=null;
 async function ownerPinOk(pin){return (!!S.shop.ownerPin&&await pinHash('owner',pin)===S.shop.ownerPin)||await brMgrOk(pin)}
 function needOwner(fn){if(!WHO)return fn();pinSheet(isBr()?'PIN kepala cabang':'PIN pemilik',isBr()?'Langkah ini butuh PIN kepala cabang atau PIN pemilik.':'Langkah ini butuh izin pemilik warung.',async pin=>{if(await ownerPinOk(pin)){closeSheet();fn();return true}return false})}
 function staffMenu(){if(!WHO)return;sheet('<div class="hd"><h2>'+(WHO.id==='_br'?esc(WHO.name):'Penjaga: '+esc(WHO.name))+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
-  '<button class="btn primary block" data-act="close-shop">'+ico('jam')+'Tutup toko & absen pulang</button>'+((S.staff||[]).length?'<button class="btn block" data-act="who-switch">'+(WHO.id==='_br'?'Pilih penjaga':'Ganti penjaga')+'</button>':'')+'<button class="btn block" data-act="who-owner">'+ico('kunci')+(isBr()?'Buka menu kepala cabang':'Masuk sebagai pemilik')+'</button>')}
+  '<button class="btn primary block" data-act="close-shop">'+ico('jam')+'Tutup toko & absen pulang</button>'+((S.staff||[]).length?'<button class="btn block" data-act="who-switch">'+(WHO.id==='_br'?'Pilih penjaga':'Ganti penjaga')+'</button>':'')+'<button class="btn block" data-act="who-owner">'+ico('kunci')+(isBr()?'Buka menu kepala cabang':'Masuk sebagai pemilik')+'</button>'+
+    '<button class="btn ghost danger block" data-act="'+(isBr()?'logout':'logout-owner')+'">'+ico('keluar')+(isBr()?'Keluar dari cabang':'Keluar dari akun')+'</button>')}
 function staffPick(){const l=S.staff||[];if(!l.length)return toast('Tambahkan penjaga dulu di menu Atur.');
   sheet('<div class="hd"><h2>Absen masuk: siapa yang jaga?</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted small" style="margin:0">Pilih nama lalu masukkan PIN. Jam masuk tercatat sebagai mulai kerja.</p><div class="list">'+l.map(s=>'<button class="item" data-act="who-pick" data-id="'+s.id+'"><span class="th">'+esc(s.name.charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(s.name)+'</b><span class="muted small">'+(attOpen(s.id)[0]?'Sedang kerja sejak '+fmtTime(attOpen(s.id)[0].in):'Masuk dengan PIN')+'</span></div></button>').join('')+'</div>')}
 function staffCard(){const l=S.staff||[];
@@ -2333,9 +2340,9 @@ const A={
   'pass-change':()=>sheet('<div class="hd"><h2>Ganti kata sandi</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><label class="f">Kata sandi sekarang<input type="password" id="pc-old" autocomplete="current-password"></label><label class="f">Kata sandi baru (min. 6)<input type="password" id="pc-new" autocomplete="new-password"></label><label class="f">Ulangi kata sandi baru<input type="password" id="pc-new2" autocomplete="new-password"></label><button class="btn primary block" data-act="pass-save">Simpan kata sandi</button>'),
   'pass-save':async()=>{const n=$('#pc-new').value;if(n.length<6)return toast('Kata sandi baru minimal 6 karakter.');if(n!==$('#pc-new2').value)return toast('Kedua kata sandi baru tidak sama.');
     try{const r=await rpc('jk_change_pass',{p_key:await devKey(),p_old:$('#pc-old').value,p_new:n});if(!r.ok)return toast(r.error);closeSheet();toast('Kata sandi diganti. Perangkat lain perlu masuk lagi.')}catch(e){if(e.expired)return sessionEnded(e.message);toast(e.message)}},
-  logout:()=>SESS==='local'?confirmSheet('Keluar dari mode coba?','Data coba tetap ada di HP ini dan ikut pindah ke akun saat Anda mendaftar.','Keluar',async()=>{WHO=null;SESS=null;S=null;await Store.set('jk_session','');showLogin()}):confirmSheet(isBr()?'Keluar dari cabang?':'Keluar dari akun?',isAcc()?(Sync.dirty?'Ada perubahan yang belum tersimpan online. Sambungkan internet dulu supaya tidak hilang. ':'Semua data sudah tersimpan online. ')+(isBr()?'Masuk lagi dengan kode cabang dan PIN cabang.':'Masuk lagi dengan nama pengguna dan kata sandi yang sama.'):'Data warung tetap tersimpan di perangkat ini.','Keluar',async()=>{
-    if(isAcc()){if(Sync.dirty){try{await Sync.push()}catch(e){}}if(!Sync.dirty){try{await rpc('jk_logout',{p_key:await devKey()})}catch(e){}}ACC=null}
-    WHO=null;SESS=null;S=null;BR=null;BRN=0;BRD.data=null;BRUNLOCK=false;await Store.set('jk_session','');showLogin()}),
+  logout:()=>SESS==='local'?confirmSheet('Keluar dari mode coba?','Data coba tetap ada di HP ini dan ikut pindah ke akun saat Anda mendaftar.','Keluar',async()=>{WHO=null;SESS=null;S=null;await Store.set('jk_session','');showLogin()}):confirmSheet(isBr()?'Keluar dari cabang?':'Keluar dari akun?',isAcc()?(Sync.dirty?'Ada perubahan yang belum tersimpan online. Sambungkan internet dulu supaya tidak hilang. ':'Semua data sudah tersimpan online. ')+(isBr()?'Masuk lagi dengan kode cabang dan PIN cabang.':'Masuk lagi dengan nama pengguna dan kata sandi yang sama.')+(SESS_LOST&&Sync.dirty?' Perhatian: ada penjualan yang belum tersimpan online dan akan hilang dari akun bila keluar sekarang. Pilih Batal lalu Masuk lagi untuk menyimpannya.':''):'Data warung tetap tersimpan di perangkat ini.','Keluar',async()=>{
+    if(isAcc()){if(Sync.dirty&&!SESS_LOST){try{await Sync.push()}catch(e){}}if(!Sync.dirty||SESS_LOST){try{await rpc('jk_logout',{p_key:await devKey()})}catch(e){}}ACC=null}
+    if(SESS)await Store.set('jk_sk_'+SESS,'');WHO=null;SESS=null;S=null;BR=null;BRN=0;BRD.data=null;BRUNLOCK=false;sessOk();await Store.set('jk_session','');showLogin()}),
   more:()=>{rlimit+=200;vRiwayat()},
   'lunas-all':e=>{const k=e.dataset.cust,l=openDebt().filter(s=>(s.cust||'Tanpa nama')===k),t=l.reduce((a,s)=>a+s.total,0);
     confirmSheet('Lunasi kasbon '+k+'?',l.length+' struk senilai '+rp(t)+' ditandai lunas dan masuk kas hari ini.','Tandai lunas',()=>{const now=Date.now();l.forEach(s=>s.lunas=now);save();render();toast('Kasbon '+k+' lunas.')})},
@@ -2548,7 +2555,7 @@ function brStatsSafe(){const st=brStatsBuild();let n=JSON.stringify(st).length;
   return st}
 const BRS={at:0,busy:false,timer:0};
 async function brStatPush(force){
-  if(!isAcc()||!S||FRAMED)return;if(BRS.busy){if(force)BRS.again=true;return}
+  if(!isAcc()||!S||FRAMED||SESS_LOST)return;if(BRS.busy){if(force)BRS.again=true;return}
   if(isMain()&&!BRN)return;               // pemilik tanpa cabang: tidak perlu kirim
   if(!force&&Date.now()-BRS.at<45e3){clearTimeout(BRS.timer);BRS.timer=setTimeout(()=>brStatPush(),45e3-(Date.now()-BRS.at)+500);return}
   BRS.busy=true;
@@ -2562,7 +2569,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---- perangkat cabang: kiriman dari pemilik ---- */
 let BRI_BUSY=false;
 async function brInbox(){
-  if(!isBr()||BRI_BUSY||FRAMED||navigator.onLine===false)return;BRI_BUSY=true;
+  if(!isBr()||BRI_BUSY||FRAMED||SESS_LOST||navigator.onLine===false)return;BRI_BUSY=true;
   try{const r=await rpc('jk_inbox_get',{p_key:await devKey()},45000);if(!r||!r.ok||!isBr())return;
     if(r.branch){BR=Object.assign({},BR,r.branch);await Store.set(brKey(),BR)}
     const items=r.items||[];if(!items.length)return;
@@ -2572,7 +2579,7 @@ async function brInbox(){
     if(msgs.length)toast('Dari pemilik: '+msgs.join(', ')+'.');maybeAbsen();
     rpc('jk_inbox_done',{p_key:await devKey(),p_ids:done}).catch(()=>{});
     brStatPush(true);
-  }catch(e){if(e.expired)sessionEnded('Perangkat cabang ini dilepas atau cabang dinonaktifkan pemilik.')}
+  }catch(e){if(e.expired)sessionEnded('HP ini dilepas dari cabang atau cabang dinonaktifkan pemilik.')}
   finally{BRI_BUSY=false}
 }
 function brApply(kind,d){
@@ -2636,10 +2643,10 @@ async function loginBranch(){
   if(code.length<6)return err.textContent='Isi 6 huruf/angka kode cabang.';
   if(!/^\d{4,6}$/.test(pin))return err.textContent='PIN cabang 4 sampai 6 angka.';
   btn.disabled=true;
-  try{const r=await rpc('jk_branch_login',{p_code:code,p_pin:pin,p_key:await devKey(),p_dev:devLabel()});
+  try{const nk=randKey();const r=await rpc('jk_branch_login',{p_code:code,p_pin:pin,p_key:nk,p_dev:devLabel()});
     if(!r||!r.ok){err.textContent=(r&&r.error)||'Gagal masuk.';return}
     ACC=r.account;BR=Object.assign({},r.branch,{mgr:await pinHash('br:'+r.branch.id,pin)});
-    SESS='acc:'+ACC.id+':'+BR.id;await Store.set('jk_account_'+SESS,ACC);await Store.set(brKey(),BR);await Store.set('jk_session',SESS);
+    SESS='acc:'+ACC.id+':'+BR.id;await Store.set('jk_sk_'+SESS,nk);sessOk();await Store.set('jk_account_'+SESS,ACC);await Store.set(brKey(),BR);await Store.set('jk_session',SESS);
     await Sync.load();S=null;const local=await Store.get(KEY());
     if(r.backup_rev>0){if(local&&Array.isArray(local.products)&&(Sync.rev===r.backup_rev||Sync.dirty))S=normalize(local);else await pullServer()}
     else{S=local&&Array.isArray(local.products)?normalize(local):brBlank();await Store.set(KEY(),S);Sync.rev=0;Sync.dirty=true;await Store.set('jk_dirty_'+SESS,true)}
@@ -3078,7 +3085,7 @@ const Sync={state:'idle',at:null,err:'',timer:null,busy:false,dirty:false,rev:0,
   async load(){this.rev=(await Store.get('jk_rev_'+SESS))||0;this.dirty=!!(await Store.get('jk_dirty_'+SESS));this.at=(await Store.get('jk_at_'+SESS))||null;this.state=this.dirty?'idle':'ok'},
   touch(){if(!isAcc())return;this.ver=(this.ver||0)+1;this.dirty=true;Store.set('jk_dirty_'+SESS,true);this.show();clearTimeout(this.timer);this.timer=setTimeout(()=>this.push(),4000)},
   async push(force){
-    if(!isAcc()||this.busy)return; if(!this.dirty&&!force)return;
+    if(!isAcc()||this.busy||SESS_LOST)return; if(!this.dirty&&!force)return;
     this.busy=true;this.state='saving';this.show();const sess=SESS,ver=this.ver||0;
     try{
       const r=await rpc('jk_backup_put',{p_key:await devKey(),p_data:S,p_base_rev:this.rev,p_force:!!force},45000);
@@ -3101,10 +3108,33 @@ async function pullServer(){
   Sync.rev=r.rev||0;Sync.dirty=false;Sync.at=Date.now();Sync.state='ok';
   await Store.set('jk_rev_'+SESS,Sync.rev);await Store.set('jk_dirty_'+SESS,false);await Store.set('jk_at_'+SESS,Sync.at);
 }
+let SESS_LOST='';
 async function sessionEnded(msg){
-  if(!isAcc())return; const old=SESS; SESS=null;S=null;ACC=null;BR=null;BRN=0;BRD.data=null;BRUNLOCK=false;await Store.set('jk_session','');
-  showLogin(); const e=$('#lg-err'); if(e) e.textContent=msg||'Sesi berakhir. Silakan masuk lagi.';
+  if(!isAcc())return;
+  SESS_LOST=msg||'Sambungan akun berakhir.';Sync.state='err';Sync.err='perlu masuk lagi';Sync.show();sessBar();
 }
+function sessOk(){SESS_LOST='';const b=$('#sess-bar');if(b)b.remove()}
+function sessBar(){if(!SESS_LOST||!S)return;let b=$('#sess-bar');if(!b){b=document.createElement('div');b.id='sess-bar';b.className='sess-bar';b.setAttribute('role','alert');document.body.appendChild(b)}
+  b.innerHTML='<span>'+ico('kunci')+'<span><b>Perlu masuk lagi.</b> '+esc(SESS_LOST)+' Data tetap aman di HP ini.</span></span><button class="btn pay" data-act="sess-relogin">Masuk lagi</button>'}
+function reloginSheet(){const br=isBr();
+  sheet('<div class="hd"><h2>Masuk lagi</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
+    '<p class="muted" style="margin:0">'+esc(SESS_LOST||'')+' Penjualan dan data di HP ini tidak hilang dan akan disimpan online setelah masuk lagi.</p>'+
+    (br?'<label class="f">Kode cabang<input type="text" id="rl-code" value="'+esc(BR&&BR.code||'')+'" class="br-code-in" autocomplete="off" autocapitalize="characters"></label><label class="f">PIN cabang<input type="password" id="rl-pin" inputmode="numeric" maxlength="6" autocomplete="off" autofocus></label>':
+      '<label class="f">Nama pengguna<input type="text" id="rl-user" value="'+esc(ACC&&ACC.username||'')+'" autocomplete="username" autocapitalize="none"></label><label class="f">Kata sandi<input type="password" id="rl-pass" autocomplete="current-password" autofocus></label>')+
+    '<div class="lg-err" id="rl-err" role="alert"></div><button class="btn pay block" data-act="sess-relogin-go" id="rl-btn">Masuk lagi</button>'+
+    '<button class="btn ghost danger block" data-act="logout">'+ico('keluar')+'Keluar dari akun ini</button>')}
+async function reloginGo(){const er=$('#rl-err'),b=$('#rl-btn');er.textContent='';b.disabled=true;const nk=randKey();
+  try{try{await rpc('jk_logout',{p_key:await devKey()})}catch(e){}let r;if(isBr()){const code=($('#rl-code').value||'').toUpperCase().replace(/[^A-Z0-9]/g,''),pin=($('#rl-pin').value||'').trim();
+      r=await rpc('jk_branch_login',{p_code:code,p_pin:pin,p_key:nk,p_dev:devLabel()});
+      if(r&&r.ok&&r.branch&&r.branch.id!==BR.id){er.textContent='Kode ini milik cabang lain. Untuk pindah cabang, keluar dulu.';try{await rpc('jk_logout',{p_key:nk})}catch(e){}return}
+      if(r&&r.ok){BR=Object.assign({},BR,r.branch,{mgr:await pinHash('br:'+r.branch.id,pin)});await Store.set(brKey(),BR)}}
+    else{r=await rpc('jk_login',{p_username:($('#rl-user').value||'').trim(),p_pass:$('#rl-pass').value,p_key:nk,p_dev:devLabel()});
+      if(r&&r.ok&&r.account&&ACC&&r.account.id!==ACC.id){er.textContent='Ini akun lain. Untuk ganti akun, keluar dulu.';try{await rpc('jk_logout',{p_key:nk})}catch(e){}return}}
+    if(!r||!r.ok){er.textContent=(r&&r.error)||'Gagal masuk.';return}
+    ACC=r.account;await Store.set('jk_account_'+SESS,ACC);await Store.set('jk_sk_'+SESS,nk);sessOk();closeSheet();toast('Tersambung lagi. Data disimpan online.');
+    Sync.dirty=true;Sync.push();if(isBr()){brInbox();brStatPush(true)}render()}
+  catch(e){er.textContent=e.message}finally{const bb=$('#rl-btn');if(bb)bb.disabled=false}}
+A['sess-relogin']=()=>reloginSheet();A['out-menu']=()=>{if(WHO&&!isBr())return A['logout-owner']();A.logout()};A['logout-owner']=()=>needOwner(()=>A.logout());A['sess-relogin-go']=()=>reloginGo();
 window.addEventListener('online',()=>{if(isAcc()&&Sync.dirty)Sync.push()});
 setInterval(()=>{if(isAcc()&&Sync.dirty&&!Sync.busy&&navigator.onLine!==false)Sync.push()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&isAcc()&&Sync.dirty){clearTimeout(Sync.timer);Sync.push()}});
@@ -3112,9 +3142,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 async function loginAccount(u,p){
   const btn=$('#lg-btn'),err=$('#lg-err'); if(btn)btn.disabled=true; if(err)err.textContent='';
   try{
-    const r=await rpc('jk_login',{p_username:u,p_pass:p,p_key:await devKey(),p_dev:devLabel()});
+    const nk=randKey();const r=await rpc('jk_login',{p_username:u,p_pass:p,p_key:nk,p_dev:devLabel()});
     if(!r||!r.ok){if(err)err.textContent=(r&&r.error)||'Gagal masuk.';return}
-    ACC=r.account; BR=null; BRUNLOCK=false; BRD.data=null; SESS='acc:'+ACC.id; await Store.set('jk_account_'+SESS,ACC); await Store.set('jk_session',SESS); BRN=(await Store.get('jk_brn_'+SESS))||0;
+    ACC=r.account; BR=null; BRUNLOCK=false; BRD.data=null; SESS='acc:'+ACC.id; await Store.set('jk_sk_'+SESS,nk); await Store.set('jk_account_'+SESS,ACC); await Store.set('jk_session',SESS);sessOk(); BRN=(await Store.get('jk_brn_'+SESS))||0;
     await Sync.load(); S=null;
     const local=await Store.get(KEY());
     if(r.backup_rev>0){
@@ -3325,7 +3355,7 @@ function trialPick(){const c=document.querySelector('#login-root .login-card')||
     if(!ACC){SESS=null;showLogin()}else{await Sync.load();await boot();
       if(isBr())setTimeout(()=>{brInbox();brStatPush(true);brLocAuto()},800);else if(BRN)setTimeout(()=>brStatPush(true),1500);
       rpc('jk_me',{p_key:await devKey()}).then(r=>{if(r&&r.account){ACC=r.account;Store.set('jk_account_'+SESS,ACC);brMeApply(r);if(!$('#sheet-root').firstChild)render();if(r.backup_rev>Sync.rev&&!Sync.dirty){pullServer().then(render).catch(()=>{})}else if(Sync.dirty)Sync.push()}})
-        .catch(e=>{if(e.expired)sessionEnded('Akun dinonaktifkan atau sesi berakhir. Hubungi JAGA jika perlu.');else{Sync.state=Sync.dirty?'offline':'ok';Sync.show()}})}}
+        .catch(e=>{if(e.expired)sessionEnded(isBr()?'HP ini dilepas dari cabang atau cabang dinonaktifkan pemilik.':'Sesi akun di HP ini berakhir.');else{Sync.state=Sync.dirty?'offline':'ok';Sync.show()}})}}
   else if(SESS==='local'){await boot();if(S&&!S.trialStart){S.trialStart=Date.now();save()}}
   else{SESS=null;await Store.set('jk_session','');showLogin();if(/[?&]cabang=/.test(location.search))showBranchLogin()}
   try{if(!FRAMED&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
