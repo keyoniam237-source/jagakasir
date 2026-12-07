@@ -828,7 +828,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v40';
+const APP_VER='jaga-kasir-v41';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2109,7 +2109,7 @@ function optRow(cls,v){v=v||{};return '<div class="urow '+cls+'"><input type="te
 function rcpRow(r){r=r||{};return '<div class="urow rrow"><select>'+'<option value="">Pilih bahan</option>'+bahan().map(b=>'<option value="'+b.id+'"'+(r.b===b.id?' selected':'')+'>'+esc(b.name)+' ('+esc(b.unit)+')</option>').join('')+'</select><input type="text" inputmode="decimal" placeholder="Jumlah" value="'+(r.q?fq(r.q):'')+'"><button type="button" class="btn ghost" data-act="row-del" aria-label="Hapus">'+ico('x')+'</button></div>'}
 function restoFormHtml(p){return '<div class="rbox"><label class="ck"><input type="checkbox" id="pf-trk"'+(p.id&&!p.nost?' checked':'')+'><span><b>Hitung stok per porsi/barang</b><span class="muted small">Nyalakan untuk minuman botol, kerupuk, rokok. Menu masakan biasanya cukup lewat bahan baku.</span></span></label></div>'+
   '<details class="rbox"'+(p.vars&&p.vars.length?' open':'')+'><summary><b>Pilihan ukuran / rasa</b> <span class="muted small">pilih satu, contoh: Kecil · Besar, Panas · Dingin</span></summary><div class="uhd"><span>Nama pilihan</span><span>Tambah harga (Rp)</span></div><div id="pf-vars" class="stack" style="gap:6px;margin-top:4px">'+(p.vars||[]).map(v=>optRow('vrow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pv-add">'+ico('plus')+'Tambah pilihan</button><p class="muted small" style="margin:4px 0 0">Isi tambahan harga dari harga jual. Kosongkan jika harganya sama.</p></details>'+
-  '<details class="rbox"'+(p.tops&&p.tops.length?' open':'')+'><summary><b>Topping / tambahan</b> <span class="muted small">boleh lebih dari satu, contoh: Telur +5.000</span></summary><div class="uhd t3"><span>Nama topping</span><span>Isian</span><span>Harga (Rp)</span></div><div id="pf-tops" class="stack" style="gap:6px;margin-top:4px">'+(p.tops||[]).map(v=>optRow('trow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pt2-add">'+ico('plus')+'Tambah topping</button><label class="f" style="margin-top:6px">Maksimal topping dipilih <span class="muted small">kosongkan bila bebas, isi 1 bila hanya boleh pilih satu</span><input type="text" inputmode="numeric" id="pf-tmax" autocomplete="off" placeholder="Bebas" value="'+(p.tmax>0?p.tmax:'')+'"></label></details>'+
+  '<details class="rbox"'+(p.tops&&p.tops.length?' open':'')+'><summary><b>Topping / tambahan</b> <span class="muted small">boleh lebih dari satu, contoh: Telur +5.000</span></summary><div class="uhd t3"><span>Nama topping</span><span>Isian</span><span>Harga (Rp)</span></div><div id="pf-tops" class="stack" style="gap:6px;margin-top:4px">'+(p.tops||[]).map(v=>optRow('trow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pt2-add">'+ico('plus')+'Tambah topping</button><label class="f" style="margin-top:6px">Maksimal topping dipilih <span class="muted small">isi 1 bila pembeli hanya boleh pilih satu topping, kosongkan bila bebas</span><input type="text" inputmode="numeric" id="pf-tmax" autocomplete="off" placeholder="Bebas" value="'+(p.tmax>0?p.tmax:'')+'"></label></details>'+
   '<details class="rbox"'+(p.rcp&&p.rcp.length?' open':'')+'><summary><b>Resep · bahan per porsi</b> <span class="muted small">bahan berkurang otomatis saat terjual</span></summary><div class="uhd"><span>Bahan</span><span>Jumlah per porsi</span></div><div id="pf-rcp" class="stack" style="gap:6px;margin-top:4px">'+(p.rcp||[]).map(rcpRow).join('')+'</div>'+
     (bahan().length?'<button type="button" class="btn ghost small" data-act="pr-add">'+ico('plus')+'Tambah bahan ke resep</button>':'<p class="muted small" style="margin:0">Belum ada bahan baku. Tambahkan dulu di Menu → Bahan baku.</p>')+'</details>'}
 function restoFormRead(){const rows=(sel,num2)=>[...document.querySelectorAll(sel)].map(r=>{const i=r.querySelectorAll('input,select'),d=r.querySelector('.u-d'),o={n:(i[0].value||'').trim(),p:num((d?i[2]:i[1]).value)};if(d&&d.value.trim())o.d=d.value.trim();return o}).filter(x=>x.n);
@@ -2349,7 +2349,7 @@ const A={
   'lunas-all':e=>{const k=e.dataset.cust,l=openDebt().filter(s=>(s.cust||'Tanpa nama')===k),t=l.reduce((a,s)=>a+s.total,0);
     confirmSheet('Lunasi kasbon '+k+'?',l.length+' struk senilai '+rp(t)+' ditandai lunas dan masuk kas hari ini.','Tandai lunas',()=>{const now=Date.now();l.forEach(s=>s.lunas=now);save();render();toast('Kasbon '+k+' lunas.')})},
   moves:e=>movesSheet(e.dataset.id),
-  'qris-del':()=>{delete S.shop.qris;save();vAtur();toast('Gambar QRIS dihapus.')},
+  'qris-del':()=>{delete S.shop.qris;save();vAtur();toast('Gambar QRIS dihapus.');brPushShopAll({qris:''},'QRIS ikut dihapus')},
   'ex-new':()=>sheet('<div class="hd"><h2>Catat pengeluaran</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><label class="f">Untuk apa<input type="text" id="ex-note" placeholder="Contoh: beli es batu, bayar listrik" autocomplete="off" autofocus></label><label class="f">Jumlah uang<input type="text" inputmode="numeric" data-rp id="ex-amount" placeholder="0" autocomplete="off"></label><button class="btn primary block" data-act="ex-save">Simpan pengeluaran</button>'),
   'ex-save':()=>{const note=$('#ex-note').value.trim(),amount=num($('#ex-amount').value);if(!note)return toast('Isi keterangan pengeluaran.');if(!amount)return toast('Isi jumlah uang.');S.expenses.push({id:uid(),ts:Date.now(),note,amount});save();closeSheet();render();toast('Pengeluaran tercatat.')},
   'ex-del':e=>{S.expenses=S.expenses.filter(x=>x.id!==e.dataset.id);save();render()},
@@ -2455,7 +2455,7 @@ document.addEventListener('change',ev=>{
   if(t.id==='foto-file'&&t.files[0]){const f=t.files[0];t.value='';const u=URL.createObjectURL(f);loadImg(u).then(im=>snapFoto(im)).catch(()=>toast('Foto ini tidak bisa dibaca.')).finally(()=>setTimeout(()=>URL.revokeObjectURL(u),2000))}
   if(t.dataset&&t.dataset.sq){const c=S.cart.find(x=>x.key===t.dataset.sq);if(c){c.qty=Math.max(0,num(t.value));cartSave();scanList()}}
   if(t.id==='st-auto'){S.shop.autoPrint=t.checked;save()}
-  if(t.id==='st-qris-file'&&t.files[0]){shrinkFit(t.files[0],720,.9).then(u=>{S.shop.qris=u;save();if(view==='pengaturan')vAtur();toast('Gambar QRIS tersimpan.')}).catch(()=>toast('Gambar ini tidak bisa dibaca. Coba gambar lain.'));t.value=''}
+  if(t.id==='st-qris-file'&&t.files[0]){shrinkFit(t.files[0],720,.9).then(u=>{S.shop.qris=u;save();if(view==='pengaturan')vAtur();toast('Gambar QRIS tersimpan.');setTimeout(()=>brPushShopAll({qris:u},'QRIS baru ikut dikirim'),1200)}).catch(()=>toast('Gambar ini tidak bisa dibaca. Coba gambar lain.'));t.value=''}
   if(t.id==='pf-img-file'&&t.files[0]){shrinkImage(t.files[0]).then(u=>{if(!$('#pf-img'))return;$('#pf-img').value=u;$('#pf-img-prev').innerHTML='<img src="'+u+'" alt="">';$('#pf-img-del').hidden=false}).catch(()=>toast('Foto ini tidak bisa dibaca. Coba foto lain.'));t.value=''}
   if(t.id==='restore-file'&&t.files[0]){const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d||!Array.isArray(d.products)||!Array.isArray(d.sales)||!d.shop)throw 0;
     confirmSheet('Pulihkan cadangan ini?','Data di perangkat ini diganti dengan isi cadangan: '+d.products.length+' barang dan '+d.sales.length+' struk.','Pulihkan',()=>{S=normalize(d);save();go('kasir');toast('Cadangan dipulihkan.')})}catch(e){toast('Berkas ini bukan cadangan Jaga Kasir.')}};rd.readAsText(t.files[0]);t.value=''}
@@ -2612,6 +2612,7 @@ function brApply(kind,d){
     ['ownerPin','ownerWa','footer','paper','autoPrint','type','tables','autoKitchen'].forEach(k=>{if(d[k]!==undefined&&d[k]!==null)S.shop[k]=d[k]});
     if(d.name!==undefined){S.shop.name=d.name}
     if(d.address!==undefined&&d.address)S.shop.address=d.address;
+    if(d.qris!==undefined){if(d.qris)S.shop.qris=d.qris;else delete S.shop.qris;if(Object.keys(d).length===1)return d.qris?'QRIS warung diperbarui':'QRIS warung dihapus'}
     return 'pengaturan toko diperbarui'
   }
   if(kind==='stock')return brApplyStock(d.ops||[],'pemilik');
@@ -2993,7 +2994,7 @@ async function brSave(id){const err=$('#bf-err');err.textContent='';
     if(!id)brCreated(b,pin);else{closeSheet();toast('Cabang disimpan.')}
   }catch(e){err.textContent=e.message}finally{const bb=document.querySelector('[data-act="br-save"]');if(bb)bb.disabled=false}}
 const contactUrlBr=()=>'https://wa.me/'+JAGA_WA+'?text='+encodeURIComponent('Halo JAGA, saya ingin menambah jumlah cabang Jaga Kasir.'+(ACC?' Akun: '+ACC.username+' ('+ACC.shop_name+')':''));
-function brShopData(b){const sh=S.shop;return {ownerPin:sh.ownerPin||null,ownerWa:sh.ownerWa||null,footer:sh.footer,paper:sh.paper,type:sh.type,tables:sh.tables,autoKitchen:sh.autoKitchen,name:(ACC.shop_name||sh.name||'')+' · '+b.name,address:b.address||''}}
+function brShopData(b){const sh=S.shop;return {ownerPin:sh.ownerPin||null,ownerWa:sh.ownerWa||null,footer:sh.footer,paper:sh.paper,type:sh.type,tables:sh.tables,autoKitchen:sh.autoKitchen,qris:sh.qris||'',name:(ACC.shop_name||sh.name||'')+' · '+b.name,address:b.address||''}}
 function brProdData(){return {items:S.products.filter(p=>!p.demo).map(p=>{const x=Object.assign({},p);delete x.stock;return x}),
   bahan:RESTO()?bahan().map(b=>{const x=Object.assign({},b);delete x.stock;return x}):null,at:Date.now()}}
 function brLink(code){return location.origin+location.pathname+'?cabang='+encodeURIComponent(code)}
@@ -3075,8 +3076,8 @@ Object.assign(A,{
 function brMeApply(r){if(!r)return;if(r.branch&&isBr()){BR=Object.assign({},BR,r.branch);Store.set(brKey(),BR)}
   if(isMain()&&r.branches!=null){const was=BRN;BRN=+r.branches||0;Store.set('jk_brn_'+SESS,BRN);if(BRN&&!was)brStatPush(true)}}
 async function brMeRefresh(){if(!isMain())return;try{brMeApply(await rpc('jk_me',{p_key:await devKey()}))}catch(e){}}
-async function brPushShopAll(d){if(!isMain()||!BRN)return;try{const dk=await devKey();const r=await rpc('jk_br_list',{p_key:dk});const ids=((r&&r.items)||[]).filter(b=>b.active).map(b=>b.id);
-  if(ids.length){await rpc('jk_br_push',{p_key:dk,p_ids:ids,p_kind:'shop',p_data:d});toast('PIN & WhatsApp pemilik ikut dikirim ke '+ids.length+' cabang.')}}catch(e){}}
+async function brPushShopAll(d,msg){if(!isMain()||!BRN)return;try{const dk=await devKey();const r=await rpc('jk_br_list',{p_key:dk});const ids=((r&&r.items)||[]).filter(b=>b.active).map(b=>b.id);
+  if(ids.length){await rpc('jk_br_push',{p_key:dk,p_ids:ids,p_kind:'shop',p_data:d});toast((msg||'PIN & WhatsApp pemilik ikut dikirim')+' ke '+ids.length+' cabang.');if(d.qris!==undefined)Store.set('jk_qp_'+SESS,qrisSig())}}catch(e){}}
 A['br-lock']=async()=>{BRUNLOCK=false;await Store.set(whoKey(),'');WHO=brWho();view='kasir';render();toast('HP cabang terkunci ke mode kasir.')};
 
 /* ============ akun online & sinkron ============ */
@@ -3137,6 +3138,13 @@ async function reloginGo(){const er=$('#rl-err'),b=$('#rl-btn');er.textContent='
     ACC=r.account;await Store.set('jk_account_'+SESS,ACC);await Store.set('jk_sk_'+SESS,nk);sessOk();closeSheet();toast('Tersambung lagi. Data disimpan online.');
     Sync.dirty=true;Sync.push();if(isBr()){brInbox();brStatPush(true)}render()}
   catch(e){er.textContent=e.message}finally{const bb=$('#rl-btn');if(bb)bb.disabled=false}}
+/* menu terbaru otomatis dikirim ke semua cabang setelah pemilik menyimpan barang */
+const qrisSig=()=>{const q=(S&&S.shop&&S.shop.qris)||'';return q?q.length+':'+q.slice(-32):'-'};
+async function brQrisSync(){if(!isMain()||!BRN||!S)return;try{const last=await Store.get('jk_qp_'+SESS);if(last===qrisSig())return;await brPushShopAll({qris:(S.shop.qris||'')},'QRIS warung disamakan')}catch(e){}}
+let BRAP=null;function brAutoProd(){if(!isMain()||!BRN)return;clearTimeout(BRAP);BRAP=setTimeout(async()=>{try{const dk=await devKey();const r=await rpc('jk_br_list',{p_key:dk});const ids=((r&&r.items)||[]).filter(b=>b.active).map(b=>b.id);if(!ids.length)return;
+  const d=brProdData();if(JSON.stringify(d).length>11e6){d.items.forEach(x=>{if(x.img&&x.img.startsWith('data:'))delete x.img});d.noImg=1}
+  const q=await rpc('jk_br_push',{p_key:dk,p_ids:ids,p_kind:'products',p_data:d},120000);if(q&&q.ok)toast('Menu terbaru ikut dikirim ke '+ids.length+' cabang.')}catch(e){}},2500)}
+{const ps=A['pf-save'],pd=A['p-del'];A['pf-save']=e=>{const r=ps(e);brAutoProd();return r};if(pd)A['p-del']=e=>{const r=pd(e);brAutoProd();return r}}
 A['sess-relogin']=()=>reloginSheet();A['out-menu']=()=>{if(WHO&&!isBr())return A['logout-owner']();A.logout()};A['logout-owner']=()=>needOwner(()=>A.logout());A['sess-relogin-go']=()=>reloginGo();
 window.addEventListener('online',()=>{if(isAcc()&&Sync.dirty)Sync.push()});
 setInterval(()=>{if(isAcc()&&Sync.dirty&&!Sync.busy&&navigator.onLine!==false)Sync.push()},60000);
@@ -3356,7 +3364,7 @@ function trialPick(){const c=document.querySelector('#login-root .login-card')||
   if(isAcc()){ACC=await Store.get('jk_account_'+SESS);if(SESS.split(':').length>2){BR=await Store.get(brKey());if(!BR){SESS=null;await Store.set('jk_session','');ACC=null}}else BRN=(await Store.get('jk_brn_'+SESS))||0;
     if(!ACC){try{const r=await rpc('jk_me',{p_key:await devKey()});if(r&&r.account){ACC=r.account;await Store.set('jk_account_'+SESS,ACC)}}catch(e){if(e.expired){SESS=null;await Store.set('jk_session','')}}}
     if(!ACC){SESS=null;showLogin()}else{await Sync.load();await boot();
-      if(isBr())setTimeout(()=>{brInbox();brStatPush(true);brLocAuto()},800);else if(BRN)setTimeout(()=>brStatPush(true),1500);
+      if(isBr())setTimeout(()=>{brInbox();brStatPush(true);brLocAuto()},800);else if(BRN)setTimeout(()=>{brStatPush(true);brQrisSync()},1500);
       rpc('jk_me',{p_key:await devKey()}).then(r=>{if(r&&r.account){ACC=r.account;Store.set('jk_account_'+SESS,ACC);brMeApply(r);if(!$('#sheet-root').firstChild)render();if(r.backup_rev>Sync.rev&&!Sync.dirty){pullServer().then(render).catch(()=>{})}else if(Sync.dirty)Sync.push()}})
         .catch(e=>{if(e.expired)sessionEnded(isBr()?'HP ini dilepas dari cabang atau cabang dinonaktifkan pemilik.':'Sesi akun di HP ini berakhir.');else{Sync.state=Sync.dirty?'offline':'ok';Sync.show()}})}}
   else if(SESS==='local'){await boot();if(S&&!S.trialStart){S.trialStart=Date.now();save()}}
