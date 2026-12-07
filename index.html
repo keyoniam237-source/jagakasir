@@ -29,7 +29,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overscroll-behavior-y:none}
 body{background:var(--bg);color:var(--ink);font:500 15px/1.45 var(--body);-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -825,7 +825,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v36';
+const APP_VER='jaga-kasir-v38';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3361,7 +3361,7 @@ function trialPick(){const c=document.querySelector('#login-root .login-card')||
     const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
     navigator.serviceWorker.register('sw.js').catch(()=>{});
     const chk=async()=>{try{const t=await (await fetch('sw.js',{cache:'no-store'})).text();const v=(t.match(/VERSION = '([^']+)'/)||[])[1];
-      if(v&&v!==APP_VER&&!document.getElementById('upd-bar')){const d=document.createElement('div');d.id='upd-bar';d.className='upd-bar';d.innerHTML='<span>Versi baru Jaga Kasir tersedia.</span><button class="btn pay">Muat ulang</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
+      if(v&&v!==APP_VER&&!document.getElementById('upd-bar')){let tr='';try{tr=sessionStorage.getItem('jk_upd_try')||''}catch(e){}if(tr===v)return;const d=document.createElement('div');d.id='upd-bar';d.className='upd-bar';d.innerHTML='<span>Versi baru Jaga Kasir tersedia.</span><button class="btn pay">Muat ulang</button>';d.querySelector('button').onclick=()=>{try{sessionStorage.setItem('jk_upd_try',v)}catch(e){}location.reload()};document.body.appendChild(d)}}catch(e){}};
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(chk,15*60e3);setTimeout(chk,8000);
   }
 })();
