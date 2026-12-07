@@ -923,7 +923,7 @@ function render(){
   const tl=$('#top-logo');if(tl&&!tl.firstChild)tl.innerHTML=MARK('mk')+'<b>JAGA</b><span>Kasir</span>';
   $('#shop-name').textContent=(S.shop.name||(ACC&&ACC.shop_name)||'Nama warung belum diisi');
   $('#printer-chip').className='chip'+(PR.ch?' on':''); const pq=pending().length;$('#printer-label').textContent=(PR.ch?(PR.name||'Printer siap'):'Tanpa printer')+(pq?' · '+pq+' antre':'');
-  if(WHO&&!['kasir','riwayat','dapur'].includes(view))view='kasir';if(view==='dapur'&&!RESTO())view='kasir';
+  if(WHO&&!['kasir','riwayat'].includes(view))view='kasir';if(view==='dapur')view='kasir';
   const pc=$('#printer-chip');let wc=$('#who-chip');if(!wc){wc=document.createElement('button');wc.id='who-chip';wc.className='chip who';wc.dataset.act='who-menu';pc.parentNode.insertBefore(wc,pc)}
   let lo=$('#out-chip');if(!lo){lo=document.createElement('button');lo.id='out-chip';lo.className='chip out';lo.dataset.act='out-menu';lo.setAttribute('aria-label','Keluar');lo.title='Keluar';lo.innerHTML=ico('keluar')+'<span>Keluar</span>';pc.parentNode.insertBefore(lo,pc.nextSibling)}lo.hidden=!isAcc()&&SESS!=='local';
   wc.hidden=!WHO;if(WHO)wc.innerHTML=WHO.id==='_br'?ico('kunci')+esc(WHO.name):'Penjaga: '+esc(WHO.name);
@@ -976,7 +976,7 @@ const cartQty=()=>S.cart.reduce((a,c)=>a+c.qty,0);
 function cartHtml(){
   if(!S.cart.length) return RESTO()?'<div class="empty">Belum ada pesanan.<br>Pilih meja, lalu ketuk menu.</div>':'<div class="empty">Keranjang kosong.<br>Scan barcode atau pilih barang.</div>';
   return S.cart.map(c=>{const p=ci(c);if(!p)return'';
-    return '<div class="line"><div class="nm">'+esc(p.name)+(p.pid?'':' <span class="pill info">manual</span>')+(c.sent?' <span class="pill ok">'+(c.sent>=c.qty?'di dapur':c.sent+' di dapur')+'</span>':'')+(p.n?'<div class="muted small">Catatan: '+esc(p.n)+'</div>':'')+'</div><div class="tot num">'+rp(p.price*c.qty)+'</div>'+
+    return '<div class="line"><div class="nm">'+esc(p.name)+(p.pid?'':' <span class="pill info">manual</span>')+(p.n?'<div class="muted small">Catatan: '+esc(p.n)+'</div>':'')+'</div><div class="tot num">'+rp(p.price*c.qty)+'</div>'+
     '<div class="muted small num">'+rp(p.price)+' / '+esc(p.unit)+(p.grosir?' · <span class="pill ok">harga grosir</span>':'')+(c.qty>p.stock?' · <span style="color:var(--bad)">stok tercatat '+p.stock+'</span>':'')+'</div>'+
     '<div class="qty"><button data-act="dec" data-id="'+esc(c.key)+'" aria-label="Kurangi">−</button><button class="qn num" data-act="qty-set" data-id="'+esc(c.key)+'" aria-label="Ubah jumlah, sekarang '+c.qty+'">'+c.qty+'</button><button data-act="inc" data-id="'+esc(c.key)+'" aria-label="Tambah">+</button></div>'+unitChips(c)+'</div>'}).join('');
 }
@@ -999,7 +999,7 @@ function vKasir(){
     '<div><h3 class="muted" id="pick-title" style="margin-bottom:8px"></h3><div class="pick-grid" id="pick">'+pickHtml()+'</div></div>'+
   '</section>'+
   '<section class="cart"><div class="card"><div class="head"><h2>'+(RESTO()?'Pesanan'+(ctxLabel(ctx())?' · '+esc(ctxLabel(ctx())):''):'Keranjang')+'</h2><span class="muted small" id="cart-n"></span></div><div id="cart"></div><button class="btn block" data-act="manual" style="margin-top:8px">'+ico('plus')+(RESTO()?'Menu lain (tanpa daftar)':'Barang tanpa daftar')+'</button></div>'+
-    '<div class="paybar'+(RESTO()?' rs':'')+'"><div class="t" data-act="to-cart"><small>Total bayar</small><b class="num" id="cart-total"></b></div><button class="btn ghost danger" data-act="cart-clear" id="cart-clear" aria-label="Kosongkan keranjang">'+ico('trash')+'</button>'+(RESTO()?'<button class="btn primary" data-act="kitchen" id="kit-btn">'+ico('dapur')+'Dapur</button>':'')+'<button class="btn pay" data-act="pay" id="pay-btn">Bayar</button></div>'+
+    '<div class="paybar'+(RESTO()?' rs':'')+'"><div class="t" data-act="to-cart"><small>Total bayar</small><b class="num" id="cart-total"></b></div><button class="btn ghost danger" data-act="cart-clear" id="cart-clear" aria-label="Kosongkan keranjang">'+ico('trash')+'</button>'+(RESTO()?'<button class="btn primary" data-act="kitchen" id="kit-btn">'+ico('meja')+'Simpan</button>':'')+'<button class="btn pay" data-act="pay" id="pay-btn">Bayar</button></div>'+
   '</section></div>';
   refreshPick(); refreshCart();
 }
@@ -1010,7 +1010,7 @@ function refreshCart(){
   const e=$('#cart'); if(!e) return;
   e.innerHTML=cartHtml(); $('#cart-total').textContent=rp(cartTotal()); const pk=$('#pick'); if(pk) pk.innerHTML=pickHtml();
   const pb=$('.kasir .paybar'); if(pb){pb.classList.toggle('empty',!S.cart.length);const sm=pb.querySelector('.t small');if(sm)sm.innerHTML='Total bayar'+(S.cart.length?' · <b>'+cartQty()+' barang</b>':'')}
-  $('#cart-n').textContent=S.cart.length?cartQty()+' barang':''; $('#pay-btn').disabled=!S.cart.length;{const kb=$('#kit-btn');if(kb)kb.disabled=!unsent().length} $('#cart-clear').hidden=!S.cart.length;
+  $('#cart-n').textContent=S.cart.length?cartQty()+' barang':''; $('#pay-btn').disabled=!S.cart.length;{const kb=$('#kit-btn');if(kb)kb.disabled=!S.cart.length} $('#cart-clear').hidden=!S.cart.length;
 }
 function cartSave(){S.cart=S.cart.filter(x=>x.qty>0&&(!x.pid||prod(x.pid)));if(RESTO())ordSaveCur();save();refreshCart()}
 function addToCart(id,n=1){
@@ -1063,7 +1063,7 @@ function commitSale(){
   const sale={id:uid(),no:nextNo(ts),ts,items,subtotal,disc,total,method:PAY.method,cash:PAY.method==='tunai'?PAY.cash:0,
     change:PAY.method==='tunai'?PAY.cash-total:0,cust:PAY.method==='kasbon'?PAY.cust.trim():'',lunas:null,void:null,printed:null,by:WHO?WHO.name:''};
   if(PAY.method==='kasbon'&&waNum(PAY.custWa))sale.custWa=waNum(PAY.custWa);
-  if(RESTO()){const c=ctx();if(c.type)sale.where=ctxLabel(c);if(unsent().length&&S.shop.autoKitchen!==false){const t=ticketFrom(S.cart,c,c.oid);if(t&&PR.ch&&S.shop.kitchenPrint)setTimeout(()=>printKitchen(t).catch(()=>{}),1500)}if(c.oid)S.orders=orders().filter(o=>o.id!==c.oid);S.ctx={type:'',table:'',oid:''}}
+  if(RESTO()){const c=ctx();if(c.type)sale.where=ctxLabel(c);if(c.oid)S.orders=orders().filter(o=>o.id!==c.oid);S.ctx={type:'',table:'',oid:''}}
   const hit=[];
   items.forEach(i=>{const p=i.pid&&prod(i.pid);if(!p||!trk(p))return;const was=p.stock,n=i.qty*(i.f||1);p.stock-=n;S.moves.push({ts,pid:p.id,qty:-n,type:'jual',ref:sale.no});if(was>p.min&&(trk(p)&&p.stock<=p.min))hit.push(p.name)});
   if(RESTO())hit.push(...useBahan(items,sale.no,ts));
@@ -1749,9 +1749,9 @@ const whoKey=()=>'jk_who_'+(SESS||'x');
 const brWho=()=>({id:'_br',name:BR?'Kasir '+BR.name:'Belum absen'});
 async function loadWho(){WHO=null;let id='';try{id=await Store.get(whoKey());if(id&&S&&S.staff)WHO=S.staff.find(s=>s.id===id)||null}catch(e){}if(!WHO&&((isBr()&&!BRUNLOCK)||id==='_br'))WHO=brWho()}
 let BRUNLOCK=false;
-async function setWho(st){WHO=st||null;BRUNLOCK=isBr()&&!st;await Store.set(whoKey(),st?st.id:'');if(WHO&&!['kasir','riwayat','dapur'].includes(view))view='kasir';if(view==='dapur'&&!RESTO())view='kasir';render()}
-const tabsNow=()=>{const t=RESTO()?[['kasir','Kasir'],['dapur','Dapur'],['barang','Menu'],['riwayat','Struk'],['laporan','Laporan'],['pengaturan','Atur']]:TABS;return isMain()?t.slice(0,-1).concat([['cabang','Cabang'],t[t.length-1]]):t};
-const staffTabs=()=>WHO?tabsNow().filter(t=>['kasir','riwayat','dapur'].includes(t[0])):tabsNow();
+async function setWho(st){WHO=st||null;BRUNLOCK=isBr()&&!st;await Store.set(whoKey(),st?st.id:'');if(WHO&&!['kasir','riwayat'].includes(view))view='kasir';if(view==='dapur')view='kasir';render()}
+const tabsNow=()=>{const t=RESTO()?[['kasir','Kasir'],['barang','Menu'],['riwayat','Struk'],['laporan','Laporan'],['pengaturan','Atur']]:TABS;return isMain()?t.slice(0,-1).concat([['cabang','Cabang'],t[t.length-1]]):t};
+const staffTabs=()=>WHO?tabsNow().filter(t=>['kasir','riwayat'].includes(t[0])):tabsNow();
 function pinSheet(title,text,fn){sheet('<div class="hd"><h2>'+esc(title)+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">'+esc(text)+'</p>'+
   '<label class="f">PIN<input type="password" inputmode="numeric" id="pin-in" maxlength="6" autocomplete="off" autofocus></label><div class="lg-err" id="pin-err"></div><button class="btn primary block" data-act="pin-ok">Lanjut</button>');PINFN=fn}
 let PINFN=null;
@@ -1939,6 +1939,7 @@ async function wizard(){WZ={rows:[],q:'',c:'',sel:{},step:1,lim:48};
   let rows=[];try{rows=await wzFetch()}catch(e){if($('#sheet-root .sheet'))sheet('<div class="hd"><h2>Katalog JAGA</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><div class="empty">'+esc(e.message||'Katalog tidak bisa dimuat.')+'<br><button class="btn" data-act="wizard" style="margin-top:10px">Coba lagi</button></div>');return}
   if(!$('#sheet-root .sheet')||!WZ)return;
   const haveN=new Set(S.products.map(p=>normN(p.name))),haveC=new Set(S.products.map(p=>p.code).filter(Boolean));
+  if(!Array.isArray(rows))rows=[];
   WZ.rows=rows.filter(x=>!RESTO()||KEMASAN.includes(x.cat)).map(x=>({id:x.id,name:x.name,cat:x.cat||'Lainnya',unit:x.unit||'pcs',code:x.code||'',price:x.price||0,photo:x.has_photo,have:haveN.has(normN(x.name))||(x.code&&haveC.has(x.code))}));if(RESTO())WZ.src='kemasan';
   wzShell();wzRender()}
 function wzShell(){const mk=WZ&&WZ.src==='menu';
@@ -1980,7 +1981,7 @@ async function wzSave(){const ids=Object.keys(WZ.sel),miss=ids.filter(id=>!WZ.se
 
 /* ============ aksi ============ */
 /* ============ JENIS USAHA · MAKANAN & MINUMAN ============ */
-const JENIS=[['toko','Toko sembako & grosir','Barang kemasan, barcode, stok per barang, harga grosir'],['resto','Makanan & minuman','Warung makan, kafe, kedai minuman: menu, pilihan ukuran & topping, meja, dapur, bahan baku']];
+const JENIS=[['toko','Toko sembako & grosir','Barang kemasan, barcode, stok per barang, harga grosir'],['resto','Makanan & minuman','Warung makan, kafe, kedai minuman: menu, pilihan ukuran & topping, meja, bahan baku']];
 const RESTO=()=>!!(S&&S.shop&&S.shop.type==='resto');
 const trk=p=>!(p&&p.nost);
 const bahan=()=>S.bahan||(S.bahan=[]);
@@ -2002,7 +2003,7 @@ function optSheet(id){const p=prod(id);if(!p)return;OPT={id,v:p.vars&&p.vars.len
   sheet('<div class="hd"><h2>'+esc(p.name)+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     (p.vars&&p.vars.length?'<div class="stack" style="gap:6px"><span class="small muted" style="font-weight:700">Pilih ukuran / rasa</span><div class="optg" id="op-v">'+p.vars.map((v,i)=>'<button class="opt" data-act="op-v" data-i="'+i+'" aria-pressed="'+(i===0)+'"><b>'+esc(v.n)+'</b><span class="num">'+(v.p?'+'+rp(v.p):rp(p.sell))+'</span></button>').join('')+'</div></div>':'')+
     (p.tops&&p.tops.length?'<div class="stack" style="gap:6px"><span class="small muted" style="font-weight:700">Tambahan (boleh lebih dari satu)</span><div class="optg" id="op-t">'+p.tops.map((v,i)=>'<button class="opt" data-act="op-t" data-i="'+i+'" aria-pressed="false"><b>'+esc(v.n)+'</b><span class="num">+'+rp(v.p||0)+'</span></button>').join('')+'</div></div>':'')+
-    '<label class="f">Catatan untuk dapur (opsional)<input type="text" id="op-n" placeholder="Contoh: tidak pedas, es sedikit" autocomplete="off"></label>'+
+    '<label class="f">Catatan (opsional)<input type="text" id="op-n" placeholder="Contoh: tidak pedas, es sedikit" autocomplete="off"></label>'+
     '<div class="row" style="flex-wrap:nowrap;align-items:center"><div class="qty"><button data-act="op-q" data-n="-1" aria-label="Kurangi">−</button><span class="qn num" id="op-qty">1</span><button data-act="op-q" data-n="1" aria-label="Tambah">+</button></div>'+
     '<button class="btn pay grow" data-act="op-add" id="op-add"></button></div>');
   optRefresh()}
@@ -2036,21 +2037,19 @@ function tablePick(t){const c=ctx();ordSaveCur();
     else S.ctx={type:'meja',table:t,oid:''}}
   save();closeSheet();render()}
 function ordOpen(id){const o=orders().find(x=>x.id===id);if(!o)return;ordSaveCur();
-  if(S.cart.length&&!ctx().oid)return confirmSheet('Keranjang belum disimpan','Barang di keranjang sekarang belum punya meja. Kirim ke dapur atau bayar dulu, atau kosongkan keranjang.','Kosongkan & buka',()=>{S.cart=[];ordOpen(id)},true);
+  if(S.cart.length&&!ctx().oid)return confirmSheet('Keranjang belum disimpan','Barang di keranjang sekarang belum punya meja. Simpan atau bayar dulu, atau kosongkan keranjang.','Kosongkan & buka',()=>{S.cart=[];ordOpen(id)},true);
   S.cart=JSON.parse(JSON.stringify(o.cart));S.ctx={type:o.type,table:o.table,oid:o.id};save();render()}
 function ordNew(){ordSaveCur();S.cart=[];S.ctx={type:'',table:'',oid:''};save();render()}
-/* kirim ke dapur */
+/* simpan pesanan meja / bungkus */
 function unsent(){return S.cart.filter(c=>c.qty>(c.sent||0))}
 function ticketFrom(lines,c,oid){const items=lines.map(x=>{const i=ci(x);return i&&{name:i.name,qty:x.qty-(x.sent||0),n:x.o&&x.o.n||''}}).filter(x=>x&&x.qty>0);
   if(!items.length)return null;const t={id:uid(),oid:oid||'',where:ctxLabel(c)||'Pesanan',ts:Date.now(),items,st:'baru',by:WHO?WHO.name:''};tickets().push(t);
   if(tickets().length>300)S.tickets=tickets().filter(x=>x.st!=='selesai'||Date.now()-x.ts<864e5).slice(-300);lines.forEach(x=>x.sent=x.qty);return t}
 function sendKitchen(){if(!S.cart.length)return;const c=ctx();
   if(!c.type)return toast('Pilih meja atau Bungkus dulu.'),tableSheet();
-  if(!unsent().length)return toast('Semua menu sudah dikirim ke dapur.');
   let o=c.oid&&orders().find(x=>x.id===c.oid);if(!o){o={id:uid(),ts:Date.now(),type:c.type,table:c.table,cart:[]};orders().push(o);c.oid=o.id}
-  const t=ticketFrom(S.cart,c,o.id);o.cart=JSON.parse(JSON.stringify(S.cart));
-  const where=ctxLabel(c);S.cart=[];S.ctx={type:'',table:'',oid:''};save();render();toast('Pesanan '+where+' dikirim ke dapur.');
-  if(t&&PR.ch&&S.shop.kitchenPrint)printKitchen(t).catch(()=>{})}
+  o.cart=JSON.parse(JSON.stringify(S.cart));
+  const where=ctxLabel(c);S.cart=[];S.ctx={type:'',table:'',oid:''};save();render();toast('Pesanan '+where+' disimpan.')}
 /* struk dapur di printer bluetooth */
 function kitchenLines(t,w){const L=[],sep='-'.repeat(w),add=(x,o)=>L.push(Object.assign({t:x},o||{}));
   add('PESANAN DAPUR',{a:'c',b:1});add(t.where,{a:'c',big:1,b:1});add(fmtDate(t.ts)+' '+fmtTime(t.ts),{a:'c'});add(sep);
@@ -2153,7 +2152,7 @@ function restoStart(){sheet('<div class="hd"><h2>Siapkan menu</h2><button class=
   (isAcc()?'<button class="catbtn" data-act="wizard">'+ico('barang')+'<span><b>Minuman & jajanan kemasan</b><span class="muted small">Air mineral, teh botol, roti, rokok untuk dijual lagi, lengkap dengan foto</span></span></button>':''))}
 const bmSeg=()=>RESTO()?'<div class="seg">'+[['menu','Menu'],['bahan','Bahan baku'+(bLow().length?' · '+bLow().length+' menipis':'')]].map(x=>'<button data-act="bm" data-m="'+x[0]+'" aria-pressed="'+(bmode===x[0])+'">'+x[1]+'</button>').join('')+'</div>':'';
 function jenisCard(){if(WHO)return '';const sh=S.shop;return '<div class="card stack"><h3>Jenis usaha</h3><div class="jn">'+JENIS.map(j=>'<label><input type="radio" name="jn" value="'+j[0]+'"'+((sh.type||'toko')===j[0]?' checked':'')+'><span><b>'+j[1]+'</b><span>'+j[2]+'</span></span></label>').join('')+'</div>'+
-  '<div class="two"><label class="f">Jumlah meja (makanan & minuman)<input type="text" inputmode="numeric" id="jn-tables" value="'+(sh.tables||10)+'" autocomplete="off"></label><label class="ck" style="align-self:end"><input type="checkbox" id="jn-kp"'+(sh.kitchenPrint?' checked':'')+'><span><b>Cetak struk dapur</b><span class="muted small">Otomatis di printer saat pesanan dikirim ke dapur</span></span></label></div>'+
+  '<div class="two"><label class="f">Jumlah meja (makanan & minuman)<input type="text" inputmode="numeric" id="jn-tables" value="'+(sh.tables||10)+'" autocomplete="off"></label></div>'+
   '<button class="btn primary" data-act="jn-save">Simpan jenis usaha</button></div>'}
 
 const A={
@@ -2353,7 +2352,7 @@ const A={
   'ex-del':e=>{S.expenses=S.expenses.filter(x=>x.id!==e.dataset.id);save();render()},
   modal:()=>sheet('<div class="hd"><h2>Modal awal hari ini</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">Uang kembalian yang ada di laci saat warung buka.</p><label class="f">Jumlah uang<input type="text" inputmode="numeric" data-rp id="md-amount" value="'+(kasToday().modal?fmt(kasToday().modal):'')+'" placeholder="0" autocomplete="off" autofocus></label><button class="btn primary block" data-act="modal-save">Simpan modal</button>'),
   'modal-save':()=>{S.modal[dayKey(Date.now())]=num($('#md-amount').value);const ks=Object.keys(S.modal).sort();while(ks.length>60)delete S.modal[ks.shift()];save();closeSheet();render()},
-  'cart-clear':()=>{const c=RESTO()&&ctx();if(c&&c.oid)return confirmSheet('Batalkan pesanan '+ctxLabel(c)+'?','Pesanan ini dihapus dari daftar pesanan berjalan. Tiket di dapur tetap ada.','Batalkan pesanan',()=>{S.orders=orders().filter(o=>o.id!==c.oid);S.cart=[];S.ctx={type:'',table:'',oid:''};save();render()},true);confirmSheet('Kosongkan keranjang?','Semua barang di keranjang akan dikeluarkan.','Kosongkan',()=>{S.cart=[];if(RESTO()&&!ctx().oid)S.ctx={type:'',table:'',oid:''};save();refreshCart()},true)},
+  'cart-clear':()=>{const c=RESTO()&&ctx();if(c&&c.oid)return confirmSheet('Batalkan pesanan '+ctxLabel(c)+'?','Pesanan ini dihapus dari daftar pesanan berjalan.','Batalkan pesanan',()=>{S.orders=orders().filter(o=>o.id!==c.oid);S.cart=[];S.ctx={type:'',table:'',oid:''};save();render()},true);confirmSheet('Kosongkan keranjang?','Semua barang di keranjang akan dikeluarkan.','Kosongkan',()=>{S.cart=[];if(RESTO()&&!ctx().oid)S.ctx={type:'',table:'',oid:''};save();refreshCart()},true)},
   scan:()=>openScanner(onCartScan,true,'Scan barang ke keranjang'),
   'scan-close':()=>{const f=SC.onDone;SC.onDone=null;closeScanner();if(f)f()},
   'to-cart':()=>{if(window.innerWidth>=860)return;const c=$('.kasir .cart .card')||$('#cart');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})},
@@ -2530,7 +2529,7 @@ function brStatsBuild(){
   const lowAll=S.products.filter(p=>trk(p)&&p.stock<=p.min).sort((a,b)=>a.stock-b.stock),ntrk=S.products.filter(trk).length;
   const live=S.sales.filter(s=>!s.demo&&!s.void),rs=RESTO();
   const bAll=rs?bahan().filter(b=>b.stock<=b.min).sort((a,b)=>a.stock-b.stock):[];
-  const od=rs?orders().filter(o=>o.cart&&o.cart.length):[],tk=rs?tickets().filter(t=>t.st!=='selesai'):[];
+  const od=rs?orders().filter(o=>o.cart&&o.cart.length):[],tk=[];
   const resto=rs?{tables:S.shop.tables||0,open:od.length,openRp:od.reduce((a,o)=>a+ordTotal(o),0),meja:od.filter(o=>o.table).map(o=>String(o.table)),
     q:tk.length,qOld:tk.filter(t=>Date.now()-t.ts>15*6e4).length,qMax:tk.length?Math.round((Date.now()-Math.min(...tk.map(t=>t.ts)))/6e4):0,
     nb:bahan().length,nbl:bAll.length,nbo:bAll.filter(b=>b.stock<=0).length,blow:bAll.slice(0,20).map(b=>({n:b.name,s:Math.round(b.stock*100)/100,m:b.min,u:b.unit||''}))}:null;
@@ -2809,7 +2808,6 @@ function brOpen(id){const s=brStores().find(x=>x.id===id);if(!s)return;BRD.sel=i
   sheet('<div class="hd"><div class="grow"><h2>'+esc(s.name)+'</h2><span class="br-st '+ss.c+'"><i></i>'+esc(ss.t)+(s.code?' · kode <b class="num">'+esc(s.code)+'</b>':'')+'</span></div><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     (s.main?'<div class="br-acts"><button class="btn" data-act="br-stock" data-id="pusat">'+ico('barang')+'Stok</button></div>':'<div class="br-acts"><button class="btn" data-act="br-stock" data-id="'+s.id+'">'+ico('barang')+'Stok</button><button class="btn" data-act="br-share" data-id="'+s.id+'">'+ico('wa')+'Bagikan kode</button><button class="btn" data-act="br-push" data-id="'+s.id+'">'+ico('kirim')+(RESTO()?'Kirim menu':'Kirim barang')+'</button><button class="btn" data-act="br-staff" data-id="'+s.id+'">'+ico('users')+'Penjaga</button><button class="btn" data-act="br-edit" data-id="'+s.id+'">'+ico('pengaturan')+'Ubah</button></div>')+
     (st.resto?'<div class="br-rs"><div class="stat"><small>'+ico('meja')+'Meja terisi</small><b class="num">'+st.resto.open+(st.resto.tables?' / '+st.resto.tables:'')+'</b>'+(st.resto.openRp?'<span class="muted small num">belum dibayar '+rp(st.resto.openRp)+'</span>':'')+'</div>'+
-      '<div class="stat"><small>'+ico('dapur')+'Antre di dapur</small><b class="num"'+(st.resto.qOld?' style="color:var(--bad)"':'')+'>'+st.resto.q+'</b>'+(st.resto.q?'<span class="muted small">terlama '+st.resto.qMax+' menit</span>':'')+'</div>'+
       '<div class="stat"><small>'+ico('kasir')+'Di tempat / bungkus</small><b class="num">'+brShort(c.w.mj||0)+' / '+brShort(c.w.bk||0)+'</b></div></div>'+
       (st.resto.meja.length?'<p class="muted small" style="margin:0">Meja terisi: '+st.resto.meja.map(esc).join(', ')+'</p>':''):'')+
     brPerSeg('brd-p2')+
@@ -3339,7 +3337,7 @@ async function startSession(kind,jenis){SESS=kind;await Store.set('jk_session',k
 function trialPick(){const c=document.querySelector('#login-root .login-card')||document.querySelector('#login-root>div>div');if(!c){showLogin();return trialPick()}
   c.innerHTML='<div class="login-head">'+MARK('mk')+'<div class="word"><b>JAGA</b> Kasir</div><h1>Coba Jaga Kasir</h1><p>Pilih jenis usaha yang ingin dicoba. Gratis 3 hari atau 30 transaksi, tanpa daftar.</p></div>'+
   '<button class="catbtn" data-act="trial-go" data-t="toko">'+ico('barang')+'<span><b>Kasir warung / toko sembako</b><span class="muted small">Scan barcode, stok barang, harga grosir, katalog 1.000+ barang berfoto</span></span></button>'+
-  '<button class="catbtn" data-act="trial-go" data-t="resto">'+ico('dapur')+'<span><b>Kasir makanan & minuman</b><span class="muted small">Warung makan, kafe, kedai minuman: meja, pilihan & topping, dapur, bahan baku</span></span></button>'+
+  '<button class="catbtn" data-act="trial-go" data-t="resto">'+ico('dapur')+'<span><b>Kasir makanan & minuman</b><span class="muted small">Warung makan, kafe, kedai minuman: meja, pilihan & topping, bahan baku</span></span></button>'+
   '<p class="muted small" style="margin:0">Jenis usaha bisa diganti kapan saja di menu Atur.</p>'+
   '<button class="btn ghost block" data-act="trial-back">Kembali ke halaman masuk</button>'}
 (async function(){
