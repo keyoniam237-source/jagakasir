@@ -828,7 +828,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v39';
+const APP_VER='jaga-kasir-v40';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2005,7 +2005,7 @@ let OPT=null;
 function optSheet(id){const p=prod(id);if(!p)return;OPT={id,v:p.vars&&p.vars.length?0:-1,t:{},qty:1};
   sheet('<div class="hd"><h2>'+esc(p.name)+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     (p.vars&&p.vars.length?'<div class="stack" style="gap:6px"><span class="small muted" style="font-weight:700">Pilih ukuran / rasa</span><div class="optg" id="op-v">'+p.vars.map((v,i)=>'<button class="opt" data-act="op-v" data-i="'+i+'" aria-pressed="'+(i===0)+'"><b>'+esc(v.n)+'</b><span class="num">'+(v.p?'+'+rp(v.p):rp(p.sell))+'</span></button>').join('')+'</div></div>':'')+
-    (p.tops&&p.tops.length?'<div class="stack" style="gap:6px"><span class="small muted" style="font-weight:700">Tambahan (boleh lebih dari satu)</span><div class="optg" id="op-t">'+p.tops.map((v,i)=>'<button class="opt" data-act="op-t" data-i="'+i+'" aria-pressed="false"><b>'+esc(v.n)+(v.d?'<small style="display:block;font-weight:500;opacity:.75">'+esc(v.d)+'</small>':'')+'</b><span class="num">+'+rp(v.p||0)+'</span></button>').join('')+'</div></div>':'')+
+    (p.tops&&p.tops.length?'<div class="stack" style="gap:6px"><span class="small muted" style="font-weight:700">Tambahan ('+(p.tmax>0?(p.tmax===1?'pilih satu':'maksimal '+p.tmax):'boleh lebih dari satu')+')</span><div class="optg" id="op-t">'+p.tops.map((v,i)=>'<button class="opt" data-act="op-t" data-i="'+i+'" aria-pressed="false"><b>'+esc(v.n)+(v.d?'<small style="display:block;font-weight:500;opacity:.75">'+esc(v.d)+'</small>':'')+'</b><span class="num">+'+rp(v.p||0)+'</span></button>').join('')+'</div></div>':'')+
     '<label class="f">Catatan (opsional)<input type="text" id="op-n" placeholder="Contoh: tidak pedas, es sedikit" autocomplete="off"></label>'+
     '<div class="row" style="flex-wrap:nowrap;align-items:center"><div class="qty"><button data-act="op-q" data-n="-1" aria-label="Kurangi">−</button><span class="qn num" id="op-qty">1</span><button data-act="op-q" data-n="1" aria-label="Tambah">+</button></div>'+
     '<button class="btn pay grow" data-act="op-add" id="op-add"></button></div>');
@@ -2109,12 +2109,12 @@ function optRow(cls,v){v=v||{};return '<div class="urow '+cls+'"><input type="te
 function rcpRow(r){r=r||{};return '<div class="urow rrow"><select>'+'<option value="">Pilih bahan</option>'+bahan().map(b=>'<option value="'+b.id+'"'+(r.b===b.id?' selected':'')+'>'+esc(b.name)+' ('+esc(b.unit)+')</option>').join('')+'</select><input type="text" inputmode="decimal" placeholder="Jumlah" value="'+(r.q?fq(r.q):'')+'"><button type="button" class="btn ghost" data-act="row-del" aria-label="Hapus">'+ico('x')+'</button></div>'}
 function restoFormHtml(p){return '<div class="rbox"><label class="ck"><input type="checkbox" id="pf-trk"'+(p.id&&!p.nost?' checked':'')+'><span><b>Hitung stok per porsi/barang</b><span class="muted small">Nyalakan untuk minuman botol, kerupuk, rokok. Menu masakan biasanya cukup lewat bahan baku.</span></span></label></div>'+
   '<details class="rbox"'+(p.vars&&p.vars.length?' open':'')+'><summary><b>Pilihan ukuran / rasa</b> <span class="muted small">pilih satu, contoh: Kecil · Besar, Panas · Dingin</span></summary><div class="uhd"><span>Nama pilihan</span><span>Tambah harga (Rp)</span></div><div id="pf-vars" class="stack" style="gap:6px;margin-top:4px">'+(p.vars||[]).map(v=>optRow('vrow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pv-add">'+ico('plus')+'Tambah pilihan</button><p class="muted small" style="margin:4px 0 0">Isi tambahan harga dari harga jual. Kosongkan jika harganya sama.</p></details>'+
-  '<details class="rbox"'+(p.tops&&p.tops.length?' open':'')+'><summary><b>Topping / tambahan</b> <span class="muted small">boleh lebih dari satu, contoh: Telur +5.000</span></summary><div class="uhd t3"><span>Nama topping</span><span>Isian</span><span>Harga (Rp)</span></div><div id="pf-tops" class="stack" style="gap:6px;margin-top:4px">'+(p.tops||[]).map(v=>optRow('trow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pt2-add">'+ico('plus')+'Tambah topping</button></details>'+
+  '<details class="rbox"'+(p.tops&&p.tops.length?' open':'')+'><summary><b>Topping / tambahan</b> <span class="muted small">boleh lebih dari satu, contoh: Telur +5.000</span></summary><div class="uhd t3"><span>Nama topping</span><span>Isian</span><span>Harga (Rp)</span></div><div id="pf-tops" class="stack" style="gap:6px;margin-top:4px">'+(p.tops||[]).map(v=>optRow('trow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pt2-add">'+ico('plus')+'Tambah topping</button><label class="f" style="margin-top:6px">Maksimal topping dipilih <span class="muted small">kosongkan bila bebas, isi 1 bila hanya boleh pilih satu</span><input type="text" inputmode="numeric" id="pf-tmax" autocomplete="off" placeholder="Bebas" value="'+(p.tmax>0?p.tmax:'')+'"></label></details>'+
   '<details class="rbox"'+(p.rcp&&p.rcp.length?' open':'')+'><summary><b>Resep · bahan per porsi</b> <span class="muted small">bahan berkurang otomatis saat terjual</span></summary><div class="uhd"><span>Bahan</span><span>Jumlah per porsi</span></div><div id="pf-rcp" class="stack" style="gap:6px;margin-top:4px">'+(p.rcp||[]).map(rcpRow).join('')+'</div>'+
     (bahan().length?'<button type="button" class="btn ghost small" data-act="pr-add">'+ico('plus')+'Tambah bahan ke resep</button>':'<p class="muted small" style="margin:0">Belum ada bahan baku. Tambahkan dulu di Menu → Bahan baku.</p>')+'</details>'}
 function restoFormRead(){const rows=(sel,num2)=>[...document.querySelectorAll(sel)].map(r=>{const i=r.querySelectorAll('input,select'),d=r.querySelector('.u-d'),o={n:(i[0].value||'').trim(),p:num((d?i[2]:i[1]).value)};if(d&&d.value.trim())o.d=d.value.trim();return o}).filter(x=>x.n);
   const rcp=[...document.querySelectorAll('#pf-rcp .rrow')].map(r=>({b:r.querySelector('select').value,q:pnum(r.querySelector('input').value)})).filter(x=>x.b&&x.q>0);
-  const t=$('#pf-trk');return {nost:t?!t.checked:false,vars:rows('#pf-vars .vrow'),tops:rows('#pf-tops .trow'),rcp}}
+  const t=$('#pf-trk');const tm=parseInt(($('#pf-tmax')||{}).value,10);return {nost:t?!t.checked:false,vars:rows('#pf-vars .vrow'),tops:rows('#pf-tops .trow'),rcp,tmax:tm>0?tm:0}}
 /* contoh menu untuk mulai cepat */
 
 /* ---- Katalog Menu JAGA (warung makan & minum): contoh menu siap pakai, tanpa barang grosir ---- */
@@ -2481,7 +2481,9 @@ document.addEventListener('keydown',ev=>{
 });
 Object.assign(A,{
   'op-v':e=>{OPT.v=+e.dataset.i;document.querySelectorAll('#op-v .opt').forEach(b=>b.setAttribute('aria-pressed',b===e));optRefresh()},
-  'op-t':e=>{const i=e.dataset.i;OPT.t[i]=!OPT.t[i];e.setAttribute('aria-pressed',!!OPT.t[i]);optRefresh()},
+  'op-t':e=>{const i=e.dataset.i,p=prod(OPT.id),mx=p&&p.tmax>0?p.tmax:0;OPT.t[i]=!OPT.t[i];
+    if(OPT.t[i]&&mx){OPT.ord=(OPT.ord||[]).filter(k=>OPT.t[k]&&k!==i);OPT.ord.push(i);while(OPT.ord.length>mx){const k=OPT.ord.shift();OPT.t[k]=false}}
+    document.querySelectorAll('#op-t [data-act="op-t"]').forEach(b=>b.setAttribute('aria-pressed',!!OPT.t[b.dataset.i]));optRefresh()},
   'op-q':e=>{OPT.qty=Math.max(1,OPT.qty+(+e.dataset.n));optRefresh()},
   'op-add':()=>optAdd(),
   'tb-open':()=>tableSheet(), 'tb-pick':e=>tablePick(e.dataset.t),
