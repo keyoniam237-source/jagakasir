@@ -30,6 +30,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overscroll-behavior-y:none}
+@keyframes jkspin{to{transform:rotate(360deg)}}@media (max-width:640px){.chip.sync span{display:none}}.chip.spin svg{animation:jkspin .9s linear infinite}
 body{background:var(--bg);color:var(--ink);font:500 15px/1.45 var(--body);-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -828,7 +829,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v42';
+const APP_VER='jaga-kasir-v44';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -929,6 +930,7 @@ function render(){
   if(WHO&&!['kasir','riwayat'].includes(view))view='kasir';if(view==='dapur')view='kasir';
   const pc=$('#printer-chip');let wc=$('#who-chip');if(!wc){wc=document.createElement('button');wc.id='who-chip';wc.className='chip who';wc.dataset.act='who-menu';pc.parentNode.insertBefore(wc,pc)}
   let lo=$('#out-chip');if(!lo){lo=document.createElement('button');lo.id='out-chip';lo.className='chip out';lo.dataset.act='out-menu';lo.setAttribute('aria-label','Keluar');lo.title='Keluar';lo.innerHTML=ico('keluar')+'<span>Keluar</span>';pc.parentNode.insertBefore(lo,pc.nextSibling)}lo.hidden=!isAcc()&&SESS!=='local';
+  let sc=$('#sync-chip');if(!sc){sc=document.createElement('button');sc.id='sync-chip';sc.className='chip sync';sc.dataset.act='sync-now';sc.setAttribute('aria-label','Perbarui data sekarang');sc.title='Perbarui data sekarang (otomatis tiap 20 detik)';sc.innerHTML=ico('ulang')+'<span>Perbarui</span>';pc.parentNode.insertBefore(sc,pc)}sc.hidden=!(FX_SENNO()&&isAcc());
   wc.hidden=!WHO;if(WHO)wc.innerHTML=WHO.id==='_br'?ico('kunci')+esc(WHO.name):'Penjaga: '+esc(WHO.name);
   if(view==='cabang'&&!isMain())view='kasir';
   ({kasir:vKasir,dapur:vDapur,barang:vBarang,riwayat:vRiwayat,laporan:vLaporan,pengaturan:vAtur,cabang:vCabang})[view]();
@@ -1999,16 +2001,17 @@ const bLow=()=>bahan().filter(b=>b.stock<=b.min);
 /* pilihan ukuran & topping */
 const hasOpt=p=>!!(p&&((p.vars&&p.vars.length)||(p.tops&&p.tops.length)));
 const optExtra=o=>o?(o.vp||0)+(o.t||[]).reduce((a,x)=>a+(x[1]||0),0):0;
-const optLabel=o=>{if(!o)return '';const a=[];if(o.v)a.push(o.v);(o.t||[]).forEach(x=>a.push('+'+x[0]));return a.length?' ('+a.join(', ')+')':''};
+const optLabel=o=>{if(!o)return '';const a=[];if(FX_SENNO()){(o.t||[]).forEach(x=>a.push('Topping '+x[0]));if(o.v)a.push('Isian '+o.v);return a.length?' ('+a.join(', ')+')':''}if(o.v)a.push(o.v);(o.t||[]).forEach(x=>a.push('+'+x[0]));return a.length?' ('+a.join(', ')+')':''};
 const optKey=(id,o)=>id+'~'+[o.v||'',(o.t||[]).map(x=>x[0]).sort().join(','),o.n||''].join('|');
 let OPT=null;
 function optSheet(id){const p=prod(id);if(!p)return;OPT={id,v:p.vars&&p.vars.length?0:-1,t:{},qty:1};
   sheet('<div class="hd"><h2>'+esc(p.name)+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
-    (p.vars&&p.vars.length?'<div class="stack" style="gap:6px"><span class="small muted" style="font-weight:700">Pilih ukuran / rasa</span><div class="optg" id="op-v">'+p.vars.map((v,i)=>'<button class="opt" data-act="op-v" data-i="'+i+'" aria-pressed="'+(i===0)+'"><b>'+esc(v.n)+'</b><span class="num">'+(v.p?'+'+rp(v.p):rp(p.sell))+'</span></button>').join('')+'</div></div>':'')+
-    (p.tops&&p.tops.length?'<div class="stack" style="gap:6px"><span class="small muted" style="font-weight:700">Tambahan ('+(p.tmax>0?(p.tmax===1?'pilih satu':'maksimal '+p.tmax):'boleh lebih dari satu')+')</span><div class="optg" id="op-t">'+p.tops.map((v,i)=>'<button class="opt" data-act="op-t" data-i="'+i+'" aria-pressed="false"><b>'+esc(v.n)+(v.d?'<small style="display:block;font-weight:500;opacity:.75">'+esc(v.d)+'</small>':'')+'</b><span class="num">+'+rp(v.p||0)+'</span></button>').join('')+'</div></div>':'')+
+    (p.vars&&p.vars.length?'<div class="stack" style="gap:6px"><span class="small muted" style="font-weight:700">'+(FX_SENNO()?'Pilih isian':'Pilih ukuran / rasa')+'</span><div class="optg" id="op-v">'+p.vars.map((v,i)=>'<button class="opt" data-act="op-v" data-i="'+i+'" aria-pressed="'+(i===0)+'"><b>'+esc(v.n)+'</b><span class="num">'+(v.p?'+'+rp(v.p):rp(p.sell))+'</span></button>').join('')+'</div></div>':'')+
+    (p.tops&&p.tops.length?'<div class="stack" style="gap:6px"><span class="small muted" style="font-weight:700">'+(FX_SENNO()?'Topping':'Tambahan')+' ('+(topMax(p)>0?(topMax(p)===1?'pilih satu':'maksimal '+topMax(p)):'boleh lebih dari satu')+')</span><div class="optg" id="op-t">'+p.tops.map((v,i)=>'<button class="opt" data-act="op-t" data-i="'+i+'" aria-pressed="false"><b>'+esc(v.n)+'</b><span class="num">+'+rp(v.p||0)+'</span></button>').join('')+'</div></div>':'')+
     '<label class="f">Catatan (opsional)<input type="text" id="op-n" placeholder="Contoh: tidak pedas, es sedikit" autocomplete="off"></label>'+
     '<div class="row" style="flex-wrap:nowrap;align-items:center"><div class="qty"><button data-act="op-q" data-n="-1" aria-label="Kurangi">−</button><span class="qn num" id="op-qty">1</span><button data-act="op-q" data-n="1" aria-label="Tambah">+</button></div>'+
     '<button class="btn pay grow" data-act="op-add" id="op-add"></button></div>');
+  if(FX_SENNO()){const tv=$('#op-v'),tt=$('#op-t');if(tv&&tt)tv.parentNode.parentNode.insertBefore(tt.parentNode,tv.parentNode)}
   optRefresh()}
 function optObj(){const p=prod(OPT.id),o={};if(OPT.v>=0&&p.vars[OPT.v]){o.v=p.vars[OPT.v].n;o.vp=p.vars[OPT.v].p||0}
   o.t=Object.keys(OPT.t).filter(i=>OPT.t[i]).map(i=>[p.tops[i].n,p.tops[i].p||0]);const n=(($('#op-n')||{}).value||'').trim();if(n)o.n=n;return o}
@@ -2105,11 +2108,11 @@ function bahanSave(){const id=$('#bh-id').value,name=$('#bh-name').value.trim();
 function bahanIn(id){const b=bhn(id);if(!b)return;sheet('<div class="hd"><h2>Bahan masuk</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">'+esc(b.name)+' · stok '+fq(b.stock)+' '+esc(b.unit)+'</p><input type="hidden" id="bi-id" value="'+b.id+'">'+
   '<label class="f">Jumlah masuk ('+esc(b.unit)+')<input type="text" inputmode="decimal" id="bi-q" autocomplete="off" autofocus></label><button class="btn primary block" data-act="bi-save">Tambah stok</button>')}
 /* ============ form menu: ukuran, topping, resep ============ */
-function optRow(cls,v){v=v||{};const td=cls==='trow'&&FX_SENNO();return '<div class="urow '+cls+(td?' td':'')+'"><input type="text" placeholder="'+(cls==='vrow'?'Contoh: Besar':'Contoh: Keju')+'" value="'+esc(v.n||'')+'">'+(td?'<input type="text" class="u-d" placeholder="Contoh: 20 g" value="'+esc(v.d||'')+'">':'')+'<input type="text" inputmode="numeric" data-rp placeholder="Rp0" value="'+(v.p?fmt(v.p):'')+'"><button type="button" class="btn ghost" data-act="row-del" aria-label="Hapus">'+ico('x')+'</button></div>'}
+function optRow(cls,v){v=v||{};const td=false;return '<div class="urow '+cls+(td?' td':'')+'"><input type="text" placeholder="'+(cls==='vrow'?'Contoh: Besar':'Contoh: Keju')+'" value="'+esc(v.n||'')+'">'+(td?'<input type="text" class="u-d" placeholder="Contoh: 20 g" value="'+esc(v.d||'')+'">':'')+'<input type="text" inputmode="numeric" data-rp placeholder="Rp0" value="'+(v.p?fmt(v.p):'')+'"><button type="button" class="btn ghost" data-act="row-del" aria-label="Hapus">'+ico('x')+'</button></div>'}
 function rcpRow(r){r=r||{};return '<div class="urow rrow"><select>'+'<option value="">Pilih bahan</option>'+bahan().map(b=>'<option value="'+b.id+'"'+(r.b===b.id?' selected':'')+'>'+esc(b.name)+' ('+esc(b.unit)+')</option>').join('')+'</select><input type="text" inputmode="decimal" placeholder="Jumlah" value="'+(r.q?fq(r.q):'')+'"><button type="button" class="btn ghost" data-act="row-del" aria-label="Hapus">'+ico('x')+'</button></div>'}
 function restoFormHtml(p){return '<div class="rbox"><label class="ck"><input type="checkbox" id="pf-trk"'+(p.id&&!p.nost?' checked':'')+'><span><b>Hitung stok per porsi/barang</b><span class="muted small">Nyalakan untuk minuman botol, kerupuk, rokok. Menu masakan biasanya cukup lewat bahan baku.</span></span></label></div>'+
-  '<details class="rbox"'+(p.vars&&p.vars.length?' open':'')+'><summary><b>Pilihan ukuran / rasa</b> <span class="muted small">pilih satu, contoh: Kecil · Besar, Panas · Dingin</span></summary><div class="uhd"><span>Nama pilihan</span><span>Tambah harga (Rp)</span></div><div id="pf-vars" class="stack" style="gap:6px;margin-top:4px">'+(p.vars||[]).map(v=>optRow('vrow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pv-add">'+ico('plus')+'Tambah pilihan</button><p class="muted small" style="margin:4px 0 0">Isi tambahan harga dari harga jual. Kosongkan jika harganya sama.</p></details>'+
-  '<details class="rbox"'+(p.tops&&p.tops.length?' open':'')+'><summary><b>Topping / tambahan</b> <span class="muted small">boleh lebih dari satu, contoh: Telur +5.000</span></summary>'+(FX_SENNO()?'<div class="uhd t3"><span>Nama topping</span><span>Isian</span><span>Harga (Rp)</span></div>':'<div class="uhd"><span>Nama topping</span><span>Harga topping (Rp)</span></div>')+'<div id="pf-tops" class="stack" style="gap:6px;margin-top:4px">'+(p.tops||[]).map(v=>optRow('trow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pt2-add">'+ico('plus')+'Tambah topping</button><label class="f" style="margin-top:6px">Maksimal topping dipilih <span class="muted small">isi 1 bila pembeli hanya boleh pilih satu topping, kosongkan bila bebas</span><input type="text" inputmode="numeric" id="pf-tmax" autocomplete="off" placeholder="Bebas" value="'+(p.tmax>0?p.tmax:'')+'"></label></details>'+
+  '<details class="rbox"'+(p.vars&&p.vars.length?' open':'')+'><summary>'+(FX_SENNO()?'<b>Isian</b> <span class="muted small">pembeli pilih satu, contoh: Nori · Pedas · Truffle</span>':'<b>Pilihan ukuran / rasa</b> <span class="muted small">pilih satu, contoh: Kecil · Besar, Panas · Dingin</span>')+'</summary><div class="uhd"><span>'+(FX_SENNO()?'Nama isian':'Nama pilihan')+'</span><span>Tambah harga (Rp)</span></div><div id="pf-vars" class="stack" style="gap:6px;margin-top:4px">'+isiList(p).map(v=>optRow('vrow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pv-add">'+ico('plus')+(FX_SENNO()?'Tambah isian':'Tambah pilihan')+'</button><p class="muted small" style="margin:4px 0 0">Isi tambahan harga dari harga jual. Kosongkan jika harganya sama.</p></details>'+
+  '<details class="rbox"'+(p.tops&&p.tops.length?' open':'')+'><summary>'+(FX_SENNO()?'<b>Topping</b> <span class="muted small">pembeli pilih satu, contoh: Keju · Pedas · Mentai</span>':'<b>Topping / tambahan</b> <span class="muted small">boleh lebih dari satu, contoh: Telur +5.000</span>')+'</summary><div class="uhd"><span>Nama topping</span><span>Harga topping (Rp)</span></div><div id="pf-tops" class="stack" style="gap:6px;margin-top:4px">'+(p.tops||[]).map(v=>optRow('trow',v)).join('')+'</div><button type="button" class="btn ghost small" data-act="pt2-add">'+ico('plus')+'Tambah topping</button><label class="f" style="margin-top:6px">Maksimal topping dipilih <span class="muted small">isi 1 bila pembeli hanya boleh pilih satu topping, kosongkan bila bebas</span><input type="text" inputmode="numeric" id="pf-tmax" autocomplete="off" placeholder="Bebas" value="'+(p.tmax>0?p.tmax:'')+'"></label></details>'+
   '<details class="rbox"'+(p.rcp&&p.rcp.length?' open':'')+'><summary><b>Resep · bahan per porsi</b> <span class="muted small">bahan berkurang otomatis saat terjual</span></summary><div class="uhd"><span>Bahan</span><span>Jumlah per porsi</span></div><div id="pf-rcp" class="stack" style="gap:6px;margin-top:4px">'+(p.rcp||[]).map(rcpRow).join('')+'</div>'+
     (bahan().length?'<button type="button" class="btn ghost small" data-act="pr-add">'+ico('plus')+'Tambah bahan ke resep</button>':'<p class="muted small" style="margin:0">Belum ada bahan baku. Tambahkan dulu di Menu → Bahan baku.</p>')+'</details>'}
 function restoFormRead(){const rows=(sel,num2)=>[...document.querySelectorAll(sel)].map(r=>{const i=r.querySelectorAll('input,select'),d=r.querySelector('.u-d'),o={n:(i[0].value||'').trim(),p:num((d?i[2]:i[1]).value)};if(d&&d.value.trim())o.d=d.value.trim();return o}).filter(x=>x.n);
@@ -2481,7 +2484,7 @@ document.addEventListener('keydown',ev=>{
 });
 Object.assign(A,{
   'op-v':e=>{OPT.v=+e.dataset.i;document.querySelectorAll('#op-v .opt').forEach(b=>b.setAttribute('aria-pressed',b===e));optRefresh()},
-  'op-t':e=>{const i=e.dataset.i,p=prod(OPT.id),mx=p&&p.tmax>0?p.tmax:0;OPT.t[i]=!OPT.t[i];
+  'op-t':e=>{const i=e.dataset.i,p=prod(OPT.id),mx=topMax(p);OPT.t[i]=!OPT.t[i];
     if(OPT.t[i]&&mx){OPT.ord=(OPT.ord||[]).filter(k=>OPT.t[k]&&k!==i);OPT.ord.push(i);while(OPT.ord.length>mx){const k=OPT.ord.shift();OPT.t[k]=false}}
     document.querySelectorAll('#op-t [data-act="op-t"]').forEach(b=>b.setAttribute('aria-pressed',!!OPT.t[b.dataset.i]));optRefresh()},
   'op-q':e=>{OPT.qty=Math.max(1,OPT.qty+(+e.dataset.n));optRefresh()},
@@ -3141,12 +3144,30 @@ async function reloginGo(){const er=$('#rl-err'),b=$('#rl-btn');er.textContent='
 /* menu terbaru otomatis dikirim ke semua cabang setelah pemilik menyimpan barang */
 /* fitur khusus akun UDANG KEJU MAS SENNO (@udangkejumassenno): isian topping, kirim menu & QRIS otomatis ke cabang */
 const FX_SENNO=()=>!!(ACC&&(ACC.id==='4bbfbce7-5472-4610-9b4b-d7b8e11cb647'||ACC.username==='udangkejumassenno'));
+/* Senno: topping selalu pilih satu (kecuali diisi lain); isian = daftar pilih satu; isian lama di kolom topping dipindah ke daftar isian */
+const topMax=p=>!p?0:(p.tmax>0?p.tmax:(FX_SENNO()?1:0));
+const isiList=p=>{const v=(p.vars||[]).slice();if(FX_SENNO())(p.tops||[]).forEach(t=>{const d=(t.d||'').trim();if(d&&!v.some(x=>normN(x.n)===normN(d)))v.push({n:d,p:0})});return v};
+function sennoMigrate(){if(!FX_SENNO()||!isMain()||!S)return;let n=0;S.products.forEach(p=>{if(!(p.tops||[]).some(t=>t.d))return;p.vars=isiList(p);p.tops=p.tops.map(t=>{const x=Object.assign({},t);delete x.d;return x});n++});if(n){save();render();brAutoProd()}}
 const qrisSig=()=>{const q=(S&&S.shop&&S.shop.qris)||'';return q?q.length+':'+q.slice(-32):'-'};
 async function brQrisSync(){if(!FX_SENNO()||!isMain()||!BRN||!S)return;try{const last=await Store.get('jk_qp_'+SESS);if(last===qrisSig())return;await brPushShopAll({qris:(S.shop.qris||'')},'QRIS warung disamakan')}catch(e){}}
 let BRAP=null;function brAutoProd(){if(!FX_SENNO()||!isMain()||!BRN)return;clearTimeout(BRAP);BRAP=setTimeout(async()=>{try{const dk=await devKey();const r=await rpc('jk_br_list',{p_key:dk});const ids=((r&&r.items)||[]).filter(b=>b.active).map(b=>b.id);if(!ids.length)return;
   const d=brProdData();if(JSON.stringify(d).length>11e6){d.items.forEach(x=>{if(x.img&&x.img.startsWith('data:'))delete x.img});d.noImg=1}
   const q=await rpc('jk_br_push',{p_key:dk,p_ids:ids,p_kind:'products',p_data:d},120000);if(q&&q.ok)toast('Menu terbaru ikut dikirim ke '+ids.length+' cabang.')}catch(e){}},2500)}
 {const ps=A['pf-save'],pd=A['p-del'];A['pf-save']=e=>{const r=ps(e);brAutoProd();return r};if(pd)A['p-del']=e=>{const r=pd(e);brAutoProd();return r}}
+/* perbarui manual + otomatis tiap 20 detik (khusus @udangkejumassenno) */
+let SYNC_BUSY=false;
+async function syncNow(manual){if(!FX_SENNO()||!isAcc()||!S||SESS_LOST||SYNC_BUSY||FRAMED)return;if(navigator.onLine===false){if(manual)toast('Belum tersambung internet. Data tetap tersimpan di HP ini.');return}
+  SYNC_BUSY=true;const c=$('#sync-chip');if(c)c.classList.add('spin');
+  try{if(isBr())await brInbox();
+    const r=await rpc('jk_me',{p_key:await devKey()});
+    if(r&&r.account){ACC=r.account;Store.set('jk_account_'+SESS,ACC);brMeApply(r);
+      if(r.backup_rev>Sync.rev&&!Sync.dirty&&!$('#sheet-root').firstChild){await pullServer();render()}else if(Sync.dirty)Sync.push()}
+    brStatPush(!!manual);if(isMain()&&view==='cabang')await brdLoad(true);
+    if(manual)toast('Data terbaru sudah dimuat.')}
+  catch(e){if(e.expired)sessionEnded(isBr()?'HP ini dilepas dari cabang atau cabang dinonaktifkan pemilik.':'Sesi akun di HP ini berakhir.');else if(manual)toast('Gagal memperbarui. Coba lagi sebentar.')}
+  finally{SYNC_BUSY=false;const c2=$('#sync-chip');if(c2)c2.classList.remove('spin')}}
+setInterval(()=>{if(document.visibilityState==='visible')syncNow(false)},20000);
+A['sync-now']=()=>syncNow(true);
 A['sess-relogin']=()=>reloginSheet();A['out-menu']=()=>{if(WHO&&!isBr())return A['logout-owner']();A.logout()};A['logout-owner']=()=>needOwner(()=>A.logout());A['sess-relogin-go']=()=>reloginGo();
 window.addEventListener('online',()=>{if(isAcc()&&Sync.dirty)Sync.push()});
 setInterval(()=>{if(isAcc()&&Sync.dirty&&!Sync.busy&&navigator.onLine!==false)Sync.push()},60000);
@@ -3366,7 +3387,7 @@ function trialPick(){const c=document.querySelector('#login-root .login-card')||
   if(isAcc()){ACC=await Store.get('jk_account_'+SESS);if(SESS.split(':').length>2){BR=await Store.get(brKey());if(!BR){SESS=null;await Store.set('jk_session','');ACC=null}}else BRN=(await Store.get('jk_brn_'+SESS))||0;
     if(!ACC){try{const r=await rpc('jk_me',{p_key:await devKey()});if(r&&r.account){ACC=r.account;await Store.set('jk_account_'+SESS,ACC)}}catch(e){if(e.expired){SESS=null;await Store.set('jk_session','')}}}
     if(!ACC){SESS=null;showLogin()}else{await Sync.load();await boot();
-      if(isBr())setTimeout(()=>{brInbox();brStatPush(true);brLocAuto()},800);else if(BRN)setTimeout(()=>{brStatPush(true);brQrisSync()},1500);
+      if(isBr())setTimeout(()=>{brInbox();brStatPush(true);brLocAuto()},800);else if(BRN)setTimeout(()=>{brStatPush(true);brQrisSync()},1500);if(!isBr())setTimeout(sennoMigrate,1200);
       rpc('jk_me',{p_key:await devKey()}).then(r=>{if(r&&r.account){ACC=r.account;Store.set('jk_account_'+SESS,ACC);brMeApply(r);if(!$('#sheet-root').firstChild)render();if(r.backup_rev>Sync.rev&&!Sync.dirty){pullServer().then(render).catch(()=>{})}else if(Sync.dirty)Sync.push()}})
         .catch(e=>{if(e.expired)sessionEnded(isBr()?'HP ini dilepas dari cabang atau cabang dinonaktifkan pemilik.':'Sesi akun di HP ini berakhir.');else{Sync.state=Sync.dirty?'offline':'ok';Sync.show()}})}}
   else if(SESS==='local'){await boot();if(S&&!S.trialStart){S.trialStart=Date.now();save()}}
