@@ -862,7 +862,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v49';
+const APP_VER='jaga-kasir-v50';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3587,14 +3587,14 @@ function ownerRender(){
     '<div class="seg">'+[['pending','Menunggu'],['active','Aktif'],['disabled','Nonaktif'],['rejected','Ditolak'],['semua','Semua']].map(f=>'<button data-act="owner-f" data-f="'+f[0]+'" aria-pressed="'+(OWN.f===f[0])+'">'+f[1]+(f[0]!=='semua'&&cnt(f[0])?' · '+cnt(f[0]):'')+'</button>').join('')+'</div>'+
     (l.length?'<div class="accs">'+l.map(a=>{const plan=a.plan==='plus'?'Lifetime Plus':a.plan==='basic'?'Lifetime Basic':(a.trial_until&&Date.parse(a.trial_until)<Date.now()?'Masa coba habis':'Masa coba s/d '+fmtDate(Date.parse(a.trial_until||Date.now())));
       return '<div class="card acc2"><div class="acc-h"><span class="av">'+esc((a.shop_name||'?').trim().charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(a.shop_name)+'</b><span class="muted small">'+esc(a.owner_name)+' · @'+esc(a.username)+'</span></div><span class="pill '+ST[a.status][1]+'">'+ST[a.status][0]+'</span></div>'+
-      '<dl class="acc-m"><div><dt>Paket</dt><dd>'+esc(plan)+'</dd></div><div><dt>WhatsApp</dt><dd class="num">'+(a.wa?'+'+esc(a.wa):'Tidak diisi')+'</dd></div><div><dt>Perangkat</dt><dd class="num">'+(a.devices||0)+(a.max_devices?' / '+a.max_devices:' · bebas')+'</dd></div>'+
-        '<div><dt>Lokasi</dt><dd>'+(a.lat!=null?'<a href="'+mapsUrl(a.lat,a.lng)+'" target="_blank" rel="noopener">Lihat peta</a>':'<span class="muted">Belum ditandai</span>')+'</dd></div>'+
+      '<dl class="acc-m"><div><dt>Paket</dt><dd>'+esc(plan)+'</dd></div><div><dt>WhatsApp</dt><dd class="num">'+(a.wa?'+'+esc(a.wa)+(a.wa_src&&a.wa_src!=='akun'?' <span class="muted small">('+(a.wa_src==='wa_pemilik'?'WA pemilik di aplikasi':'profil warung')+')</span>':''):'<span class="muted">Tidak diisi</span>')+'</dd></div><div><dt>Perangkat</dt><dd class="num">'+(a.devices||0)+(a.max_devices?' / '+a.max_devices:' · bebas')+'</dd></div>'+
+        '<div><dt>Lokasi</dt><dd>'+(a.lat!=null?'<a href="'+mapsUrl(a.lat,a.lng)+'" target="_blank" rel="noopener">Lihat peta</a>'+(a.loc_src==='cabang'?' <span class="muted small">(titik cabang)</span>':''):'<span class="muted">Belum ditandai</span>')+'</dd></div>'+(a.branches?'<div><dt>Cabang</dt><dd class="num">'+a.branches+' aktif</dd></div>':'')+(a.sales_n!=null?'<div><dt>Transaksi</dt><dd class="num">'+a.sales_n+'</dd></div>':'')+(a.shop_type?'<div><dt>Jenis</dt><dd>'+(a.shop_type==='resto'?'Makanan & minuman':'Toko')+'</dd></div>':'')+
         '<div><dt>Terdaftar</dt><dd>'+fmtDate(Date.parse(a.created_at))+'</dd></div><div><dt>Terakhir masuk</dt><dd>'+(a.last_login?fmtDate(Date.parse(a.last_login)):'<span class="muted">-</span>')+'</dd></div>'+
         '<div><dt>Cadangan</dt><dd>'+(a.backup_at?fmtDate(Date.parse(a.backup_at))+' '+fmtTime(Date.parse(a.backup_at)):'<span class="muted">Belum ada</span>')+'</dd></div></dl>'+
       (a.address?'<div class="small muted acc-x">'+esc(a.address)+'</div>':'')+(a.note?'<div class="small acc-x">Catatan: '+esc(a.note)+'</div>':'')+
       '<div class="acc-a">'+(a.status!=='active'?'<button class="btn primary sm" data-act="owner-set" data-id="'+a.id+'" data-s="active">'+(a.status==='pending'?'Setujui':'Aktifkan')+'</button>':'')+
         (a.status==='pending'?'<button class="btn danger sm" data-act="owner-set" data-id="'+a.id+'" data-s="rejected">Tolak</button>':'')+
-        '<button class="btn sm" data-act="owner-plan" data-id="'+a.id+'">Paket</button><button class="btn sm" data-act="owner-dev" data-id="'+a.id+'">Perangkat</button><button class="btn sm" data-act="owner-hist" data-id="'+a.id+'">Cadangan</button><button class="btn sm" data-act="owner-pass" data-id="'+a.id+'">Atur sandi</button><a class="btn sm" target="_blank" rel="noopener" href="'+wa(a)+'">WhatsApp</a>'+
+        '<button class="btn sm" data-act="owner-plan" data-id="'+a.id+'">Paket</button><button class="btn sm" data-act="owner-dev" data-id="'+a.id+'">Perangkat</button><button class="btn sm" data-act="owner-hist" data-id="'+a.id+'">Cadangan</button><button class="btn sm" data-act="owner-pass" data-id="'+a.id+'">Atur sandi</button>'+(a.wa?'<a class="btn sm" target="_blank" rel="noopener" href="'+wa(a)+'">WhatsApp</a>':'<button class="btn sm" disabled title="Nomor WhatsApp belum ada">WhatsApp</button>')+
         (a.status==='active'?'<button class="btn ghost danger sm" data-act="owner-set" data-id="'+a.id+'" data-s="disabled">Nonaktifkan</button>':'')+'</div></div>'}).join('')+'</div>':
       '<div class="card empty">'+(OWN.f==='pending'?'Tidak ada pendaftaran yang menunggu.':'Tidak ada akun di daftar ini.')+'</div>')+
     '</div></div>';
