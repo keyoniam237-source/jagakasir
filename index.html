@@ -862,7 +862,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v53';
+const APP_VER='jaga-kasir-v54';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1936,12 +1936,47 @@ function closeShopSheet(){const r=shiftNow();
     '<button class="btn pay block" data-act="close-save">Simpan tutup toko</button>')}
 function closeDiff(){const e=$('#cs-diff');if(!e)return;const exp=+$('#cs-exp').dataset.v,v=$('#cs-count').value.trim();if(!v){e.hidden=true;return}const d=num(v)-exp;e.hidden=false;
   e.className='change'+(d<0?' short':'');e.innerHTML='<span>'+(d===0?'Pas':d<0?'Kurang':'Lebih')+'</span><b class="num">'+rp(Math.abs(d))+'</b>'}
+/* Senno: laporan PDF (tutup toko & absen) untuk dikirim ke WhatsApp pemilik */
+function pdfFromJpeg(jpg,w,h){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const W=595,H=Math.round(595*h/w);add('%PDF-1.4\n');
+  const obj=(n,body,stream)=>{offs[n]=len;add(n+' 0 obj\n'+body+(stream?'\nstream\n':'\nendobj\n'));if(stream){add(stream);add('\nendstream\nendobj\n')}};
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+W+' '+H+']/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>');
+  obj(4,'<</Type/XObject/Subtype/Image/Width '+w+'/Height '+h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpg.length+'>>',jpg);
+  const cs='q '+W+' 0 0 '+H+' 0 0 cm /Im0 Do Q';obj(5,'<</Length '+cs.length+'>>',cs);
+  const xr=len;let x='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';add(x+'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'})}
+function docPdf(o){const w=1240,pad=80,rowH=46;logoPrep();const LI=LOGO_IMG;
+  let h=pad+ (LI?150:0)+190;(o.sections||[]).forEach(s=>{h+=76+s.rows.length*rowH+20});h+=140;h=Math.max(h,900);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);
+  const bandH=(LI?150:0)+190;x.fillStyle='#0F1B2D';x.fillRect(0,0,w,bandH);x.fillStyle='#C9A86A';x.fillRect(0,bandH,w,8);
+  let y=50;if(LI){const lh=100,lw=Math.round(LI.width*lh/LI.height);x.fillStyle='#fff';x.fillRect(pad-10,y-10,lw+20,lh+20);x.drawImage(LI,pad,y,lw,lh);y+=150}
+  x.fillStyle='#fff';x.font='800 50px Helvetica, Arial, sans-serif';x.textBaseline='top';x.fillText(o.title||'',pad,y);y+=68;
+  x.fillStyle='#C9D3E3';x.font='500 28px Helvetica, Arial, sans-serif';x.fillText(o.sub||'',pad,y);y=bandH+50;
+  (o.sections||[]).forEach(s=>{x.fillStyle='#0F1B2D';x.font='800 32px Helvetica, Arial, sans-serif';x.fillText(s.h,pad,y);y+=52;
+    s.rows.forEach((r,i)=>{if(i%2===0){x.fillStyle='#F4F6FA';x.fillRect(pad-14,y-8,w-2*pad+28,rowH)}x.fillStyle=r[3]||'#1C2A3F';x.font=(r[2]?'800 ':'500 ')+'27px Helvetica, Arial, sans-serif';x.textAlign='left';
+      let k=String(r[0]);while(x.measureText(k).width>w*0.55&&k.length>4)k=k.slice(0,-2);x.fillText(k,pad,y);x.textAlign='right';x.fillText(String(r[1]),w-pad,y);x.textAlign='left';y+=rowH});y+=24});
+  x.fillStyle='#8A94A6';x.font='500 22px Helvetica, Arial, sans-serif';x.fillText((o.foot||'')+' · Jaga Kasir · dibuat '+fmtDate(Date.now())+' '+fmtTime(Date.now()),pad,h-70);
+  const b64=c.toDataURL('image/jpeg',.9).split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return pdfFromJpeg(u,w,h)}
+const pdfShopName=()=>(S.shop.name||(ACC&&ACC.shop_name)||'Warung');
+function closePdf(c,shop){const dif=c.diff!=null?c.diff:c.d,col=dif===0?'#1E8E5A':dif<0?'#C0392B':'#B7791F';
+  const sec=[{h:'Penjualan',rows:[['Omzet',rp(c.omzet!=null?c.omzet:c.o),1],['Jumlah transaksi',(c.n||0)+' transaksi']].concat(c.tunai==null&&c.t!=null?[['Tunai',rp(c.t)],['QRIS',rp(c.q||0)],['Transfer',rp(c.tf||0)],['Pengeluaran',rp(c.k||0)]]:[]).concat(c.tunai!=null?[['Tunai',rp(c.tunai)],['QRIS',rp(c.qris)],['Transfer',rp(c.transfer)],['Kasbon baru',rp(c.kasbon)],['Kasbon dibayar',rp(c.lunas)],['Pengeluaran',rp(c.keluar)]]:[])},
+    {h:'Uang laci',rows:[].concat(c.start!=null?[['Modal awal laci',rp(c.start)]]:[]).concat([['Seharusnya',rp(c.expected!=null?c.expected:c.e)],['Dihitung',rp(c.counted!=null?c.counted:c.c)],['Selisih',dif===0?'Pas':(dif<0?'Kurang ':'Lebih ')+rp(Math.abs(dif)),1,col]])}];
+  const stk=c.stock||c.st;if(stk&&stk.length)sec.push({h:'Sisa stok saat tutup',rows:stk.map(x=>[x.n,fq(x.s)+' '+x.u+(x.s<=0?' · habis':x.s<=x.m?' · menipis':''),x.s<=x.m?1:0,x.s<=0?'#C0392B':x.s<=x.m?'#B7791F':''])});
+  if((c.att||[]).length)sec.push({h:'Jam kerja',rows:c.att.map(a=>[a.n,fmtTime(a.in)+' – '+fmtTime(a.out||c.ts)+' ('+durTxt((a.out||c.ts)-a.in)+')'])});
+  if(c.note)sec.push({h:'Catatan',rows:[[c.note,'']]});
+  return docPdf({title:'Laporan tutup toko',sub:(shop||pdfShopName())+' · '+fmtDate(c.ts)+' '+fmtTime(c.ts)+' · '+(c.by||''),sections:sec,foot:shop||pdfShopName()})}
+function attPdf(a,shop){return docPdf({title:'Absen masuk kerja',sub:(shop||pdfShopName())+' · '+fmtDate(a.in),sections:[{h:'Absen',rows:[['Nama',a.n,1],['Jam masuk',fmtTime(a.in),1],['Tanggal',fmtDate(a.in)],['Perangkat',a.dev||devLabel()]].concat(a.out?[['Jam pulang',fmtTime(a.out)],['Lama kerja',durTxt(a.out-a.in)]]:[])}],foot:shop||pdfShopName()})}
+async function pdfSend(blob,name,msg){const file=new File([blob],name,{type:'application/pdf'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name,text:msg});return 'shared'}}catch(e){if(e&&e.name==='AbortError')return 'batal'}
+  download(name,blob,'application/pdf');setTimeout(()=>{window.open(waLink(S.shop.ownerWa||'',msg+'\n\n(PDF laporan terlampir)'),'_blank','noopener')},600);return 'unduh'}
+const PDFQ={};
 function closeMsg(c){const low=S.products.filter(p=>(trk(p)&&p.stock<=p.min)).sort((a,b)=>a.stock-b.stock).slice(0,6).map(p=>p.name+' ('+p.stock+')');
   return '*Tutup toko · '+(S.shop.name||'Warung')+'*\n'+fmtDate(c.ts)+' '+fmtTime(c.ts)+' · dijaga '+c.by+'\n\n'+
     'Omzet: '+rp(c.omzet)+' ('+c.n+' transaksi)\nTunai: '+rp(c.tunai)+'\nQRIS: '+rp(c.qris)+'\nTransfer: '+rp(c.transfer)+pbkClose(c)+'\nKasbon baru: '+rp(c.kasbon)+'\nKasbon dibayar: '+rp(c.lunas)+'\nPengeluaran: '+rp(c.keluar)+'\n\n'+
     'Laci seharusnya: '+rp(c.expected)+'\nLaci dihitung: '+rp(c.counted)+'\n*Selisih: '+(c.diff===0?'pas':(c.diff<0?'kurang ':'lebih ')+rp(Math.abs(c.diff)))+'*'+
     ((c.att||[]).length?'\n\n*Jam kerja*\n'+c.att.map(a=>'- '+a.n+': '+fmtTime(a.in)+(dayKey(a.in)!==dayKey(c.ts)?' ('+fmtDate(a.in)+')':'')+' – '+fmtTime(a.out||c.ts)+' ('+durTxt((a.out||c.ts)-a.in)+')').join('\n'):'')+
-    (c.voids?'\nTransaksi dibatalkan: '+c.voids:'')+(low.length?'\n\nStok menipis: '+low.join(', '):'')+(c.note?'\n\nCatatan: '+c.note:'')+'\n\n_Jaga Kasir_'}
+    (c.voids?'\nTransaksi dibatalkan: '+c.voids:'')+(c.stock&&c.stock.length?'\n\n*Sisa stok*\n'+c.stock.map(x=>'- '+x.n+': '+fq(x.s)+' '+x.u+(x.s<=0?' (habis)':x.s<=x.m?' (menipis)':'')).join('\n'):low.length?'\n\nStok menipis: '+low.join(', '):'')+(c.note?'\n\nCatatan: '+c.note:'')+'\n\n_Jaga Kasir_'}
 
 /* ---- kasbon: pengingat WhatsApp ---- */
 const custs=()=>{const m={};S.sales.forEach(s=>{if(s.method==='kasbon'&&s.cust){const k=s.cust.trim();m[k]=m[k]||'';if(s.custWa)m[k]=s.custWa}});return m};
@@ -2329,7 +2364,7 @@ const A={
   'who-pick':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Halo, '+st.name,'Masukkan PIN Anda. Jam masuk tercatat sebagai absen mulai kerja.',async pin=>{if(await pinHash(st.id,pin)===st.h){closeSheet();const a=attIn(st);await setWho(st);track('penjaga');
       sheet('<div class="hd"><h2>Absen masuk tercatat</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><div class="br-code"><small>'+esc(st.name)+' mulai kerja</small><b class="num" style="letter-spacing:.04em">'+fmtTime(a.in)+'</b><span class="muted small">'+fmtDate(a.in)+'</span></div>'+
         '<p class="muted small" style="margin:0">Jam kerja selesai tercatat saat <b>Tutup toko</b>. Pemilik melihat absen ini langsung di HP-nya.</p>'+
-        (S.shop.ownerWa?'<a class="btn block" target="_blank" rel="noopener" href="'+waLink(S.shop.ownerWa,attMsg(a))+'">'+ico('wa')+'Kirim absen ke WhatsApp pemilik</a>':'')+'<button class="btn pay block" data-act="close">Mulai jualan</button>');return true}return false})},
+        (FX_SENNO()?(PDFQ.a=a,'<button class="btn block" data-act="pdf-att">'+ico('wa')+'Kirim PDF absen ke WhatsApp pemilik</button>'):S.shop.ownerWa?'<a class="btn block" target="_blank" rel="noopener" href="'+waLink(S.shop.ownerWa,attMsg(a))+'">'+ico('wa')+'Kirim absen ke WhatsApp pemilik</a>':'')+'<button class="btn pay block" data-act="close">Mulai jualan</button>');return true}return false})},
   'pin-ok':async()=>{const v=$('#pin-in').value.trim(),f=PINFN;if(!f)return;if(!(await f(v))){$('#pin-err').textContent='PIN salah.';$('#pin-in').value='';$('#pin-in').focus()}},
   'ownerpin-set':async()=>{const w=$('#st-ownerwa').value.trim(),pin=$('#st-ownerpin').value.trim();if(w&&!waNum(w))return toast('Nomor WhatsApp pemilik tidak valid.');
     if(pin&&!/^\d{4,6}$/.test(pin))return toast('PIN pemilik 4 sampai 6 angka.');S.shop.ownerWa=w;if(pin)S.shop.ownerPin=await pinHash('owner',pin);save();vAtur();toast('Tersimpan.');brPushShopAll({ownerWa:S.shop.ownerWa||null,ownerPin:S.shop.ownerPin||null})},
@@ -2355,12 +2390,12 @@ const A={
   'opm-cancel':e=>{const id=e.dataset.id;confirmSheet('Batalkan tagihan ini?','Tagihan tidak bisa dibayar lagi. Warung bisa membuat tagihan baru dari aplikasi.','Batalkan tagihan',async()=>{try{await rpc('jk_owner_pay_cancel',{p_key:OWN.key,p_id:id});await ownerPayLoad()}catch(err){toast(err.message)}},true)},
   'close-save':()=>{const v=$('#cs-count').value.trim();if(!v)return toast('Hitung dan isi uang yang ada di laci.');const r=shiftNow(),counted=num(v);
     const now=Date.now(),shiftAtt=atts().filter(a=>!a.out||a.out>=r.since);attOutAll(now,'tutup');
-    const c=Object.assign(r,{ts:now,by:WHO?WHO.name:'Pemilik',counted,diff:counted-r.expected,note:$('#cs-note').value.trim(),att:shiftAtt.map(a=>({n:a.n,in:a.in,out:a.out}))});
+    const c=Object.assign(r,{ts:now,by:WHO?WHO.name:'Pemilik',counted,diff:counted-r.expected,note:$('#cs-note').value.trim(),att:shiftAtt.map(a=>({n:a.n,in:a.in,out:a.out}))});if(FX_SENNO())c.stock=S.products.filter(trk).map(p=>({n:p.name,s:p.stock,u:p.unit||'pcs',m:p.min||0}));
     S.closings=(S.closings||[]).concat(c).slice(-120);save();track('tutup_toko');setTimeout(()=>brStatPush(true),1500);const msg=closeMsg(c);
     sheet('<div class="hd"><h2>Toko ditutup</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
       '<div class="change'+(c.diff<0?' short':'')+'"><span>'+(c.diff===0?'Uang laci pas':c.diff<0?'Uang laci kurang':'Uang laci lebih')+'</span><b class="num">'+rp(Math.abs(c.diff))+'</b></div>'+
       '<pre class="struk" style="white-space:pre-wrap;width:auto;font-family:var(--body);font-size:13px">'+esc(msg)+'</pre>'+
-      '<a class="btn pay block" id="cs-send" target="_blank" rel="noopener" href="'+waLink(S.shop.ownerWa,msg)+'">Kirim ke WhatsApp pemilik</a>'+
+      (FX_SENNO()?(PDFQ.c=c,'<button class="btn pay block" data-act="pdf-close">'+ico('wa')+'Kirim PDF ke WhatsApp pemilik</button><a class="btn block" id="cs-send" target="_blank" rel="noopener" href="'+waLink(S.shop.ownerWa,msg)+'">Kirim teks saja</a><p class="muted small" style="margin:0">Laporan ini juga otomatis tersimpan dan langsung terlihat di HP pemilik.</p>'):'<a class="btn pay block" id="cs-send" target="_blank" rel="noopener" href="'+waLink(S.shop.ownerWa,msg)+'">Kirim ke WhatsApp pemilik</a>')+
       (S.shop.ownerWa?'':'<p class="muted small" style="margin:0">'+(isBr()?'Pemilik belum mengisi nomor WhatsApp laporan. Pilih kontak pemilik saat WhatsApp terbuka.':'Isi nomor WhatsApp pemilik di menu Atur supaya laporan langsung terkirim ke pemilik.')+'</p>')+
       '<button class="btn block" data-act="close">Selesai</button>');if(WHO&&(S.staff||[]).length||isBr())lockAfterShift();else render()},
   'kb-wa':e=>kbSheet(e.dataset.cust),
@@ -2682,7 +2717,7 @@ function brStatsBuild(){
   return {v:1,resto,att,stock,bstock,at:Date.now(),name:S.shop.name||'',type:S.shop.type||'toko',days,top:tops,
     low:lowAll.slice(0,25).map(p=>({n:p.name,s:p.stock,m:p.min,u:p.unit||''})),nlow:lowAll.length,nout:lowAll.filter(p=>p.stock<=0).length,ntrk,
     recent:live.slice(-15).reverse().map(s=>({ts:s.ts,no:s.no,t:s.total,m:s.method,q:s.items.reduce((a,i)=>a+i.qty,0),by:s.by||'',w:s.where||'',bk:s.bukti||''})),
-    closings:(S.closings||[]).slice(-6).reverse().map(c=>({ts:c.ts,by:c.by,o:c.omzet,n:c.n,c:c.counted,e:c.expected,d:c.diff,note:c.note||''})),
+    closings:(S.closings||[]).slice(-6).reverse().map(c=>({ts:c.ts,by:c.by,o:c.omzet,n:c.n,c:c.counted,e:c.expected,d:c.diff,note:c.note||'',st:c.stock?c.stock.slice(0,80):undefined,t:c.tunai,q:c.qris,tf:c.transfer,k:c.keluar,att:c.att})),
     who:WHO&&WHO.id!=='_br'?WHO.name:'',staff:(S.staff||[]).map(x=>({id:x.id,n:x.name})),
     debt:S.sales.filter(s=>s.method==='kasbon'&&!s.lunas&&!s.void).reduce((a,s)=>a+s.total,0),
     ck:S.stokCek||null,kp:(S.kirim||[]).filter(k=>!k.done).length,kv:(S.kirim||[]).filter(k=>k.done).slice(-5).reverse().map(k=>({ts:k.ts,done:k.done,by:k.by,n:k.ops.length,dif:(k.dif||[]).slice(0,10)})),np:S.products.length,last:live.length?live[live.length-1].ts:0,dirty:!!Sync.dirty,ver:APP_VER,plan:plan(),keep:BR_KEEP}
@@ -2964,10 +2999,20 @@ function ntChime(){if(!ntPref().snd)return;try{ntUnlock();const c=NT.ac;if(!c)re
 function ntKey(){return 'jk_ntl_'+(ACC&&ACC.id||'')}
 function ntCheck(D){if(!FX_SENNO()||!isMain()||!D||!ntPref().on)return;let seen={};try{seen=JSON.parse(localStorage.getItem(ntKey())||'{}')}catch(e){}
   const first=!Object.keys(seen).length,fresh=[];
+  const ev=[];(D.items||[]).forEach(b=>{const st=b.stats||{},kc='c:'+b.id,ka='a:'+b.id,lc=seen[kc]||0,la=seen[ka]||0;let mc=lc,ma=la;
+    (st.closings||[]).forEach(c=>{if(c.ts>lc&&lc&&Date.now()-c.ts<12*3600e3)ev.push({b,k:'c',c});if(c.ts>mc)mc=c.ts});
+    (st.att||[]).forEach(a=>{if(a.in>la&&la&&Date.now()-a.in<12*3600e3)ev.push({b,k:'a',a});if(a.in>ma)ma=a.in});seen[kc]=mc||Date.now();seen[ka]=ma||Date.now()});
   (D.items||[]).forEach(b=>{const rec=(b.stats&&b.stats.recent)||[],last=seen[b.id]||0;let mx=last;
     rec.forEach(t=>{if(t.ts>last&&Date.now()-t.ts<6*3600e3)fresh.push(Object.assign({b},t));if(t.ts>mx)mx=t.ts});seen[b.id]=mx||Date.now()});
   try{localStorage.setItem(ntKey(),JSON.stringify(seen))}catch(e){}
-  if(first||!fresh.length)return;fresh.sort((a,b)=>a.ts-b.ts);ntShow(fresh)}
+  if(first)return;ev.forEach(x=>ntEvent(x));if(!fresh.length)return;fresh.sort((a,b)=>a.ts-b.ts);ntShow(fresh)}
+function ntEvent(x){const b=x.b,s=brStores().find(y=>y.id===b.id),col=s?s.col:'var(--gold)';let hd,big,sub,ic;
+  if(x.k==='c'){const c=x.c;ic='jam';hd='Tutup toko · '+b.name;big=rp(c.o);sub=(c.n||0)+' transaksi · laci '+(c.d===0?'pas':(c.d<0?'kurang ':'lebih ')+rp(Math.abs(c.d)))+(c.by?' · '+c.by:'')}
+  else{const a=x.a;ic='users';hd='Absen masuk · '+b.name;big=a.n;sub='Mulai kerja '+fmtTime(a.in)}
+  let box=$('#nt-box');if(!box){box=document.createElement('div');box.id='nt-box';box.className='nt-box';document.body.appendChild(box)}
+  const el=document.createElement('button');el.className='nt';el.dataset.act='br-open';el.dataset.id=b.id;el.innerHTML='<span class="nt-ic" style="background:'+col+'">'+ico(ic)+'</span><span class="nt-tx"><span class="nt-hd">'+esc(hd)+'<i>'+fmtTime(x.k==='c'?x.c.ts:x.a.in)+'</i></span><b class="'+(x.k==='c'?'num':'')+'">'+esc(big)+'</b><span class="nt-sub">'+esc(sub)+'</span></span>';
+  box.prepend(el);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},12000);ntChime();
+  if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible'){try{navigator.serviceWorker.ready.then(r=>r.showNotification(hd,{body:big+' · '+sub,icon:'icon-192.png',tag:'jk-'+x.k+'-'+b.id,renotify:true,data:{url:location.pathname+'#cabang'}}))}catch(e){}}}
 function ntShow(list){const col=id=>{const s=brStores().find(x=>x.id===id);return s?s.col:'var(--gold)'};
   let box=$('#nt-box');if(!box){box=document.createElement('div');box.id='nt-box';box.className='nt-box';box.setAttribute('aria-live','polite');document.body.appendChild(box)}
   const tot=list.reduce((a,t)=>a+t.t,0),one=list.length===1?list[0]:null,last=list[list.length-1];
@@ -3015,7 +3060,7 @@ function brOpen(id){const s=brStores().find(x=>x.id===id);if(!s)return;BRD.sel=i
     (st.resto&&!FX_SENNO()?brSec('Bahan baku menipis'+(st.resto.nbl?' ('+st.resto.nbl+')':''),st.resto.blow.map(b=>'<div class="item"><div class="grow"><b>'+esc(b.n)+'</b><span class="muted small">batas '+fq(b.m)+' '+esc(b.u)+'</span></div><span class="pill '+(b.s<=0?'bad':'warn')+' num">'+(b.s<=0?'Habis':'Sisa '+fq(b.s)+' '+esc(b.u))+'</span></div>').join(''),'Bahan baku aman.'):'')+
     (st.resto&&!st.nlow?'':brSec('Stok menipis'+(st.nlow?' ('+st.nlow+')':''),(st.low||[]).map(p=>'<div class="item"><div class="grow"><b>'+esc(p.n)+'</b><span class="muted small">batas '+p.m+(p.u?' '+esc(p.u):'')+'</span></div><span class="pill '+(p.s<=0?'bad':'warn')+' num">'+(p.s<=0?'Habis':'Sisa '+p.s)+'</span></div>').join(''),'Stok semua barang aman.'))+
     brSec('Absen kerja '+esc(R.label),(st.att||[]).filter(a=>!a.out||a.in>=R.from&&a.in<R.to).slice().reverse().slice(0,20).map(a=>brAttRow(a,null)).join(''),'Belum ada yang absen di periode ini.')+
-    brSec('Tutup toko',(st.closings||[]).map(x=>'<div class="item"><div class="grow"><b>'+fmtDate(x.ts)+' '+fmtTime(x.ts)+(x.by?' · '+esc(x.by):'')+'</b><span class="muted small num">Omzet '+rp(x.o)+' · laci '+rp(x.c)+(x.note?' · '+esc(x.note):'')+'</span></div><span class="pill '+(x.d===0?'ok':x.d<0?'bad':'warn')+' num">'+(x.d===0?'Pas':(x.d<0?'Kurang ':'Lebih ')+rp(Math.abs(x.d)))+'</span></div>').join(''),'Belum pernah tutup toko.')+
+    brSec('Tutup toko',(st.closings||[]).map((x,ci)=>'<div class="item">'+(FX_SENNO()?'<button class="btn ghost sm" data-act="pdf-brc" data-id="'+s.id+'" data-i="'+ci+'" style="order:3">PDF</button>':'')+'<div class="grow"><b>'+fmtDate(x.ts)+' '+fmtTime(x.ts)+(x.by?' · '+esc(x.by):'')+'</b><span class="muted small num">Omzet '+rp(x.o)+' · laci '+rp(x.c)+(x.note?' · '+esc(x.note):'')+'</span></div><span class="pill '+(x.d===0?'ok':x.d<0?'bad':'warn')+' num">'+(x.d===0?'Pas':(x.d<0?'Kurang ':'Lebih ')+rp(Math.abs(x.d)))+'</span></div>').join(''),'Belum pernah tutup toko.')+
     (FX_SENNO()?(()=>{const x=brBkSum(st,R);return x.q?'<div class="kv"><span>Bukti bayar QRIS & transfer</span><b class="num" style="color:var(--'+(x.b>=x.q?'ok':'warn')+')">'+x.b+' dari '+x.q+' ada bukti</b></div>':''})():'')+
     brSec('Transaksi terbaru',(st.recent||[]).slice(0,10).map(t=>'<div class="item"><div class="grow" style="display:flex;flex-direction:column;gap:2px"><b class="num">'+rp(t.t)+'</b><span class="muted small">'+esc(t.no||'')+' · '+t.q+' barang · '+esc(brM(t.m))+(t.by?' · '+esc(t.by):'')+'</span>'+brBkTag(t)+'</div><span class="muted small num">'+(dayKey(t.ts)===dayKey(Date.now())?fmtTime(t.ts):fmtDate(t.ts)+' '+fmtTime(t.ts))+'</span></div>').join(''),'Belum ada transaksi.')+
     (s.main?'':'<div class="stack" style="gap:8px"><div class="row"><b class="small grow">Perangkat cabang ('+s.dev+' dari '+(s.maxdev||2)+')</b></div><div class="list" id="br-devs"><div class="muted small">Memuat…</div></div></div>')+
@@ -3290,6 +3335,9 @@ Object.assign(A,{
   'kv-ok':e=>kvAccept(e.dataset.id),
   'nt-perm':async()=>{try{await Notification.requestPermission()}catch(e){}vAtur()}, 'nt-test':()=>{ntUnlock();const b=(BRD.data&&BRD.data.items||[])[0];ntShow([{b:b||{id:'',name:'Cabang contoh'},ts:Date.now(),t:25000,q:2,m:'qris',by:'Kasir'}]);if('Notification' in window&&Notification.permission==='granted'){try{navigator.serviceWorker.ready.then(r=>r.showNotification('Transaksi baru · '+(b?b.name:'Cabang contoh'),{body:'Rp25.000 · 2 barang · QRIS · contoh',icon:'icon-192.png',tag:'jk-test'}))}catch(e){}}},
   'no-struk':e=>{const s=S.sales.find(x=>x.id===e.dataset.id);if(s&&s.printed===null){s.printed=0;s.noStruk=Date.now();save()}closeSheet();render();if(isBr())setTimeout(()=>brStatPush(true),400);toast('Transaksi tersimpan'+(isAcc()?' dan tersinkron':'')+'. Tanpa struk.')},
+  'pdf-close':async()=>{const c=PDFQ.c;if(!c)return;const nm=(isBr()&&BR?BR.name:pdfShopName());const r=await pdfSend(closePdf(c,nm),'Tutup-toko-'+nm.replace(/[^A-Za-z0-9]+/g,'-')+'-'+dayKey(c.ts)+'.pdf',closeMsg(c));if(r==='unduh')toast('PDF diunduh. WhatsApp pemilik terbuka, lampirkan PDF-nya.')},
+  'pdf-att':async()=>{const a=PDFQ.a;if(!a)return;const nm=(isBr()&&BR?BR.name:pdfShopName());const r=await pdfSend(attPdf(a,nm),'Absen-'+a.n.replace(/[^A-Za-z0-9]+/g,'-')+'-'+dayKey(a.in)+'.pdf',attMsg(a));if(r==='unduh')toast('PDF diunduh. WhatsApp pemilik terbuka, lampirkan PDF-nya.')},
+  'pdf-brc':e=>{const s=brStores().find(x=>x.id===e.dataset.id),c=s&&s.st&&(s.st.closings||[])[+e.dataset.i];if(!c)return;download('Tutup-toko-'+s.name.replace(/[^A-Za-z0-9]+/g,'-')+'-'+dayKey(c.ts)+'.pdf',closePdf(c,s.name),'application/pdf')},
   'brpv':e=>{BRPV[e.dataset.id]=!BRPV[e.dataset.id];brAksesSheet(e.dataset.id)}, 'br-akses':e=>brAksesSheet(e.dataset.id), 'brd-full':()=>{BRD.full=true;vCabang()},
   'brcp':e=>{const s=brStores().find(x=>x.id===e.dataset.id);if(!s)return;const ak=brAkses()[s.id];copyText('Akun cabang '+s.name+'\nAlamat: '+brLink(s.code||'')+'\nKode cabang: '+(s.code||'')+'\nPIN: '+(ak&&ak.pin?ak.pin:'(belum disimpan)'),'Akses cabang disalin.')},
   'br-edit':e=>{const b=((BRD.data&&BRD.data.items)||[]).find(x=>x.id===e.dataset.id);if(b)brForm(b)},
