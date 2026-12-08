@@ -1,7 +1,7 @@
 // Jaga Kasir: simpan aplikasi di perangkat supaya kasir tetap jalan tanpa internet.
-const VERSION = 'jaga-kasir-v45';
+const VERSION = 'jaga-kasir-v46';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing.min.js'];
-self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
   const isApp = url.pathname === appPath || url.pathname === appPath + 'index.html';
   if (req.mode === 'navigate' && !isApp) { e.respondWith(fetch(req).catch(() => caches.match(req).then(h => h || caches.match('index.html')))); return; }
   if (isApp) {
-    e.respondWith(fetch(req).then(r => { caches.open(VERSION).then(c => c.put('index.html', r.clone())); return r; })
+    e.respondWith(fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then(r => { if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put('index.html', cp)); } return r; })
       .catch(() => caches.match('index.html')));
     return;
   }
