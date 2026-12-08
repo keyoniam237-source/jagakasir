@@ -770,6 +770,9 @@ input[type=date]{min-height:44px}
 .cbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:12px 14px}.cbar-t{display:flex;gap:10px;align-items:center;min-width:0;flex:1 1 220px}.cbar-t b{font-size:18px}.cbar-t small{display:block;font-size:12px}
 @media (max-width:560px){.cbar>.btn{flex:1 1 100%}}
 .onl-row{display:grid;grid-template-columns:96px minmax(0,.7fr) minmax(0,1.3fr);gap:8px;align-items:end}.onl-tag{color:#fff;font-weight:800;font-size:12px;border-radius:9px;padding:9px 6px;text-align:center;align-self:end}
+.mn-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:210px;overflow:auto;padding:2px}
+.mn-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 10px;font:inherit;color:var(--ink);cursor:pointer}
+.mn-chip b{font-size:13px;line-height:1.25}.mn-chip span{font-size:12px;color:var(--muted)}.mn-chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--bg)}
 </style>
 </head>
 <body>
@@ -865,7 +868,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v56';
+const APP_VER='jaga-kasir-v57';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1008,7 +1011,8 @@ function unitRead(k,root){root=root||document;const q=root.querySelector('.up-q[
   const u=s.value==='__'?((c&&c.value.trim())||'pcs'):s.value;return {unit:u.slice(0,20),uq:qtyNum(q&&q.value)}}
 function unitSet(k,u){const s=document.querySelector('.up-s[data-up="'+k+'"]'),c=document.querySelector('.up-c[data-up="'+k+'"]');if(!s||!u)return;if(UNITS.includes(u)){s.value=u;if(c)c.hidden=true}else{s.value='__';if(c){c.hidden=false;c.value=u}}unitLabel(k)}
 function unitLabel(k){if(k!=='pf')return;const r=unitRead('pf'),t='per '+fmtQ(r.uq)+' '+r.unit;document.querySelectorAll('.pf-per').forEach(e=>e.textContent=t)}
-const ci=c=>{if(c.pid){const p=prod(c.pid);if(!p)return null;const u=c.u!=null&&p.units&&p.units[c.u];
+const ci=c=>{if(c.pid&&c.mp!=null){const p=prod(c.pid);if(!p)return {pid:null,name:c.name,price:c.mp,buy:0,unit:'pcs',stock:Infinity};return {pid:p.id,name:c.name||p.name,price:c.mp,buy:(p.buy||rcpCost(p)),unit:ul(p),stock:trk(p)?p.stock:Infinity,f:1,n:''}}
+  if(c.pid){const p=prod(c.pid);if(!p)return null;const u=c.u!=null&&p.units&&p.units[c.u];
     if(u)return {pid:p.id,name:p.name+' ('+u.n+')',price:u.p,buy:(p.buy||0)*u.q,unit:u.n,stock:Math.floor(p.stock/u.q),f:u.q,un:u.n};
     let price=p.sell;(p.tiers||[]).forEach(t=>{if(c.qty>=t.min&&t.p>0)price=t.p});
     return {pid:p.id,name:p.name+optLabel(c.o),price:price+optExtra(c.o),buy:(p.buy||rcpCost(p)),unit:ul(p),stock:trk(p)?p.stock:Infinity,f:1,grosir:price!==p.sell,n:c.o&&c.o.n||''}}
@@ -1028,7 +1032,7 @@ function vKasir(){
     (!WHO&&plan()==='expired'?'<div class="note plan-note" style="border-color:var(--bad)"><div class="grow"><b>Masa coba sudah habis.</b> Data tetap aman. Pilih paket sekali bayar untuk lanjut berjualan.</div><button class="btn pay" data-act="upgrade">Pilih paket</button></div>':'')+
     catPhNote('kasir')+
     (!FX_SENNO()&&isBr()&&RESTO()&&bahan().length&&bahan().every(b=>b.stock<=0)?'<div class="note"><span class="br-ic">'+ico('barang')+'</span><div class="grow"><b>Stok bahan baku cabang belum diisi.</b> '+(WHO?'Pesanan tetap bisa jalan. Kepala cabang: buka menu kepala cabang lalu isi stok bahan di menu Menu.':'Isi stok awal bahan baku di menu Menu supaya resep terhitung.')+'</div>'+(WHO?'<button class="btn" data-act="who-owner">'+ico('kunci')+'Buka</button>':'<button class="btn" data-act="go" data-to="barang">Isi stok</button>')+'</div>':'')+
-    brCloseBar()+(FX_SENNO()&&isBr()&&kirims().some(k=>!k.done)?'<div class="note" style="border-color:var(--gold)"><span class="br-ic">'+ico('kirim')+'</span><div class="grow"><b>Ada kiriman stok dari pemilik.</b> Cocokkan barang yang datang lalu terima.</div><button class="btn primary" data-act="go" data-to="stok">Verifikasi</button></div>':'')+
+    (FX_SENNO()&&isBr()&&kirims().some(k=>!k.done)?'<div class="note" style="border-color:var(--gold)"><span class="br-ic">'+ico('kirim')+'</span><div class="grow"><b>Ada kiriman stok dari pemilik.</b> Cocokkan barang yang datang lalu terima.</div><button class="btn primary" data-act="go" data-to="stok">Verifikasi</button></div>':'')+
     (FX_SENNO()&&isBr()&&(S.products.some(trk)||bahan().length)&&!(S.stokCek&&dayKey(S.stokCek.ts)===dayKey(Date.now()))?'<div class="note"><span class="br-ic">'+ico('barang')+'</span><div class="grow"><b>Stok hari ini belum dicek.</b> Hitung barang di toko lalu simpan, supaya pemilik tahu stok sebenarnya.</div><button class="btn primary" data-act="go" data-to="stok">Cek stok</button></div>':'')+
     (!FX_SENNO()&&isBr()&&!RESTO()&&S.products.some(trk)&&S.products.filter(trk).every(p=>p.stock<=0)?'<div class="note"><span class="br-ic">'+ico('barang')+'</span><div class="grow"><b>Stok cabang belum diisi.</b> '+(WHO?'Penjualan tetap bisa jalan. Kepala cabang: buka menu kepala cabang lalu isi stok di menu Barang.':'Isi stok awal cabang di menu Barang supaya stok terhitung.')+'</div>'+(WHO?'<button class="btn" data-act="who-owner">'+ico('kunci')+'Buka</button>':'<button class="btn" data-act="go" data-to="barang">Isi stok</button>')+'</div>':'')+
     (!WHO&&!isBr()&&isAcc()&&ACC&&ACC.lat==null&&!S.locAsk&&!S.demo&&S.products.length?'<div class="note"><div class="grow"><b>Tandai lokasi warung.</b> Supaya tim JAGA mudah menemukan warung Anda untuk pendampingan.</div><button class="btn" data-act="loc-set">Tandai</button><button class="btn ghost" data-act="loc-dismiss">Nanti</button></div>':'')+
@@ -1042,7 +1046,7 @@ function vKasir(){
     '<div class="seg scroll" id="kcats"></div>'+
     '<div><h3 class="muted" id="pick-title" style="margin-bottom:8px"></h3><div class="pick-grid" id="pick">'+pickHtml()+'</div></div>'+
   '</section>'+
-  '<section class="cart"><div class="card"><div class="head"><h2>'+(RESTO()?'Pesanan'+(ctxLabel(ctx())?' · '+esc(ctxLabel(ctx())):''):'Keranjang')+'</h2><span class="muted small" id="cart-n"></span></div><div id="cart"></div><button class="btn block" data-act="manual" style="margin-top:8px">'+ico('plus')+(RESTO()?'Menu lain (tanpa daftar)':'Barang tanpa daftar')+'</button></div>'+
+  '<section class="cart"><div class="card"><div class="head"><h2>'+(RESTO()?'Pesanan'+(ctxLabel(ctx())?' · '+esc(ctxLabel(ctx())):''):'Keranjang')+'</h2><span class="muted small" id="cart-n"></span></div><div id="cart"></div><button class="btn block" data-act="manual" style="margin-top:8px">'+ico('plus')+(FX_SENNO()?'Menu harga manual':RESTO()?'Menu lain (tanpa daftar)':'Barang tanpa daftar')+'</button></div>'+
     '<div class="paybar'+(RESTO()?' rs':'')+'"><div class="t" data-act="to-cart"><small>Total bayar</small><b class="num" id="cart-total"></b></div><button class="btn ghost danger" data-act="cart-clear" id="cart-clear" aria-label="Kosongkan keranjang">'+ico('trash')+'</button>'+(RESTO()?'<button class="btn primary" data-act="kitchen" id="kit-btn">'+ico('meja')+'Simpan</button>':'')+'<button class="btn pay" data-act="pay" id="pay-btn">Bayar</button></div>'+
   '</section></div>';
   refreshPick(); refreshCart();
@@ -1608,6 +1612,16 @@ let rf='semua',rlimit=100;
 const mLabel=s=>s.method==='tunai'?'Tunai':s.method==='qris'?'QRIS':s.method==='transfer'?'Transfer':'Kasbon'+(s.cust?' · '+s.cust:'');
 const openDebt=()=>S.sales.filter(s=>s.method==='kasbon'&&!s.lunas&&!s.void);
 /* Senno: tombol tutup toko & laporan di halaman cabang */
+function manMenuSheet(){const L=S.products.filter(p=>!p.hidden).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  sheet('<div class="hd"><h2>Menu harga manual</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
+    '<p class="muted small" style="margin:0">Pilih menu dari katalog lalu ubah harganya (misal ada tambahan), atau ketik nama menu yang belum ada di katalog.</p>'+
+    (L.length?'<div class="mn-chips">'+L.map(p=>'<button class="mn-chip" data-act="mn-pick" data-id="'+p.id+'" aria-pressed="false"><b>'+esc(p.name)+'</b><span class="num">'+rp(p.sell)+'</span></button>').join('')+'</div>':'')+
+    '<label class="f">Nama menu<input type="text" id="mn-name" list="mn-list" placeholder="Pilih di atas atau ketik nama menu" autocomplete="off"></label><datalist id="mn-list">'+L.map(p=>'<option value="'+esc(p.name)+'">').join('')+'</datalist><input type="hidden" id="mn-pid" value="">'+
+    '<div class="two"><label class="f">Harga satuan<input type="text" inputmode="numeric" data-rp id="mn-price" placeholder="0" autocomplete="off"></label><label class="f">Jumlah<input type="text" inputmode="numeric" id="mn-qty" value="1" autocomplete="off"></label></div>'+
+    '<p class="muted small" id="mn-base" style="margin:0">Menu dari katalog tetap mengurangi stok. Menu ketik baru tidak menghitung stok.</p>'+
+    '<button class="btn primary block" data-act="manual-save">Masukkan ke keranjang</button>')}
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='mn-name'||!$('#mn-pid'))return;const p=S.products.find(x=>normN(x.name)===normN(t.value));$('#mn-pid').value=p?p.id:'';document.querySelectorAll('.mn-chip').forEach(b=>b.setAttribute('aria-pressed',!!p&&b.dataset.id===p.id));
+  if(p&&!num($('#mn-price').value))$('#mn-price').value=fmt(p.sell);$('#mn-base').textContent=p?'Harga katalog '+rp(p.sell)+'. Ubah bila ada tambahan.':'Menu baru di luar katalog: stok tidak dihitung.'});
 function brCloseBar(){if(!(FX_SENNO()&&isBr()))return '';const r=shiftNow(),cl=(S.closings||[]).slice(-1)[0],today=cl&&dayKey(cl.ts)===dayKey(Date.now());
   return '<div class="card cbar"><div class="cbar-t"><span class="br-ic">'+ico('jam')+'</span><div style="min-width:0"><small class="muted">Penjualan sejak '+fmtTime(r.since)+'</small><div><b class="num">'+rp(r.omzet)+'</b> <span class="muted small">· '+r.n+' transaksi</span></div><small class="'+(today?'muted':'')+'" style="'+(today?'':'color:var(--warn)')+'">'+(today?'Tutup toko terakhir '+fmtTime(cl.ts)+(cl.by?' · '+esc(cl.by):''):'Belum tutup toko hari ini')+'</small></div></div><button class="btn primary" data-act="close-shop">'+ico('jam')+'Tutup toko &amp; laporan</button></div>'}
 function brCloseList(){if(!(FX_SENNO()&&isBr()))return '';const L=(S.closings||[]).slice(-10).reverse();
@@ -2363,8 +2377,10 @@ const A={
     sheet('<div class="hd"><h2>Ubah jumlah</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">'+esc(i.name)+'</p><input type="hidden" id="qs-key" value="'+esc(c.key)+'"><label class="f">Jumlah<input type="text" inputmode="numeric" id="qs-qty" value="'+c.qty+'" autocomplete="off" autofocus></label><button class="btn primary block" data-act="qty-save">Pakai jumlah ini</button>');
     setTimeout(()=>{const q=$('#qs-qty');if(q)q.select()},50)},
   'qty-save':()=>{const c=S.cart.find(x=>x.key===$('#qs-key').value),n=num($('#qs-qty').value);if(c){c.qty=n;closeSheet();cartSave()}},
-  manual:()=>sheet('<div class="hd"><h2>Barang tanpa daftar</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">Untuk barang yang belum didaftarkan. Stoknya tidak dihitung.</p><label class="f">Nama barang<input type="text" id="mn-name" value="Barang lain" autocomplete="off"></label><div class="two"><label class="f">Harga satuan<input type="text" inputmode="numeric" data-rp id="mn-price" placeholder="0" autocomplete="off" autofocus></label><label class="f">Jumlah<input type="text" inputmode="numeric" id="mn-qty" value="1" autocomplete="off"></label></div><button class="btn primary block" data-act="manual-save">Masukkan ke keranjang</button>'),
-  'manual-save':()=>{const price=num($('#mn-price').value),qty=num($('#mn-qty').value)||1,name=$('#mn-name').value.trim()||'Barang lain';if(!price)return toast('Isi harga satuan dulu.');S.cart.push({key:'m'+uid(),name,price,qty});closeSheet();cartSave()},
+  manual:()=>FX_SENNO()?manMenuSheet():sheet('<div class="hd"><h2>Barang tanpa daftar</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">Untuk barang yang belum didaftarkan. Stoknya tidak dihitung.</p><label class="f">Nama barang<input type="text" id="mn-name" value="Barang lain" autocomplete="off"></label><div class="two"><label class="f">Harga satuan<input type="text" inputmode="numeric" data-rp id="mn-price" placeholder="0" autocomplete="off" autofocus></label><label class="f">Jumlah<input type="text" inputmode="numeric" id="mn-qty" value="1" autocomplete="off"></label></div><button class="btn primary block" data-act="manual-save">Masukkan ke keranjang</button>'),
+  'mn-pick':e=>{const p=prod(e.dataset.id);if(!p)return;$('#mn-name').value=p.name;$('#mn-pid').value=p.id;$('#mn-price').value=fmt(p.sell);$('#mn-base').textContent='Harga katalog '+rp(p.sell)+'. Ubah bila ada tambahan.';document.querySelectorAll('.mn-chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===p.id));const i=$('#mn-price');i.focus();try{i.select()}catch(x){}},
+  'manual-save':()=>{if(FX_SENNO()&&$('#mn-pid')){const price=num($('#mn-price').value),qty=num($('#mn-qty').value)||1,name=$('#mn-name').value.trim(),pid=$('#mn-pid').value,p=pid&&prod(pid);if(!name)return toast('Pilih atau ketik nama menu.');if(!price)return toast('Isi harga dulu.');
+    S.cart.push(p&&normN(p.name)===normN(name)?{key:'m'+uid(),pid:p.id,mp:price,name:p.name+(price!==p.sell?' (harga khusus)':''),qty}:{key:'m'+uid(),name,price,qty});closeSheet();cartSave();return}const price=num($('#mn-price').value),qty=num($('#mn-qty').value)||1,name=$('#mn-name').value.trim()||'Barang lain';if(!price)return toast('Isi harga satuan dulu.');S.cart.push({key:'m'+uid(),name,price,qty});closeSheet();cartSave()},
   'hide-prev':()=>{hidePrev=true;vKasir()},
   login:()=>{const u=($('#lg-user').value||'').trim().toLowerCase(),p=$('#lg-pass').value;
     if(!u||!p){$('#lg-err').textContent='Isi nama pengguna dan kata sandi.';return}
