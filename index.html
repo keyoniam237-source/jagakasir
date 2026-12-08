@@ -759,6 +759,14 @@ input[type=date]{min-height:44px}
 .bc-tag .i{width:13px;height:13px}.bc-tag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}.bc-tag.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}.bc-tag.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
 .bc-act{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.bc-act button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);background:var(--bg);border-radius:11px;padding:7px 2px;font:inherit;font-size:11.5px;font-weight:600;color:var(--ink);cursor:pointer}
 .bc-act .i{width:17px;height:17px}
+.nt-box{position:fixed;top:calc(60px + env(safe-area-inset-top));right:12px;left:auto;z-index:140;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 24px));pointer-events:none}
+.nt{pointer-events:auto;display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 14px 34px rgba(15,27,45,.22);font:inherit;cursor:pointer;animation:ntin .35s cubic-bezier(.2,.9,.3,1.2);border-left:4px solid var(--gold);transition:opacity .35s,transform .35s}
+.nt.out{opacity:0;transform:translateX(30px)}
+.nt-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff;flex:none}.nt-ic .i{width:19px;height:19px}
+.nt-tx{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}.nt-hd{display:flex;gap:8px;font-size:12px;font-weight:700;color:var(--muted)}.nt-hd i{margin-left:auto;font-style:normal;font-weight:600}
+.nt-tx b{font-size:19px}.nt-sub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes ntin{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
+@media (max-width:560px){.nt-box{left:12px;right:12px;width:auto}}
 </style>
 </head>
 <body>
@@ -854,7 +862,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v47';
+const APP_VER='jaga-kasir-v48';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1753,7 +1761,7 @@ function vAtur(){
       '<label class="f">Lebar kertas struk<select id="st-paper"><option value="58"'+(sh.paper===58?' selected':'')+'>58 mm (printer mini)</option><option value="80"'+(sh.paper===80?' selected':'')+'>80 mm</option></select></label></div>'+
       (FX_SENNO()?'<div class="f"><span>Logo toko (tampil di struk)</span><div class="row" style="gap:10px;align-items:center"><span class="th big" style="background:#fff">'+(sh.logo?'<img src="'+esc(sh.logo)+'" alt="Logo" style="object-fit:contain">':'Logo')+'</span><label class="btn" for="st-logo-file">'+ico('camera')+(sh.logo?'Ganti logo':'Unggah logo')+'</label><input type="file" id="st-logo-file" accept="image/*" hidden>'+(sh.logo?'<button class="btn ghost danger" data-act="logo-del">Hapus</button>':'')+'</div><span class="muted small">Logo hitam-putih atau berlatar putih paling jelas di printer thermal. Otomatis dipakai di struk semua cabang.</span></div>':'')+
       '<label class="f">Pesan di bawah struk<input type="text" id="st-footer" value="'+esc(sh.footer)+'" autocomplete="off"></label><button class="btn primary" data-act="st-save">Simpan profil</button></div>'+
-    (isBr()?'':jenisCard()+planCard()+locCard())+staffCard()+
+    (isBr()?'':ntCard()+jenisCard()+planCard()+locCard())+staffCard()+
     '<div class="card stack"><h3>QRIS warung</h3><p class="muted" style="margin:0">Gambar QRIS ini tampil di layar pembayaran saat pembeli memilih QRIS.</p>'+(sh.qris?'<img class="qris" src="'+esc(sh.qris)+'" alt="Kode QRIS warung">':'')+
       '<div class="row"><label class="btn" for="st-qris-file">'+(sh.qris?'Ganti gambar QRIS':'Unggah gambar QRIS')+'</label>'+(sh.qris?'<button class="btn danger" data-act="qris-del">Hapus</button>':'')+'<input type="file" id="st-qris-file" accept="image/*" hidden></div></div>'+
     '<div class="card stack"><h3>Printer struk</h3>'+
@@ -2940,8 +2948,43 @@ function vCabangIntro(D){const lim=D.limit||0;
       '<div class="card stack"><b>Fitur cabang ada di Lifetime Plus</b><p class="muted" style="margin:0">Termasuk 2 cabang. Butuh lebih banyak cabang? JAGA bisa menambahkannya.</p><div class="row"><button class="btn pay" data-act="br-upgrade">Lihat paket</button><a class="btn" href="https://wa.me/'+JAGA_WA+'?text='+encodeURIComponent('Halo JAGA, saya ingin memakai fitur banyak cabang di Jaga Kasir.'+(ACC?' Akun: '+ACC.username:''))+'" target="_blank" rel="noopener">'+ico('wa')+'Tanya JAGA</a></div></div>')+
   '</div>';
 }
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='nt-on')ntSet({on:t.checked});if(t&&t.id==='nt-snd'){ntSet({snd:t.checked});if(t.checked)ntChime()}});
+/* Senno: notifikasi transaksi cabang di HP pemilik (kartu + nada + notifikasi sistem) */
+const NT={ac:null,q:[],t:0,init:false};
+const ntPref=()=>{try{return Object.assign({on:true,snd:true},JSON.parse(localStorage.getItem('jk_ntp')||'{}'))}catch(e){return {on:true,snd:true}}};
+const ntSet=p=>{try{localStorage.setItem('jk_ntp',JSON.stringify(Object.assign(ntPref(),p)))}catch(e){}};
+function ntUnlock(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;NT.ac=NT.ac||new A();if(NT.ac.state==='suspended')NT.ac.resume()}catch(e){}}
+document.addEventListener('pointerdown',()=>{if(FX_SENNO()&&isMain())ntUnlock()},{passive:true});
+function ntChime(){if(!ntPref().snd)return;try{ntUnlock();const c=NT.ac;if(!c)return;const t0=c.currentTime+.02,g=c.createGain();g.connect(c.destination);g.gain.setValueAtTime(0,t0);
+  [[880,0],[1318.5,.13],[1760,.26]].forEach(([f,d])=>{const o=c.createOscillator(),gg=c.createGain();o.type='sine';o.frequency.value=f;o.connect(gg);gg.connect(c.destination);
+    gg.gain.setValueAtTime(0,t0+d);gg.gain.linearRampToValueAtTime(.22,t0+d+.015);gg.gain.exponentialRampToValueAtTime(.001,t0+d+.55);o.start(t0+d);o.stop(t0+d+.6)})}catch(e){}}
+function ntKey(){return 'jk_ntl_'+(ACC&&ACC.id||'')}
+function ntCheck(D){if(!FX_SENNO()||!isMain()||!D||!ntPref().on)return;let seen={};try{seen=JSON.parse(localStorage.getItem(ntKey())||'{}')}catch(e){}
+  const first=!Object.keys(seen).length,fresh=[];
+  (D.items||[]).forEach(b=>{const rec=(b.stats&&b.stats.recent)||[],last=seen[b.id]||0;let mx=last;
+    rec.forEach(t=>{if(t.ts>last&&Date.now()-t.ts<6*3600e3)fresh.push(Object.assign({b},t));if(t.ts>mx)mx=t.ts});seen[b.id]=mx||Date.now()});
+  try{localStorage.setItem(ntKey(),JSON.stringify(seen))}catch(e){}
+  if(first||!fresh.length)return;fresh.sort((a,b)=>a.ts-b.ts);ntShow(fresh)}
+function ntShow(list){const col=id=>{const s=brStores().find(x=>x.id===id);return s?s.col:'var(--gold)'};
+  let box=$('#nt-box');if(!box){box=document.createElement('div');box.id='nt-box';box.className='nt-box';box.setAttribute('aria-live','polite');document.body.appendChild(box)}
+  const tot=list.reduce((a,t)=>a+t.t,0),one=list.length===1?list[0]:null,last=list[list.length-1];
+  const el=document.createElement('button');el.className='nt';el.dataset.act='br-open';el.dataset.id=last.b.id;
+  el.innerHTML='<span class="nt-ic" style="background:'+col(last.b.id)+'">'+ico('uang')+'</span><span class="nt-tx"><span class="nt-hd">'+(one?'Transaksi baru · '+esc(one.b.name):list.length+' transaksi baru di cabang')+'<i>'+fmtTime(last.ts)+'</i></span>'+
+    '<b class="num">'+rp(one?one.t:tot)+'</b><span class="nt-sub">'+(one?one.q+' barang · '+esc(brM(one.m))+(one.by?' · '+esc(one.by):''):[...new Set(list.map(t=>t.b.name))].map(esc).join(', '))+'</span></span>';
+  box.prepend(el);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},9000);
+  ntChime();try{if(navigator.vibrate)navigator.vibrate([60,40,60])}catch(e){}
+  if(ntPref().on&&'Notification' in window&&Notification.permission==='granted'&&(document.visibilityState!=='visible'||true)){
+    const title=one?'Transaksi baru · '+one.b.name:list.length+' transaksi baru di cabang',body=one?rp(one.t)+' · '+one.q+' barang · '+brM(one.m)+(one.by?' · '+one.by:''):'Total '+rp(tot)+' · '+[...new Set(list.map(t=>t.b.name))].join(', ');
+    const opt={body,icon:'icon-192.png',badge:'icon-192.png',tag:'jk-tx-'+last.ts,renotify:true,silent:document.visibilityState==='visible',data:{url:location.pathname+'#cabang'}};
+    if(document.visibilityState!=='visible'){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(title,opt)).catch(()=>{try{new Notification(title,opt)}catch(e){}})}catch(e){}}}}
+function ntCard(){if(!(FX_SENNO()&&isMain()&&BRN))return '';const p=ntPref(),perm='Notification' in window?Notification.permission:'unsupported';
+  return '<div class="card stack"><h3>'+ico('detak')+'Notifikasi transaksi cabang</h3><p class="muted small" style="margin:0">Setiap ada transaksi di cabang, HP ini menampilkan pemberitahuan dengan nada. Diperiksa tiap 20 detik selama aplikasi terbuka.</p>'+
+    '<label class="row" style="gap:10px"><input type="checkbox" id="nt-on"'+(p.on?' checked':'')+' style="width:20px;height:20px"><span class="grow">Tampilkan notifikasi transaksi</span></label>'+
+    '<label class="row" style="gap:10px"><input type="checkbox" id="nt-snd"'+(p.snd?' checked':'')+' style="width:20px;height:20px"><span class="grow">Bunyikan nada</span></label>'+
+    '<div class="row">'+(perm==='default'?'<button class="btn primary" data-act="nt-perm">Izinkan notifikasi di HP ini</button>':'')+'<button class="btn" data-act="nt-test">Coba notifikasi</button></div>'+
+    '<p class="muted small" style="margin:0">'+(perm==='granted'?'Notifikasi HP sudah diizinkan, juga muncul saat aplikasi di latar belakang.':perm==='denied'?'Notifikasi HP diblokir. Izinkan lewat pengaturan browser bila ingin muncul saat aplikasi di latar belakang.':perm==='unsupported'?'Browser ini belum mendukung notifikasi sistem. Di iPhone/iPad, pasang aplikasi ke Layar Utama dulu.':'Izinkan supaya notifikasi juga muncul saat aplikasi di latar belakang.')+'</p></div>'}
 async function brdLoad(quiet){if(!isMain()||BRD.busy)return;BRD.busy=true;if(!quiet){const b=document.querySelector('[data-act="brd-load"]');if(b)b.disabled=true}
-  try{brStatPush(true);const r=await rpc('jk_br_list',{p_key:await devKey()},30000);if(r&&r.ok){BRD.data=r;BRD.err='';BRD.at=Date.now();BRN=(r.items||[]).filter(b=>b.active).length;Store.set('jk_brn_'+SESS,BRN)}}
+  try{brStatPush(true);const r=await rpc('jk_br_list',{p_key:await devKey()},30000);if(r&&r.ok){BRD.data=r;BRD.err='';BRD.at=Date.now();try{ntCheck(r)}catch(e){}BRN=(r.items||[]).filter(b=>b.active).length;Store.set('jk_brn_'+SESS,BRN)}}
   catch(e){if(e.expired)return sessionEnded(e.message);if(!BRD.data)BRD.err=e.message}
   finally{BRD.busy=false;if(view==='cabang'&&isMain()&&S)vCabang();else if(view==='laporan'&&S&&lapAll()&&!$('#sheet-root').firstChild)vLaporan()}}
 function brdAuto(){clearTimeout(BRD.timer);BRD.timer=setTimeout(()=>{if(view==='cabang'&&isMain()&&document.visibilityState==='visible')brdLoad(true);else brdAuto()},60e3)}
@@ -3234,6 +3277,7 @@ Object.assign(A,{
   'br-open':e=>{BRD.calFrom='';brOpen(e.dataset.id)},
   'br-new':()=>{const D=BRD.data;if(D&&D.limit<=0)return vCabangIntro(D);if(D&&(D.items||[]).filter(b=>b.active).length>=D.limit)return sheet('<div class="hd"><h2>Batas cabang tercapai</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">Paket Anda bisa memakai '+D.limit+' cabang aktif. Nonaktifkan cabang yang tidak dipakai, atau minta JAGA menambah jumlah cabang.</p><a class="btn pay block" href="'+contactUrlBr()+'" target="_blank" rel="noopener">'+ico('wa')+'Hubungi JAGA</a>');brForm(null)},
   'kv-ok':e=>kvAccept(e.dataset.id),
+  'nt-perm':async()=>{try{await Notification.requestPermission()}catch(e){}vAtur()}, 'nt-test':()=>{ntUnlock();const b=(BRD.data&&BRD.data.items||[])[0];ntShow([{b:b||{id:'',name:'Cabang contoh'},ts:Date.now(),t:25000,q:2,m:'qris',by:'Kasir'}]);if('Notification' in window&&Notification.permission==='granted'){try{navigator.serviceWorker.ready.then(r=>r.showNotification('Transaksi baru · '+(b?b.name:'Cabang contoh'),{body:'Rp25.000 · 2 barang · QRIS · contoh',icon:'icon-192.png',tag:'jk-test'}))}catch(e){}}},
   'brpv':e=>{BRPV[e.dataset.id]=!BRPV[e.dataset.id];brAksesSheet(e.dataset.id)}, 'br-akses':e=>brAksesSheet(e.dataset.id), 'brd-full':()=>{BRD.full=true;vCabang()},
   'brcp':e=>{const s=brStores().find(x=>x.id===e.dataset.id);if(!s)return;const ak=brAkses()[s.id];copyText('Akun cabang '+s.name+'\nAlamat: '+brLink(s.code||'')+'\nKode cabang: '+(s.code||'')+'\nPIN: '+(ak&&ak.pin?ak.pin:'(belum disimpan)'),'Akses cabang disalin.')},
   'br-edit':e=>{const b=((BRD.data&&BRD.data.items)||[]).find(x=>x.id===e.dataset.id);if(b)brForm(b)},
@@ -3277,7 +3321,7 @@ const Sync={state:'idle',at:null,err:'',timer:null,busy:false,dirty:false,rev:0,
     try{
       const r=await rpc('jk_backup_put',{p_key:await devKey(),p_data:S,p_base_rev:this.rev,p_force:!!force},45000);
       if(sess!==SESS)return;
-      if(r&&r.ok){setTimeout(()=>brStatPush(),300);this.rev=r.rev;this.dirty=(this.ver||0)!==ver;this.at=Date.now();this.state=this.dirty?'idle':'ok';await Store.set('jk_rev_'+SESS,this.rev);await Store.set('jk_dirty_'+SESS,this.dirty);await Store.set('jk_at_'+SESS,this.at);if(this.dirty){clearTimeout(this.timer);this.timer=setTimeout(()=>this.push(),1500)}}
+      if(r&&r.ok){setTimeout(()=>brStatPush(FX_SENNO()&&isBr()),300);this.rev=r.rev;this.dirty=(this.ver||0)!==ver;this.at=Date.now();this.state=this.dirty?'idle':'ok';await Store.set('jk_rev_'+SESS,this.rev);await Store.set('jk_dirty_'+SESS,this.dirty);await Store.set('jk_at_'+SESS,this.at);if(this.dirty){clearTimeout(this.timer);this.timer=setTimeout(()=>this.push(),1500)}}
       else if(r&&r.conflict){this.state='err';this.err='data di HP lain lebih baru';conflictSheet(r)}
       else{this.state='err';this.err=(r&&r.error)||'gagal'}
     }catch(e){if(e.expired)return sessionEnded(e.message);this.state=e.offline?'offline':'err';this.err=e.message}
@@ -3368,11 +3412,11 @@ async function syncNow(manual){if(!FX_SENNO()||!isAcc()||!S||SESS_LOST||SYNC_BUS
     const r=await rpc('jk_me',{p_key:await devKey()});
     if(r&&r.account){ACC=r.account;Store.set('jk_account_'+SESS,ACC);brMeApply(r);
       if(r.backup_rev>Sync.rev&&!Sync.dirty&&!$('#sheet-root').firstChild){await pullServer();render()}else if(Sync.dirty)Sync.push()}
-    brStatPush(!!manual);pbkFlush();if(isMain()&&(view==='cabang'||(view==='laporan'&&lapAll())))await brdLoad(true);
+    brStatPush(!!manual);pbkFlush();if(isMain()&&(view==='cabang'||(view==='laporan'&&lapAll())||(OWNV()&&ntPref().on)))await brdLoad(true);
     if(manual)toast('Data terbaru sudah dimuat.')}
   catch(e){if(e.expired)sessionEnded(isBr()?'HP ini dilepas dari cabang atau cabang dinonaktifkan pemilik.':'Sesi akun di HP ini berakhir.');else if(manual)toast('Gagal memperbarui. Coba lagi sebentar.')}
   finally{SYNC_BUSY=false;const c2=$('#sync-chip');if(c2)c2.classList.remove('spin')}}
-setInterval(()=>{if(document.visibilityState==='visible')syncNow(false)},20000);
+setInterval(()=>{if(document.visibilityState==='visible')syncNow(false);else if(FX_SENNO()&&OWNV()&&ntPref().on&&navigator.onLine!==false)brdLoad(true)},20000);
 A['sync-now']=()=>syncNow(true);
 A['pay-bk-del']=()=>{if(!PAY)return;delete PAY.proof;$('#pay-body').innerHTML=payBody();payRefresh()};
 A['pbk-view']=e=>pbkView(e.dataset.k);
