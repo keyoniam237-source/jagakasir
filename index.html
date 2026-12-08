@@ -862,7 +862,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v51';
+const APP_VER='jaga-kasir-v52';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -966,6 +966,7 @@ function render(){
   let sc=$('#sync-chip');if(!sc){sc=document.createElement('button');sc.id='sync-chip';sc.className='chip sync';sc.dataset.act='sync-now';sc.setAttribute('aria-label','Perbarui data sekarang');sc.title='Perbarui data sekarang (otomatis tiap 20 detik)';sc.innerHTML=ico('ulang')+'<span>Perbarui</span>';pc.parentNode.insertBefore(sc,pc)}sc.hidden=!(FX_SENNO()&&isAcc());
   wc.hidden=!WHO;if(WHO)wc.innerHTML=WHO.id==='_br'?ico('kunci')+esc(WHO.name):'Penjaga: '+esc(WHO.name);
   if(view==='cabang'&&!isMain())view='kasir';
+  try{if(location.hash.slice(1)!==view&&location.hash!=='#pemilik')history.replaceState(null,'',location.pathname+location.search+'#'+view)}catch(e){}
   ({kasir:vKasir,dapur:vDapur,barang:vBarang,riwayat:vRiwayat,laporan:vLaporan,pengaturan:vAtur,cabang:vCabang,stok:vStok})[view]();
   if(!CPH.at&&!CPH.busy&&!S.demo&&!RESTO())setTimeout(()=>catAutoCheck(),2500);
   if(S.demo&&!S.demoPh)setTimeout(()=>demoPhotos(),600);
@@ -1697,8 +1698,8 @@ function vStok(){const L=S.products.filter(trk).filter(p=>!SKQ||p.name.toLowerCa
     '<input type="search" id="sk-q" placeholder="Cari barang" value="'+esc(SKQ)+'" autocomplete="off">'+
     (L.length?'<div class="card"><div class="list">'+L.map(p=>'<div class="item"><div class="grow"><b>'+esc(p.name)+'</b><div class="muted small num">Tercatat '+p.stock+(p.unit?' '+esc(p.unit):'')+(p.stock<=p.min?' · <span style="color:var(--warn)">menipis</span>':'')+'</div></div>'+
       '<label class="f" style="width:84px;margin:0"><small>Masuk</small><input type="number" inputmode="numeric" min="0" data-skm="'+p.id+'" placeholder="0"></label>'+
-      '<label class="f" style="width:84px;margin:0"><small>Ada</small><input type="number" inputmode="numeric" min="0" data-skc="'+p.id+'" placeholder="'+p.stock+'"></label></div>').join('')+'</div></div>':(RESTO()&&bahan().length&&!S.products.some(trk)?'':'<div class="empty">'+(S.products.length?'Tidak ada barang yang cocok.':'Belum ada barang. Minta pemilik mengirim menu.')+'</div>'))+
-    (RESTO()&&bahan().length?'<div class="card"><h3 style="margin-bottom:4px">Bahan baku</h3><div class="list">'+bahan().filter(b=>!SKQ||b.name.toLowerCase().includes(SKQ.toLowerCase())).map(b=>'<div class="item"><div class="grow"><b>'+esc(b.name)+'</b><div class="muted small num">Tercatat '+fq(b.stock)+' '+esc(b.unit||'')+'</div></div><label class="f" style="width:84px;margin:0"><small>Masuk</small><input type="text" inputmode="decimal" data-skbm="'+b.id+'" placeholder="0"></label><label class="f" style="width:84px;margin:0"><small>Ada</small><input type="text" inputmode="decimal" data-skbc="'+b.id+'" placeholder="'+fq(b.stock)+'"></label></div>').join('')+'</div></div>':'')+
+      '<label class="f" style="width:84px;margin:0"><small>Ada</small><input type="number" inputmode="numeric" min="0" data-skc="'+p.id+'" placeholder="'+p.stock+'"></label></div>').join('')+'</div></div>':(!FX_SENNO()&&RESTO()&&bahan().length&&!S.products.some(trk)?'':'<div class="empty">'+(S.products.length?'Tidak ada barang yang cocok.':'Belum ada barang. Minta pemilik mengirim menu.')+'</div>'))+
+    (!FX_SENNO()&&RESTO()&&bahan().length?'<div class="card"><h3 style="margin-bottom:4px">Bahan baku</h3><div class="list">'+bahan().filter(b=>!SKQ||b.name.toLowerCase().includes(SKQ.toLowerCase())).map(b=>'<div class="item"><div class="grow"><b>'+esc(b.name)+'</b><div class="muted small num">Tercatat '+fq(b.stock)+' '+esc(b.unit||'')+'</div></div><label class="f" style="width:84px;margin:0"><small>Masuk</small><input type="text" inputmode="decimal" data-skbm="'+b.id+'" placeholder="0"></label><label class="f" style="width:84px;margin:0"><small>Ada</small><input type="text" inputmode="decimal" data-skbc="'+b.id+'" placeholder="'+fq(b.stock)+'"></label></div>').join('')+'</div></div>':'')+
     '<p class="muted small" style="margin:0">"Masuk" untuk kiriman barang baru. "Ada" untuk jumlah sebenarnya setelah dihitung (kosongkan bila sama dengan catatan).</p>'+
     '<button class="btn primary block" data-act="sk-save">'+ico('check')+'Simpan hasil cek stok</button></div>'}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='sk-q'){SKQ=e.target.value;const pos=e.target.selectionStart;vStok();const q=$('#sk-q');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
@@ -2639,7 +2640,7 @@ Object.assign(A,{
     if(t==='resto'&&was!=='resto'){S.products.forEach(p=>{if(p.nost===undefined)p.nost=false});if(S.shop.footer==='Terima kasih, selamat belanja kembali')S.shop.footer='Terima kasih, selamat menikmati'}if(t==='toko'&&S.shop.footer==='Terima kasih, selamat menikmati')S.shop.footer='Terima kasih, selamat belanja kembali';save();render();toast(t==='resto'?'Mode makanan & minuman aktif.':'Mode toko sembako & grosir aktif.')},
 });
 const KB={s:'',t:0};
-window.addEventListener('hashchange',()=>{if(location.hash==='#pemilik'){location.reload();return}const h=location.hash.slice(1);if(h&&h!==view&&S&&staffTabs().some(t=>t[0]===h)){view=h;render()}});
+window.addEventListener('hashchange',()=>{if(location.hash==='#pemilik'){location.reload();return}const h=location.hash.slice(1);if(h&&h!==view&&S){if(staffTabs().some(t=>t[0]===h)){view=h;render()}else try{history.replaceState(null,'',location.pathname+location.search+'#'+view)}catch(e){}}});
 
 /* ============ CABANG: banyak toko, satu pemilik ============ */
 /* HP pemilik = toko utama + dasbor semua cabang. HP staf cabang = masuk dengan kode cabang + PIN, data cabang terpisah. */
@@ -2984,10 +2985,13 @@ function ntCard(){if(!(FX_SENNO()&&isMain()&&BRN))return '';const p=ntPref(),per
     '<label class="row" style="gap:10px"><input type="checkbox" id="nt-snd"'+(p.snd?' checked':'')+' style="width:20px;height:20px"><span class="grow">Bunyikan nada</span></label>'+
     '<div class="row">'+(perm==='default'?'<button class="btn primary" data-act="nt-perm">Izinkan notifikasi di HP ini</button>':'')+'<button class="btn" data-act="nt-test">Coba notifikasi</button></div>'+
     '<p class="muted small" style="margin:0">'+(perm==='granted'?'Notifikasi HP sudah diizinkan, juga muncul saat aplikasi di latar belakang.':perm==='denied'?'Notifikasi HP diblokir. Izinkan lewat pengaturan browser bila ingin muncul saat aplikasi di latar belakang.':perm==='unsupported'?'Browser ini belum mendukung notifikasi sistem. Di iPhone/iPad, pasang aplikasi ke Layar Utama dulu.':'Izinkan supaya notifikasi juga muncul saat aplikasi di latar belakang.')+'</p></div>'}
-async function brdLoad(quiet){if(!isMain()||BRD.busy)return;BRD.busy=true;if(!quiet){const b=document.querySelector('[data-act="brd-load"]');if(b)b.disabled=true}
-  try{brStatPush(true);const r=await rpc('jk_br_list',{p_key:await devKey()},30000);if(r&&r.ok){BRD.data=r;BRD.err='';BRD.at=Date.now();try{ntCheck(r)}catch(e){}BRN=(r.items||[]).filter(b=>b.active).length;Store.set('jk_brn_'+SESS,BRN)}}
+async function brdLoad(quiet){if(!isMain()||BRD.busy)return;BRD.busy=true;let chg=!quiet||!BRD.data;if(!quiet){const b=document.querySelector('[data-act="brd-load"]');if(b)b.disabled=true}
+  try{brStatPush(true);const r=await rpc('jk_br_list',{p_key:await devKey()},30000);if(r&&r.ok){const sig=JSON.stringify((r.items||[]).map(b=>[b.id,b.active,b.name,b.code,b.devices,b.inbox,b.lat,b.lng,b.address,b.max_devices,b.stats?Object.assign({},b.stats,{at:0}):null,(Date.now()-(Date.parse(b.last_seen||'')||0))<=6*6e4]))+'|'+JSON.stringify(r.pusat&&r.pusat.stats?Object.assign({},r.pusat.stats,{at:0}):null);if(sig!==BRD.sig){chg=true;BRD.sig=sig}BRD.data=r;BRD.err='';BRD.at=Date.now();try{ntCheck(r)}catch(e){}BRN=(r.items||[]).filter(b=>b.active).length;Store.set('jk_brn_'+SESS,BRN)}}
   catch(e){if(e.expired)return sessionEnded(e.message);if(!BRD.data)BRD.err=e.message}
-  finally{BRD.busy=false;if(view==='cabang'&&isMain()&&S)vCabang();else if(view==='laporan'&&S&&lapAll()&&!$('#sheet-root').firstChild)vLaporan()}}
+  finally{BRD.busy=false;const b=document.querySelector('[data-act="brd-load"]');if(b)b.disabled=false;
+    if(chg&&$('#brk-list')&&BRK.id){const s2=brStores().find(x=>x.id===BRK.id),at=$('#brk-at');if(at&&s2)at.textContent='Stok di HP '+s2.name+' · data '+(s2.stAt?brAgo(s2.stAt):'-');const fe=document.activeElement;if(!(fe&&fe.classList&&fe.classList.contains('br-q')))brStockList()}
+    const ae=document.activeElement,typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.closest('#view');
+    if(chg&&!typing){const y=window.scrollY;if(view==='cabang'&&isMain()&&S)vCabang();else if(view==='laporan'&&S&&lapAll()&&!$('#sheet-root').firstChild)vLaporan();else return;try{window.scrollTo(0,y)}catch(e){}}}}
 function brdAuto(){clearTimeout(BRD.timer);BRD.timer=setTimeout(()=>{if(view==='cabang'&&isMain()&&document.visibilityState==='visible')brdLoad(true);else brdAuto()},60e3)}
 
 /* detail satu toko */
@@ -3123,8 +3127,8 @@ const GDG=()=>FX_SENNO()&&isMain()&&BRN>0;
 function gdgItem(k,id,n){if(k==='b')return bhn(id)||bahan().find(x=>normN(x.name)===normN(n||''));const p=prod(id)||S.products.find(x=>normN(x.name)===normN(n||''));return p&&trk(p)?p:null}
 function brStockOpen(id,keep){const s=brStores().find(x=>x.id===id);if(!s)return;
   if(!keep){BRK.id=id;BRK.val={};BRK.q='';BRK.k=(s.st&&s.st.resto&&!(s.st.stock||[]).length)?'b':'p';BRK.mode=(s.st&&s.st.resto?s.st.resto.nbo>=s.st.resto.nb:(s.st&&s.st.ntrk&&s.st.nout>=s.st.ntrk))?'set':'add'}
-  const st=s.st||{},hasB=!!(st.bstock&&st.bstock.length),hasP=!!(st.stock&&st.stock.length);
-  sheet('<div class="hd"><div class="grow"><h2>Stok '+esc(s.name)+'</h2><span class="muted small">'+(s.main?'HP ini, langsung berubah':'Per data masuk '+(s.stAt?brAgo(s.stAt):'-')+'. Perubahan dikirim ke HP cabang.')+'</span></div><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
+  const st=s.st||{},hasB=!FX_SENNO()&&!!(st.bstock&&st.bstock.length),hasP=!!(st.stock&&st.stock.length);if(FX_SENNO()){BRK.k='p';if(!keep&&!s.main)setTimeout(()=>brdLoad(true),50)}
+  sheet('<div class="hd"><div class="grow"><h2>Stok '+esc(s.name)+'</h2><span class="muted small">'+(s.main?'HP ini, langsung berubah':(FX_SENNO()?'<span id="brk-at">Stok di HP '+esc(s.name)+' · data '+(s.stAt?brAgo(s.stAt):'-')+'</span>. Diperbarui otomatis.':'Per data masuk '+(s.stAt?brAgo(s.stAt):'-')+'. Perubahan dikirim ke HP cabang.'))+'</span></div><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     (hasB&&hasP?'<div class="seg"><button data-act="brk-k" data-k="p" aria-pressed="'+(BRK.k==='p')+'">Barang ('+st.stock.length+')</button><button data-act="brk-k" data-k="b" aria-pressed="'+(BRK.k==='b')+'">Bahan baku ('+st.bstock.length+')</button></div>':hasB?'<b class="small">Bahan baku</b>':'')+
     '<div class="seg br-mode"><button data-act="brk-m" data-m="add" aria-pressed="'+(BRK.mode==='add')+'">'+ico('plus')+'Tambah stok masuk</button><button data-act="brk-m" data-m="set" aria-pressed="'+(BRK.mode==='set')+'">'+ico('check')+'Atur jadi (opname)</button></div>'+
     '<input type="search" id="brk-q" placeholder="Cari '+(BRK.k==='b'?'bahan':'barang')+'" value="'+esc(BRK.q)+'" autocomplete="off">'+
@@ -3658,17 +3662,19 @@ function trialPick(){const c=document.querySelector('#login-root .login-card')||
   if(!FRAMED&&'serviceWorker' in navigator&&location.protocol==='https:'){
     const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
     navigator.serviceWorker.register('sw.js').catch(()=>{});
+    navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.type==='jk-go'&&S&&d.to){closeSheet&&closeSheet();go(d.to)}});
     const updGo=async v=>{try{localStorage.setItem('jk_upd_try',v+'|'+Date.now())}catch(e){}
       try{await fetch('./',{cache:'reload'});await fetch('index.html',{cache:'reload'})}catch(e){}
       try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}
       location.reload()};
+    let lastIn=Date.now(),resumed=false;['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastIn=Date.now()},{passive:true,capture:true}));
     const chk=async()=>{try{const t=await (await fetch('sw.js',{cache:'no-store'})).text();const v=(t.match(/VERSION = '([^']+)'/)||[])[1];
       if(!v||v===APP_VER||document.getElementById('upd-bar'))return;
       let tr='';try{tr=localStorage.getItem('jk_upd_try')||''}catch(e){}const [tv,tt]=tr.split('|');if(tv===v&&Date.now()-(+tt||0)<6*3600e3)return;
       const ae=document.activeElement,busy=(S&&S.cart&&S.cart.length)||$('#sheet-root').firstChild||(Sync&&Sync.dirty)||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName));
-      if(!busy){updGo(v);return}
+      if(!busy&&(resumed||Date.now()-lastIn>90e3)){updGo(v);return}if(!busy){setTimeout(chk,60e3);return}
       const d=document.createElement('div');d.id='upd-bar';d.className='upd-bar';d.innerHTML='<span>Versi baru Jaga Kasir tersedia.</span><button class="btn pay">Muat ulang</button>';d.querySelector('button').onclick=()=>updGo(v);document.body.appendChild(d)}catch(e){}};
-    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(chk,15*60e3);setTimeout(chk,8000);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){resumed=true;chk().finally(()=>{resumed=false})}});setInterval(chk,15*60e3);setTimeout(chk,8000);
   }
 })();
 </script>

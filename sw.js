@@ -1,5 +1,5 @@
 // Jaga Kasir: simpan aplikasi di perangkat supaya kasir tetap jalan tanpa internet.
-const VERSION = 'jaga-kasir-v51';
+const VERSION = 'jaga-kasir-v52';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing.min.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
@@ -38,7 +38,8 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) { if ('focus' in c) { c.navigate && c.navigate(url).catch(() => {}); return c.focus(); } }
+    // jangan muat ulang halaman yang sudah terbuka: cukup minta aplikasi pindah ke halaman cabang
+    for (const c of cs) { if ('focus' in c) { try { c.postMessage({ type: 'jk-go', to: 'cabang' }); } catch (x) {} return c.focus(); } }
     return self.clients.openWindow(url);
   }));
 });
