@@ -877,7 +877,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v63';
+const APP_VER='jaga-kasir-v64';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1003,6 +1003,9 @@ function pickList(){
 /* Senno: menu Mix (ambil satu-satu dari beberapa menu dalam satu kategori, harga tetap) */
 /* Senno: stok snack dihitung pcs, dijual per porsi */
 const pcsOf=p=>FX_SENNO()&&p&&p.pcs>1?p.pcs:1;
+/* Senno: menu ShopeeFood/GrabFood bisa mengambil stok dari menu asli (mis. snack) */
+const PLATF=p=>FX_SENNO()&&/^(shopeefood|grabfood)$/i.test(((p&&p.cat)||'').trim());
+const stkP=p=>{if(!PLATF(p))return p;const s=p.link&&prod(p.link);return s&&!PLATF(s)?s:p};
 const su=p=>pcsOf(p)>1?'pcs':((p&&p.unit)||'pcs');
 function pcsFix(){if(!FX_SENNO()||!S)return;let n=0;S.products.forEach(p=>{if(pcsOf(p)>1&&p.stock%1){p.stock=Math.round(p.stock);n++}});if(n){save();render()}}
 const MIX=()=>Object.assign({price:10000,isi:4,cat:'SNACK'},(S.shop&&S.shop.mix)||{});
@@ -1028,7 +1031,7 @@ function pickHtml(){
   return l.map(p=>tileHtml(p,'add')).join('');
 }
 const inCart=id=>S.cart.reduce((a,x)=>a+((x.key===id||x.pid===id)?x.qty:0),0);
-function tileHtml(p,act){const n=inCart(p.id),bo=bOut(p);return '<button class="tile'+((trk(p)&&p.stock<=0)||bo?' out':'')+'" data-act="'+act+'" data-id="'+p.id+'"><span class="pic">'+pict(p)+(p.cat?'<i class="ptag">'+esc(p.cat)+'</i>':'')+(n?'<i class="pq num">'+n+'</i>':'')+'</span><b>'+esc(p.name)+'</b><span class="num">'+((trk(p)&&p.stock<=0)?'Stok habis · ':bo?'Bahan kurang · ':'')+rp(p.sell)+'</span></button>'}
+function tileHtml(p,act){const n=inCart(p.id),bo=bOut(p),sp=stkP(p),so=trk(sp)&&sp.stock<=0;return '<button class="tile'+(so||bo?' out':'')+'" data-act="'+act+'" data-id="'+p.id+'"><span class="pic">'+pict(p)+(p.cat?'<i class="ptag">'+esc(p.cat)+'</i>':'')+(n?'<i class="pq num">'+n+'</i>':'')+'</span><b>'+esc(p.name)+'</b><span class="num">'+(so?'Stok habis · ':bo?'Bahan kurang · ':'')+rp(p.sell)+'</span></button>'}
 function pcard(o){return '<button class="pcard" data-act="'+o.act+'" '+(o.attr||'')+'><span class="pic">'+(o.img?'<img src="'+esc(o.img)+'" alt="" loading="lazy">':esc((o.name||'?').charAt(0).toUpperCase()))+(o.tag?'<i class="ptag">'+esc(o.tag)+'</i>':'')+(o.badge?'<i class="pq'+(o.badgeOk?' ok':'')+'">'+o.badge+'</i>':'')+'</span><b>'+esc(o.name)+'</b>'+(o.sub?'<span class="small muted">'+o.sub+'</span>':'')+'<span class="price num">'+(o.price?rp(o.price):'<span class="muted small">'+(o.noprice||'')+'</span>')+'</span></button>'}
 const UNITS=['pcs','pack','bungkus','sachet','renteng','botol','kaleng','kotak','dus','lusin','liter','ml','kg','gram','ons','butir','ikat','karung','cup','gelas','batang','tabung','lembar','meter'];
 const fmtQ=n=>String(Math.round((+n||1)*1000)/1000).replace('.',',');
@@ -1043,11 +1046,11 @@ function unitRead(k,root){root=root||document;const q=root.querySelector('.up-q[
 function unitSet(k,u){const s=document.querySelector('.up-s[data-up="'+k+'"]'),c=document.querySelector('.up-c[data-up="'+k+'"]');if(!s||!u)return;if(UNITS.includes(u)){s.value=u;if(c)c.hidden=true}else{s.value='__';if(c){c.hidden=false;c.value=u}}unitLabel(k)}
 function unitLabel(k){if(k!=='pf')return;const r=unitRead('pf'),t='per '+fmtQ(r.uq)+' '+r.unit;document.querySelectorAll('.pf-per').forEach(e=>e.textContent=t)}
 const ci=c=>{if(c.mix)return {pid:null,name:c.name,price:c.price,buy:0,unit:'porsi',stock:Infinity,mix:c.mix};
-  if(c.pid&&c.mp!=null){const p=prod(c.pid);if(!p)return {pid:null,name:c.name,price:c.mp,buy:0,unit:'pcs',stock:Infinity};return {pid:p.id,name:c.name||p.name,price:c.mp,buy:(p.buy||rcpCost(p)),unit:ul(p),stock:trk(p)?Math.floor(p.stock/pcsOf(p)):Infinity,f:1,n:''}}
+  if(c.pid&&c.mp!=null){const p=prod(c.pid);if(!p)return {pid:null,name:c.name,price:c.mp,buy:0,unit:'pcs',stock:Infinity};const sp=stkP(p);return {pid:p.id,name:c.name||p.name,price:c.mp,buy:(p.buy||rcpCost(p)),unit:ul(p),stock:trk(sp)?Math.floor(sp.stock/pcsOf(sp)):Infinity,f:1,n:''}}
   if(c.pid){const p=prod(c.pid);if(!p)return null;const u=c.u!=null&&p.units&&p.units[c.u];
-    if(u)return {pid:p.id,name:p.name+' ('+u.n+')',price:u.p,buy:(p.buy||0)*u.q,unit:u.n,stock:Math.floor(p.stock/u.q),f:u.q,un:u.n};
+    if(u)return {pid:p.id,name:p.name+' ('+u.n+')',price:u.p,buy:(p.buy||0)*u.q,unit:u.n,stock:Math.floor(stkP(p).stock/u.q),f:u.q,un:u.n};
     let price=p.sell;(p.tiers||[]).forEach(t=>{if(c.qty>=t.min&&t.p>0)price=t.p});
-    return {pid:p.id,name:p.name+optLabel(c.o),price:price+optExtra(c.o),buy:(p.buy||rcpCost(p)),unit:ul(p),stock:trk(p)?Math.floor(p.stock/pcsOf(p)):Infinity,f:1,grosir:price!==p.sell,n:c.o&&c.o.n||''}}
+    const sp=stkP(p);return {pid:p.id,name:p.name+optLabel(c.o),price:price+optExtra(c.o),buy:(p.buy||rcpCost(p)),unit:ul(p),stock:trk(sp)?Math.floor(sp.stock/pcsOf(sp)):Infinity,f:1,grosir:price!==p.sell,n:c.o&&c.o.n||''}}
   return {pid:null,name:c.name,price:c.price,buy:0,unit:'pcs',stock:Infinity}};
 const cartTotal=()=>S.cart.reduce((a,c)=>{const i=ci(c);return a+(i?i.price*c.qty:0)},0);
 const cartQty=()=>S.cart.reduce((a,c)=>a+c.qty,0);
@@ -1151,7 +1154,7 @@ function commitSale(){
   if(RESTO()){const c=ctx();if(c.type)sale.where=ctxLabel(c);if(c.oid)S.orders=orders().filter(o=>o.id!==c.oid);S.ctx={type:'',table:'',oid:''}}
   const hit=[];
   items.forEach(i=>{if(!i.mix)return;Object.keys(i.mix).forEach(id=>{const p=prod(id);if(!p||!trk(p))return;const n=pcsOf(p)>1?i.mix[id]*i.qty:Math.round(i.mix[id]*i.qty/isiOf(p)*10000)/10000;p.stock=Math.round((p.stock-n)*10000)/10000;S.moves.push({ts,pid:p.id,qty:-n,type:'jual',ref:sale.no+' (mix)'})})});
-  items.forEach(i=>{const p=i.pid&&prod(i.pid);if(!p||!trk(p))return;const was=p.stock,n=i.qty*(i.f||1)*pcsOf(p);p.stock-=n;S.moves.push({ts,pid:p.id,qty:-n,type:'jual',ref:sale.no});if(was>p.min&&(trk(p)&&p.stock<=p.min))hit.push(p.name)});
+  items.forEach(i=>{const p0=i.pid&&prod(i.pid);if(!p0)return;const p=stkP(p0);if(!trk(p))return;const was=p.stock,n=i.qty*(i.f||1)*pcsOf(p);p.stock-=n;S.moves.push({ts,pid:p.id,qty:-n,type:'jual',ref:sale.no+(p!==p0?' · '+p0.name:'')});if(was>p.min&&p.stock<=p.min)hit.push(p.name)});
   if(RESTO())hit.push(...useBahan(items,sale.no,ts));
   if(S.moves.length>3000)S.moves=S.moves.slice(-3000);
   S.sales.push(sale); S.cart=[]; PAY=null; save(); q='';if(proof)pbkStore(sale.bukti,proof);
@@ -1615,6 +1618,7 @@ function productForm(p,opt){
     '<label class="f">Kode barcode (kosongkan jika tidak ada)<span class="row" style="flex-wrap:nowrap"><input class="grow" type="text" inputmode="numeric" id="pf-code" value="'+esc(p.code)+'" autocomplete="off"><button class="btn" type="button" data-act="pf-scan">'+ico('scan')+'Scan</button></span></label>'+
     '<div class="two"><label class="f">'+(RESTO()?'Kategori (Makanan, Minuman, ...)':'Jenis barang')+'<input type="text" id="pf-cat" list="pf-cats" value="'+esc(p.cat)+'" autocomplete="off"><datalist id="pf-cats">'+(FX_SENNO()&&RESTO()?[...new Set(cats.concat(['ShopeeFood','GrabFood']))]:cats).map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></label>'+
     '<label class="f">Dijual per'+unitPick('pf',p.unit,p.uq)+'</label></div>'+
+    (FX_SENNO()&&RESTO()?'<label class="f">Stok diambil dari menu (khusus ShopeeFood/GrabFood)<select id="pf-link"><option value="">Stok sendiri (tidak terhubung)</option>'+S.products.filter(x=>!PLATF(x)&&x.id!==p.id).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+x.id+'"'+(p.link===x.id?' selected':'')+'>'+esc(x.name)+(x.pcs>1?' (pcs)':'')+'</option>').join('')+'</select><span class="muted small">Isi di menu ini akan dipakai, dan penjualan ShopeeFood/GrabFood mengurangi stok menu yang dipilih.</span></label>':'')+
     '<label class="f">Supplier (opsional)<select id="pf-sup"><option value="">Belum dipilih</option>'+sups().map(x=>'<option value="'+x.id+'"'+(p.sup===x.id?' selected':'')+'>'+esc(supLabel(x))+'</option>').join('')+'</select>'+(sups().length?'':'<span class="muted small">Tambah kontak di Barang → Kontak supplier.</span>')+'</label>'+
     '<div class="two"><label class="f"><span>Harga beli <span class="muted pf-per">per '+esc(fmtQ(p.uq||1)+' '+(p.unit||'pcs'))+'</span></span><input type="text" inputmode="numeric" data-rp id="pf-buy" value="'+(p.buy?fmt(p.buy):'')+'" placeholder="0" autocomplete="off"></label>'+
     '<label class="f"><span>Harga jual <span class="muted pf-per">per '+esc(fmtQ(p.uq||1)+' '+(p.unit||'pcs'))+'</span></span><input type="text" inputmode="numeric" data-rp id="pf-sell" value="'+(p.sell?fmt(p.sell):'')+'" placeholder="0" autocomplete="off"></label></div>'+
@@ -1631,7 +1635,7 @@ function saveProduct(){
   if(!name) return toast('Isi nama barang dulu.');
   if(!sell) return toast('Isi harga jual dulu.');
   if(code&&S.products.some(x=>x.code===code&&x.id!==id)) return toast('Kode barcode ini sudah dipakai barang lain.');
-  const stock=parseInt($('#pf-stock').value,10)||0, data=Object.assign($('#pf-pcs')?{pcs:Math.max(0,Math.min(50,parseInt($('#pf-pcs').value,10)||0))}:{},{img:$('#pf-img').value,code,name,cat:$('#pf-cat').value.trim(),sup:($('#pf-sup')||{}).value||'',...unitRead('pf'),buy,sell,min:num($('#pf-min').value)},RESTO()?{}:readUnits(),RESTO()?restoFormRead():{});
+  const stock=parseInt($('#pf-stock').value,10)||0, data=Object.assign($('#pf-pcs')?{pcs:Math.max(0,Math.min(50,parseInt($('#pf-pcs').value,10)||0))}:{},$('#pf-link')?{link:$('#pf-link').value}:{},{img:$('#pf-img').value,code,name,cat:$('#pf-cat').value.trim(),sup:($('#pf-sup')||{}).value||'',...unitRead('pf'),buy,sell,min:num($('#pf-min').value)},RESTO()?{}:readUnits(),RESTO()?restoFormRead():{});
   let p=prod(id);
   if(p){if(stock!==p.stock)S.moves.push({ts:Date.now(),pid:p.id,qty:stock-p.stock,type:'koreksi'});Object.assign(p,data,{stock})}
   else{p=Object.assign({id:uid(),stock},data);S.products.push(p);if(stock)S.moves.push({ts:Date.now(),pid:p.id,qty:stock,type:'masuk'})}
@@ -1994,8 +1998,8 @@ function staffCard(){const l=S.staff||[];
 const atts=()=>S.att||(S.att=[]);
 const attOpen=sid=>atts().filter(a=>!a.out&&(!sid||a.sid===sid));
 const durTxt=ms=>{const m=Math.max(0,Math.round(ms/6e4));return (m>=60?Math.floor(m/60)+' j ':'')+(m%60)+' m'};
-function attIn(st){const now=Date.now();attOpen().forEach(a=>{if(a.sid!==st.id){a.out=now;a.why='ganti'}});
-  const cur=attOpen(st.id)[0];if(cur)return cur;const a={id:uid(),sid:st.id,n:st.name,in:now,out:null,dev:devLabel()};atts().push(a);if(atts().length>600)S.att=atts().slice(-600);save();setTimeout(()=>brStatPush(true),800);return a}
+function attIn(st){const now=Date.now(),none=!attOpen().length;attOpen().forEach(a=>{if(a.sid!==st.id){a.out=now;a.why='ganti'}});
+  const cur=attOpen(st.id)[0];if(cur)return cur;if(none)S.pStart=now;const a={id:uid(),sid:st.id,n:st.name,in:now,out:null,dev:devLabel()};atts().push(a);if(atts().length>600)S.att=atts().slice(-600);save();setTimeout(()=>brStatPush(true),800);return a}
 function attOutAll(ts,why){const l=attOpen();l.forEach(a=>{a.out=ts;a.why=why||'tutup'});return l}
 function attMsg(a){return '*Absen masuk · '+(S.shop.name||'Warung')+'*\n'+a.n+' mulai kerja '+fmtDate(a.in)+' pukul '+fmtTime(a.in)+'\nPerangkat: '+(a.dev||'-')+'\n\n_Jaga Kasir_'}
 function maybeAbsen(){if(WHO&&WHO.id==='_br'&&(S.staff||[]).length&&!attOpen().length)setTimeout(()=>{if(S&&WHO&&WHO.id==='_br'&&!$('#sheet-root').firstChild&&!$('#login-root').firstChild)staffPick()},700)}
@@ -2003,7 +2007,7 @@ async function lockAfterShift(){WHO=brWho();BRUNLOCK=false;await Store.set(whoKe
 
 /* ---- tutup toko ---- */
 function shiftNow(){const k=dayKey(Date.now()),cl=(S.closings||[]).filter(c=>dayKey(c.ts)===k),last=cl[cl.length-1];
-  const since=last?last.ts:new Date(new Date().setHours(0,0,0,0)).getTime(),start=last?last.counted:(S.modal[k]||0);
+  const since=S.pStart||(last?last.ts:new Date(new Date().setHours(0,0,0,0)).getTime()),start=last?last.counted:(S.modal[k]||0);
   const ss=S.sales.filter(s=>s.ts>since),live=ss.filter(s=>!s.void),sum=f=>live.filter(f).reduce((a,s)=>a+s.total,0);
   const tunai=sum(s=>s.method==='tunai'),qris=sum(s=>s.method==='qris'),transfer=sum(s=>s.method==='transfer'),kasbon=sum(s=>s.method==='kasbon'),grab=sum(s=>s.method==='grab'),shopee=sum(s=>s.method==='shopee');
   const onl={};[['grab',grab],['shopee',shopee]].forEach(([k,v])=>{if(!v)return;const L=live.filter(s=>s.method===k),kom=L.reduce((a,s)=>a+(s.kom!=null?s.kom:Math.round(s.total*onlKom(k)/100)),0);onl[k]={n:L.length,o:v,p:onlKom(k),k:kom,net:v-kom}});
@@ -2517,7 +2521,7 @@ const A={
     const now=Date.now(),shiftAtt=atts().filter(a=>!a.out||a.out>=r.since);attOutAll(now,'tutup');
     const c=Object.assign(r,{ts:now,by:WHO?WHO.name:'Pemilik',counted,diff:counted-r.expected,note:$('#cs-note').value.trim(),att:shiftAtt.map(a=>({n:a.n,in:a.in,out:a.out}))});if(FX_SENNO())c.ex=S.expenses.filter(e=>e.ts>r.since&&e.ts<=now).map(e=>({n:e.note,a:e.amount,q:e.qty||''}));if(FX_SENNO()){const mv={};S.moves.filter(m=>m.pid&&m.ts>r.since&&m.ts<=now).forEach(m=>{const x=mv[m.pid]=mv[m.pid]||{j:0,i:0,k:0};if(m.type==='jual'||m.type==='batal')x.j-=m.qty;else if(m.type==='masuk')x.i+=m.qty;else x.k+=m.qty});
       c.stock=S.products.filter(trk).map(p=>{const x=mv[p.id]||{j:0,i:0,k:0},pc=pcsOf(p)>1,r2=v=>pc?Math.round(v):Math.round(v*100)/100,sN=r2(p.stock),j=r2(x.j),i=r2(x.i),k=r2(x.k);return {n:p.name,s:sN,u:su(p),m:p.min||0,a:sN+j-i-k,j,i,k}})}
-    S.closings=(S.closings||[]).concat(c).slice(-120);save();track('tutup_toko');setTimeout(()=>brStatPush(true),1500);const msg=closeMsg(c);
+    S.closings=(S.closings||[]).concat(c).slice(-120);S.pStart=c.ts;save();track('tutup_toko');setTimeout(()=>brStatPush(true),1500);const msg=closeMsg(c);
     sheet('<div class="hd"><h2>Toko ditutup</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
       '<div class="change'+(c.diff<0?' short':'')+'"><span>'+(c.diff===0?'Uang laci pas':c.diff<0?'Uang laci kurang':'Uang laci lebih')+'</span><b class="num">'+rp(Math.abs(c.diff))+'</b></div>'+
       '<pre class="struk" style="white-space:pre-wrap;width:auto;font-family:var(--body);font-size:13px">'+esc(msg)+'</pre>'+
@@ -2824,8 +2828,8 @@ const brShort=n=>{n=+n||0;const a=Math.abs(n);return (n<0?'-':'')+(a>=1e9?(a/1e9
 /* ---- ringkasan toko yang dikirim tiap perangkat ---- */
 function brStatsBuild(){
   const d0=new Date();d0.setHours(0,0,0,0);const from=d0.getTime()-(BR_KEEP-1)*BR_DAYMS;
-  const days={},top={1:{},7:{},30:{}},dtop={},t1=d0.getTime(),t7=t1-6*BR_DAYMS,t30=t1-29*BR_DAYMS;
-  S.sales.forEach(s=>{if(s.demo||s.ts<from)return;const k=dayKey(s.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};
+  const days={},top={1:{},7:{},30:{}},dtop={},t1=d0.getTime(),t7=t1-6*BR_DAYMS,t30=t1-29*BR_DAYMS,pS=Math.max(t1,S.pStart||0);
+  S.sales.forEach(s=>{if(s.demo||s.ts<from||(s.ts>=t1&&s.ts<pS))return;const k=dayKey(s.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};
     if(s.void){d.v++;return}
     const laba=s.items.reduce((a,i)=>a+(i.price-(i.buy||0))*i.qty,0)-(s.disc||0);
     if(s.ts>=t1-7*BR_DAYMS){const hr=new Date(s.ts).getHours();d.h=d.h||[];const x=d.h[hr]=d.h[hr]||[0,0,0];x[0]+=s.total;x[1]++;x[2]+=laba}
@@ -2834,7 +2838,7 @@ function brStatsBuild(){
     const dt=dtop[k]=dtop[k]||{};s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,x=dt[tk]=dt[tk]||[i.name,0,0];x[1]+=i.qty;x[2]+=i.qty*i.price});
     [[1,t1],[7,t7],[30,t30]].forEach(([p,t])=>{if(s.ts<t)return;s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,x=top[p][tk]=top[p][tk]||{n:i.name,q:0,o:0};x.q+=i.qty;x.o+=i.qty*i.price})})});
   Object.keys(dtop).forEach(k=>{if(days[k])days[k].t=Object.values(dtop[k]).sort((a,b)=>b[2]-a[2]).slice(0,10)});
-  S.expenses.forEach(e=>{if(e.demo||e.ts<from)return;const k=dayKey(e.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};d.k=(d.k||0)+e.amount});
+  S.expenses.forEach(e=>{if(e.demo||e.ts<from||(e.ts>=t1&&e.ts<pS))return;const k=dayKey(e.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};d.k=(d.k||0)+e.amount});
   const tops={};Object.keys(top).forEach(p=>tops[p]=Object.values(top[p]).sort((a,b)=>b.o-a.o).slice(0,8));
   const lowAll=S.products.filter(p=>trk(p)&&p.stock<=p.min).sort((a,b)=>a.stock-b.stock),ntrk=S.products.filter(trk).length;
   const live=S.sales.filter(s=>!s.demo&&!s.void),rs=RESTO();
