@@ -880,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v69';
+const APP_VER='jaga-kasir-v70';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1809,14 +1809,28 @@ function vGudang(){
   $('#view').innerHTML='<div class="wrap stack bcs">'+gdSeg('gudang')+
     '<div class="row"><button class="btn ghost sm" data-act="gd-m" data-d="-1" aria-label="Bulan sebelumnya">‹</button><h2 class="grow" style="text-align:center;margin:0">'+esc(mName(base))+'</h2><button class="btn ghost sm" data-act="gd-m" data-d="1"'+(GDM>=0?' disabled':'')+' aria-label="Bulan berikutnya">›</button></div>'+
     '<button class="btn primary block" data-act="gd-new">'+ico('plus')+'Catat belanja gudang</button>'+
+    '<button class="btn block" data-act="gd-pdf" data-d="'+GDM+'">'+ico('unduh')+'Unduh PDF rekap bulan ini</button>'+
     '<div class="card stack"><h3 style="margin:0">Daftar belanja per hari</h3>'+(rows||'<div class="empty">Belum ada belanja di bulan ini.</div>')+'</div>'+
     '<div class="card stack"><h3 style="margin:0">Rekap belanja gudang bulan ini</h3>'+(perRows?'<div style="overflow-x:auto"><table class="gd-tbl"><thead><tr><th>Nama barang</th><th>Kali</th><th>Total</th></tr></thead><tbody>'+perRows+'</tbody></table></div>':'<div class="empty">Belum ada belanja gudang di bulan ini.</div>')+'</div>'+
     '</div>';
 }
+function gdPdf(off){const now=new Date(),base=new Date(now.getFullYear(),now.getMonth()+off,1),mName=d=>d.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  const f=base.getTime(),t=new Date(base.getFullYear(),base.getMonth()+1,1).getTime(),A0=gdAgg(f,t);
+  const ent=gdList().filter(x=>x.ts>=f&&x.ts<t).sort((a,b)=>a.ts-b.ts);
+  const buy=ent.length?ent.map(x=>[fmtDate(x.ts)+' '+fmtTime(x.ts),x.n,x.q||'-',rp(x.a)]).concat([['Total belanja gudang','','',rp(A0.g)]]):[['Belum ada belanja gudang','','','']];
+  const per={};ent.forEach(x=>{const r=per[x.n]=per[x.n]||{c:0,a:0};r.c++;r.a+=x.a});
+  const perR=Object.keys(per).sort((a,b)=>per[b].a-per[a].a).map(k=>[k,String(per[k].c)+'×',rp(per[k].a)]).concat(Object.keys(per).length?[['Total','',rp(A0.g)]]:[['Belum ada belanja gudang','','']]);
+  const hist=[];for(let i=0;i<6;i++){const b=new Date(base.getFullYear(),base.getMonth()-i,1),ff=b.getTime(),tt=new Date(b.getFullYear(),b.getMonth()+1,1).getTime(),g=gdAgg(ff,tt);hist.push([mName(b),rp(g.o),rp(g.l),rp(g.g),rp(g.b)])}
+  const pdf=docPdf({title:'Rekap belanja gudang',sub:(S.shop.name||pdfShopName())+' · '+mName(base),foot:S.shop.name||pdfShopName(),sections:[
+    {h:'Ringkasan '+mName(base),rows:[['Omzet',rp(A0.o)],['Laba kotor (omzet dikurangi harga beli)',rp(A0.l)],['Belanja gudang',rp(A0.g)],['Laba bersih',rp(A0.b),1,A0.b>=0?'#1E8E5A':'#C0392B']]},
+    {h:'Daftar belanja gudang',cols:['Tanggal','Barang','Jumlah','Harga'],cw:[.3,.34,.16,.2],rows:buy},
+    {h:'Rekap per barang',cols:['Barang','Kali','Total'],cw:[.56,.14,.3],rows:perR},
+    {h:'Rekap 6 bulan terakhir',cols:['Bulan','Omzet','Laba kotor','Belanja gudang','Laba bersih'],cw:[.26,.18,.18,.19,.19],rows:hist}]});
+  const name='rekap-belanja-gudang-'+base.getFullYear()+'-'+pad(base.getMonth()+1)+'.pdf';download(name,pdf,'application/pdf');toast('PDF rekap '+mName(base)+' diunduh.')}
 function gdRekapCard(){const now=new Date(),rows=[];
   for(let i=0;i<6;i++){const b=new Date(now.getFullYear(),now.getMonth()-i,1),f=b.getTime(),t=new Date(b.getFullYear(),b.getMonth()+1,1).getTime(),g=gdAgg(f,t);
     rows.push('<tr'+(i===0?' class="gd-cur"':'')+'><td>'+esc(b.toLocaleDateString('id-ID',{month:'long',year:'numeric'}))+'</td><td class="num">'+rp(g.o)+'</td><td class="num">'+rp(g.l)+'</td><td class="num">'+rp(g.g)+'</td><td class="num"><b style="color:'+(g.b>=0?'var(--ok)':'var(--bad)')+'">'+rp(g.b)+'</b></td></tr>')}
-  return '<div class="card stack" style="margin-top:12px"><h3 style="margin:0">Rekap bulanan: omzet dan belanja gudang</h3><div style="overflow-x:auto"><table class="gd-tbl"><thead><tr><th>Bulan</th><th>Omzet</th><th>Laba kotor</th><th>Belanja gudang</th><th>Laba bersih</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div><p class="muted small" style="margin:0">Laba bersih = laba kotor dikurangi belanja gudang. Belanja harian cabang tidak dihitung di sini. Ringkasan harian hanya tersedia sekitar 3 bulan terakhir.</p></div>'}
+  return '<div class="card stack" style="margin-top:12px"><h3 style="margin:0">Rekap bulanan: omzet dan belanja gudang</h3><button class="btn primary block" data-act="gd-pdf" data-d="0">'+ico('unduh')+'Unduh PDF rekap bulan ini</button><div style="overflow-x:auto"><table class="gd-tbl"><thead><tr><th>Bulan</th><th>Omzet</th><th>Laba kotor</th><th>Belanja gudang</th><th>Laba bersih</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div><p class="muted small" style="margin:0">Laba bersih = laba kotor dikurangi belanja gudang. Belanja harian cabang tidak dihitung di sini. Ringkasan harian hanya tersedia sekitar 3 bulan terakhir.</p></div>'}
 function exCard(){if(!FX_SENNO())return '';const L=exToday(),t=L.reduce((a,e)=>a+e.amount,0);
   return '<div class="card"><div class="row" style="margin-bottom:4px"><h3 class="grow">Pengeluaran belanja hari ini</h3><button class="btn primary sm" data-act="exb-new">'+ico('plus')+'Catat belanja</button></div>'+
     '<div class="list">'+(L.length?L.map(e=>'<div class="item"><div class="grow"><b>'+esc(e.note)+'</b><span class="muted small">'+fmtTime(e.ts)+(e.qty?' · '+esc(e.qty):'')+(e.by?' · '+esc(e.by):'')+'</span></div><b class="num">'+rp(e.amount)+'</b>'+(Date.now()-e.ts<6*3600e3?'<button class="btn ghost sm" data-act="exb-del" data-id="'+e.id+'" aria-label="Hapus">'+ico('x')+'</button>':'')+'</div>').join('')+'<div class="kv sum"><span>Total hari ini</span><b class="num">'+rp(t)+'</b></div>':'<div class="empty">Belum ada pengeluaran hari ini. Catat belanja seperti minyak, gas, atau es batu.</div>')+'</div>'+
@@ -2492,7 +2506,7 @@ function jenisCard(){if(WHO||(FX_SENNO()&&RESTO()))return '';const sh=S.shop;con
 
 const A={
   go:e=>go(e.dataset.to), close:()=>closeSheet(),
-  'gd-open':()=>{view='gudang';GDM=0;render()}, 'gd-new':()=>gdForm(), 'gd-save':()=>gdSave(),
+  'gd-open':()=>{view='gudang';GDM=0;render()}, 'gd-new':()=>gdForm(), 'gd-save':()=>gdSave(), 'gd-pdf':e=>gdPdf(+e.dataset.d||0),
   'gd-del':e=>confirmSheet('Hapus belanja ini?','Catatan belanja gudang dihapus dari rekap.','Hapus',()=>{S.gudang=(S.gudang||[]).filter(x=>x.id!==e.dataset.id);save();render()},true), 'gd-m':e=>{GDM=Math.min(0,GDM+(+e.dataset.d));render()},
   veil:(e,ev)=>{if(ev.target===e)closeSheet()},
   'confirm-yes':()=>{const f=confirmFn;confirmFn=null;closeSheet();if(f)f()},
