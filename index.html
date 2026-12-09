@@ -879,7 +879,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v65';
+const APP_VER='jaga-kasir-v66';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1773,7 +1773,7 @@ function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengelu
 /* Senno: penjaga cabang wajib cek & koreksi stok; tersambung ke pemilik */
 let SKQ='';
 /* Senno: pengeluaran belanja harian di halaman Stok (cabang) */
-function exToday(){const k=dayKey(Date.now());return S.expenses.filter(e=>dayKey(e.ts)===k).sort((a,b)=>b.ts-a.ts)}
+function exToday(){const k=dayKey(Date.now()),ps=S.pStart||0;return S.expenses.filter(e=>dayKey(e.ts)===k&&e.ts>=ps).sort((a,b)=>b.ts-a.ts)}
 function exCard(){if(!FX_SENNO())return '';const L=exToday(),t=L.reduce((a,e)=>a+e.amount,0);
   return '<div class="card"><div class="row" style="margin-bottom:4px"><h3 class="grow">Pengeluaran belanja hari ini</h3><button class="btn primary sm" data-act="exb-new">'+ico('plus')+'Catat belanja</button></div>'+
     '<div class="list">'+(L.length?L.map(e=>'<div class="item"><div class="grow"><b>'+esc(e.note)+'</b><span class="muted small">'+fmtTime(e.ts)+(e.qty?' · '+esc(e.qty):'')+(e.by?' · '+esc(e.by):'')+'</span></div><b class="num">'+rp(e.amount)+'</b>'+(Date.now()-e.ts<6*3600e3?'<button class="btn ghost sm" data-act="exb-del" data-id="'+e.id+'" aria-label="Hapus">'+ico('x')+'</button>':'')+'</div>').join('')+'<div class="kv sum"><span>Total hari ini</span><b class="num">'+rp(t)+'</b></div>':'<div class="empty">Belum ada pengeluaran hari ini. Catat belanja seperti minyak, gas, atau es batu.</div>')+'</div>'+
