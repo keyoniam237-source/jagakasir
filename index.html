@@ -10,7 +10,7 @@
 <meta property="og:description" content="Barang langsung lengkap dengan foto, stok otomatis, kasbon tertagih, dan laporan tutup toko ke WhatsApp pemilik.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://jagakasir.my.id/"><meta property="og:image" content="https://jagakasir.my.id/icon-512.png">
 <link rel="canonical" href="https://jagakasir.my.id/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com/@zxing/library@0.21.3/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.openfoodfacts.org https://tile.openstreetmap.org; connect-src 'self' https://flwajaadllviewenerya.supabase.co https://world.openfoodfacts.org https://images.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com/@zxing/library@0.21.3/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://flwajaadllviewenerya.supabase.co https://images.openfoodfacts.org https://tile.openstreetmap.org; connect-src 'self' https://flwajaadllviewenerya.supabase.co https://world.openfoodfacts.org https://images.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="same-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -880,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v76';
+const APP_VER='jaga-kasir-v77';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -974,10 +974,17 @@ let view='kasir';
 function go(v){if(v==='cabang'&&typeof BRD!=='undefined')BRD.full=false;view=staffTabs().some(t=>t[0]===v)?v:'kasir';try{if(location.hash!=='#'+view)location.hash=view}catch(e){}render()}
 /* Senno: logo toko dipakai sebagai ikon aplikasi di HP/perangkat (layar utama) */
 let APPIC='';
+const ICON_BASE='https://flwajaadllviewenerya.supabase.co/functions/v1/icon?id=';
+function iconUp(id,png,sig){
+  devKey().then(k=>rpc('jk_icon_put',{p_key:k,p_id:id,p_b64:png.split(',')[1]},30000)).then(r=>{if(r&&r.ok){S.shop.iconSig=sig;save()}else if(r&&r.error)toast(r.error)}).catch(()=>{})}
+function mkIconPng(sz){const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');x.fillStyle='#FFFFFF';x.fillRect(0,0,sz,sz);
+  const box=sz*0.72,r=Math.min(box/LOGO_IMG.width,box/LOGO_IMG.height),w=LOGO_IMG.width*r,h=LOGO_IMG.height*r;x.imageSmoothingQuality='high';x.drawImage(LOGO_IMG,(sz-w)/2,(sz-h)/2,w,h);return c.toDataURL('image/png')}
 function appIconSync(){
   const want=!!((FX_SENNO()||(isBr()&&S&&S.shop&&S.shop.senno))&&!FRAMED&&LOGO_IMG&&S&&S.shop&&S.shop.logo&&LOGO_SRC);
+  if(want&&FX_SENNO()&&!isBr()&&!S.shop.iconId){S.shop.iconId=uid();save();try{brPushShopAll({iconId:S.shop.iconId},'Ikon toko ikut dikirim')}catch(e){}}
   const key=want?LOGO_SRC.length+':'+LOGO_SRC.slice(-60)+':'+(S.shop.name||''):'';
   if(key===APPIC)return;APPIC=key;
+  if(want&&FX_SENNO()&&!isBr()&&S.shop.iconId&&S.shop.iconSig!==key){const sig=key,id=S.shop.iconId;setTimeout(()=>{try{iconUp(id,mkIconPng(256),sig)}catch(e){}},0)}
   const head=document.head,mk=sz=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');x.fillStyle='#FFFFFF';x.fillRect(0,0,sz,sz);
     const box=sz*0.72,r=Math.min(box/LOGO_IMG.width,box/LOGO_IMG.height),w=LOGO_IMG.width*r,h=LOGO_IMG.height*r;x.imageSmoothingQuality='high';x.drawImage(LOGO_IMG,(sz-w)/2,(sz-h)/2,w,h);return c.toDataURL('image/png')};
   const clean=()=>head.querySelectorAll('link[data-jk-app]').forEach(l=>l.remove());
@@ -985,11 +992,12 @@ function appIconSync(){
   const ml=head.querySelector('link[rel="manifest"]');
   if(!want){if(ml&&/^blob:/.test(ml.href))ml.href='manifest.webmanifest';return}
   const d192=mk(192),d512=mk(512),name=(S.shop.name||'Jaga Kasir').slice(0,45),base=location.origin+location.pathname;
+  const appleHref=S.shop.iconId?ICON_BASE+S.shop.iconId:d192;
   const man={name,short_name:name.slice(0,12),start_url:base,scope:base,display:'standalone',background_color:'#FFFFFF',theme_color:'#0F1B2D',
     icons:[{src:d192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:d512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
   const url=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));
   if(ml){ml.href=url}else{const l=document.createElement('link');l.rel='manifest';l.href=url;head.appendChild(l)}
-  [['icon',d192,'192x192'],['apple-touch-icon',d192,'192x192']].forEach(([rel,href,sz])=>{const l=document.createElement('link');l.rel=rel;l.href=href;l.setAttribute('data-jk-app','1');if(rel==='icon'){l.type='image/png';l.sizes=sz}head.appendChild(l)});
+  [['icon',d192,'192x192'],['apple-touch-icon',appleHref,'180x180']].forEach(([rel,href,sz])=>{const l=document.createElement('link');l.rel=rel;l.href=href;l.setAttribute('data-jk-app','1');if(rel==='icon'){l.type='image/png';l.sizes=sz}head.appendChild(l)});
 }
 function render(){
   appIconSync();
@@ -3088,6 +3096,7 @@ function brApply(kind,d){
     if(d.address!==undefined&&d.address)S.shop.address=d.address;
     if(d.mix!==undefined){if(d.mix)S.shop.mix=d.mix;else delete S.shop.mix;if(Object.keys(d).length===1)return 'menu Mix diperbarui'}
     if(d.senno!==undefined)S.shop.senno=d.senno?1:0;
+    if(d.iconId!==undefined){S.shop.iconId=d.iconId;if(Object.keys(d).length===1)return 'ikon toko diperbarui'}
     if(d.logo!==undefined){if(d.logo)S.shop.logo=d.logo;else delete S.shop.logo;if(Object.keys(d).length===1)return d.logo?'logo toko diperbarui':'logo toko dihapus'}
     if(d.qris!==undefined){if(d.qris)S.shop.qris=d.qris;else delete S.shop.qris;if(Object.keys(d).length===1)return d.qris?'QRIS warung diperbarui':'QRIS warung dihapus'}
     return 'pengaturan toko diperbarui'
@@ -3547,7 +3556,7 @@ async function brSave(id){const err=$('#bf-err');err.textContent='';
     if(!id)brCreated(b,pin);else{closeSheet();toast('Cabang disimpan.')}
   }catch(e){err.textContent=e.message}finally{const bb=document.querySelector('[data-act="br-save"]');if(bb)bb.disabled=false}}
 const contactUrlBr=()=>'https://wa.me/'+JAGA_WA+'?text='+encodeURIComponent('Halo JAGA, saya ingin menambah jumlah cabang Jaga Kasir.'+(ACC?' Akun: '+ACC.username+' ('+ACC.shop_name+')':''));
-function brShopData(b){const sh=S.shop;return {ownerPin:sh.ownerPin||null,ownerWa:sh.ownerWa||null,footer:sh.footer,paper:sh.paper,type:sh.type,tables:sh.tables,autoKitchen:sh.autoKitchen,qris:FX_SENNO()?(sh.qris||''):undefined,logo:FX_SENNO()?(sh.logo||''):undefined,senno:FX_SENNO()?1:undefined,mix:FX_SENNO()?(sh.mix||null):undefined,kom_grab:FX_SENNO()?sh.kom_grab:undefined,kom_shopee:FX_SENNO()?sh.kom_shopee:undefined,name:(ACC.shop_name||sh.name||'')+' · '+b.name,address:b.address||''}}
+function brShopData(b){const sh=S.shop;return {ownerPin:sh.ownerPin||null,ownerWa:sh.ownerWa||null,footer:sh.footer,paper:sh.paper,type:sh.type,tables:sh.tables,autoKitchen:sh.autoKitchen,qris:FX_SENNO()?(sh.qris||''):undefined,logo:FX_SENNO()?(sh.logo||''):undefined,senno:FX_SENNO()?1:undefined,iconId:FX_SENNO()?(sh.iconId||undefined):undefined,mix:FX_SENNO()?(sh.mix||null):undefined,kom_grab:FX_SENNO()?sh.kom_grab:undefined,kom_shopee:FX_SENNO()?sh.kom_shopee:undefined,name:(ACC.shop_name||sh.name||'')+' · '+b.name,address:b.address||''}}
 function brProdData(){return {items:S.products.filter(p=>!p.demo).map(p=>{const x=Object.assign({},p);delete x.stock;return x}),
   bahan:RESTO()||FX_SENNO()?bahan().map(b=>{const x=Object.assign({},b);delete x.stock;return x}):null,sup:FX_SENNO()?sups().map(x=>Object.assign({},x)):undefined,prune:FX_SENNO()?1:undefined,at:Date.now()}}
 function brLink(code){return location.origin+location.pathname+'?cabang='+encodeURIComponent(code)}
