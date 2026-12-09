@@ -10,7 +10,7 @@
 <meta property="og:description" content="Barang langsung lengkap dengan foto, stok otomatis, kasbon tertagih, dan laporan tutup toko ke WhatsApp pemilik.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://jagakasir.my.id/"><meta property="og:image" content="https://jagakasir.my.id/icon-512.png">
 <link rel="canonical" href="https://jagakasir.my.id/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com/@zxing/library@0.21.3/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.openfoodfacts.org https://tile.openstreetmap.org; connect-src 'self' https://flwajaadllviewenerya.supabase.co https://world.openfoodfacts.org https://images.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com/@zxing/library@0.21.3/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.openfoodfacts.org https://tile.openstreetmap.org; connect-src 'self' https://flwajaadllviewenerya.supabase.co https://world.openfoodfacts.org https://images.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="same-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -880,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v70';
+const APP_VER='jaga-kasir-v71';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -972,7 +972,27 @@ let confirmFn=null;
 const TABS=[['kasir','Kasir'],['barang','Barang'],['riwayat','Struk'],['laporan','Laporan'],['pengaturan','Atur']];
 let view='kasir';
 function go(v){if(v==='cabang'&&typeof BRD!=='undefined')BRD.full=false;view=staffTabs().some(t=>t[0]===v)?v:'kasir';try{if(location.hash!=='#'+view)location.hash=view}catch(e){}render()}
+/* Senno: logo toko dipakai sebagai ikon aplikasi di HP/perangkat (layar utama) */
+let APPIC='';
+function appIconSync(){
+  const want=!!(FX_SENNO()&&!FRAMED&&LOGO_IMG&&S&&S.shop&&S.shop.logo&&LOGO_SRC);
+  const key=want?LOGO_SRC.length+':'+LOGO_SRC.slice(-60)+':'+(S.shop.name||''):'';
+  if(key===APPIC)return;APPIC=key;
+  const head=document.head,mk=sz=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');x.fillStyle='#FFFFFF';x.fillRect(0,0,sz,sz);
+    const box=sz*0.72,r=Math.min(box/LOGO_IMG.width,box/LOGO_IMG.height),w=LOGO_IMG.width*r,h=LOGO_IMG.height*r;x.imageSmoothingQuality='high';x.drawImage(LOGO_IMG,(sz-w)/2,(sz-h)/2,w,h);return c.toDataURL('image/png')};
+  const clean=()=>head.querySelectorAll('link[data-jk-app]').forEach(l=>l.remove());
+  clean();
+  const ml=head.querySelector('link[rel="manifest"]');
+  if(!want){if(ml&&/^blob:/.test(ml.href))ml.href='manifest.webmanifest';return}
+  const d192=mk(192),d512=mk(512),name=(S.shop.name||'Jaga Kasir').slice(0,45),base=location.origin+location.pathname;
+  const man={name,short_name:name.slice(0,12),start_url:base,scope:base,display:'standalone',background_color:'#FFFFFF',theme_color:'#0F1B2D',
+    icons:[{src:d192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:d512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));
+  if(ml){ml.href=url}else{const l=document.createElement('link');l.rel='manifest';l.href=url;head.appendChild(l)}
+  [['icon',d192,'192x192'],['apple-touch-icon',d192,'192x192']].forEach(([rel,href,sz])=>{const l=document.createElement('link');l.rel=rel;l.href=href;l.setAttribute('data-jk-app','1');if(rel==='icon'){l.type='image/png';l.sizes=sz}head.appendChild(l)});
+}
 function render(){
+  appIconSync();
   const low=S.products.filter(p=>(trk(p)&&p.stock<=p.min)).length+(RESTO()?bLow().length:0),kn=RESTO()?tickets().filter(t=>t.st==='baru').length:0;
   $('#tabs').innerHTML=staffTabs().map(t=>'<button data-act="go" data-to="'+t[0]+'"'+(t[0]===view?' aria-current="page"':'')+'>'+ico(t[0])+t[1]+(t[0]==='dapur'&&kn?'<i class="badge num" title="'+kn+' pesanan baru">'+kn+'</i>':'')+(t[0]==='barang'&&low?'<i class="badge num" title="'+low+' barang menipis atau habis">'+low+'</i>':'')+'</button>').join('');
   const tl=$('#top-logo');if(tl&&!tl.firstChild)tl.innerHTML=MARK('mk')+'<b>JAGA</b><span>Kasir</span>';
@@ -1199,7 +1219,7 @@ const ascii=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\x20-\x7E]/g
 /* Senno: logo toko di struk (gambar struk & printer thermal) */
 let LOGO_R=null,LOGO_IMG=null,LOGO_SRC='';
 function logoPrep(){const u=S&&S.shop&&S.shop.logo;if(u===LOGO_SRC)return;LOGO_SRC=u||'';LOGO_R=null;LOGO_IMG=null;if(!u)return;
-  const im=new Image();im.onload=()=>{if(LOGO_SRC!==u)return;LOGO_IMG=im;
+  const im=new Image();im.onload=()=>{if(LOGO_SRC!==u)return;LOGO_IMG=im;appIconSync();
     const tw=Math.min(240,Math.floor(im.width/8)*8||240)>=8?240:240,th=Math.max(8,Math.min(160,Math.round(im.height*tw/im.width)));
     const c=document.createElement('canvas');c.width=tw;c.height=th;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,tw,th);x.drawImage(im,0,0,tw,th);
     const d=x.getImageData(0,0,tw,th).data,g=new Float32Array(tw*th);for(let i=0;i<tw*th;i++){const a=d[i*4+3]/255;g[i]=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2])*a+255*(1-a)}
