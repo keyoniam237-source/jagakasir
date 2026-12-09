@@ -880,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v72';
+const APP_VER='jaga-kasir-v73';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -975,7 +975,7 @@ function go(v){if(v==='cabang'&&typeof BRD!=='undefined')BRD.full=false;view=sta
 /* Senno: logo toko dipakai sebagai ikon aplikasi di HP/perangkat (layar utama) */
 let APPIC='';
 function appIconSync(){
-  const want=!!(FX_SENNO()&&!FRAMED&&LOGO_IMG&&S&&S.shop&&S.shop.logo&&LOGO_SRC);
+  const want=!!((FX_SENNO()||(isBr()&&S&&S.shop&&S.shop.senno))&&!FRAMED&&LOGO_IMG&&S&&S.shop&&S.shop.logo&&LOGO_SRC);
   const key=want?LOGO_SRC.length+':'+LOGO_SRC.slice(-60)+':'+(S.shop.name||''):'';
   if(key===APPIC)return;APPIC=key;
   const head=document.head,mk=sz=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');x.fillStyle='#FFFFFF';x.fillRect(0,0,sz,sz);
@@ -3046,6 +3046,7 @@ function brApply(kind,d){
     if(d.name!==undefined){S.shop.name=d.name}
     if(d.address!==undefined&&d.address)S.shop.address=d.address;
     if(d.mix!==undefined){if(d.mix)S.shop.mix=d.mix;else delete S.shop.mix;if(Object.keys(d).length===1)return 'menu Mix diperbarui'}
+    if(d.senno!==undefined)S.shop.senno=d.senno?1:0;
     if(d.logo!==undefined){if(d.logo)S.shop.logo=d.logo;else delete S.shop.logo;if(Object.keys(d).length===1)return d.logo?'logo toko diperbarui':'logo toko dihapus'}
     if(d.qris!==undefined){if(d.qris)S.shop.qris=d.qris;else delete S.shop.qris;if(Object.keys(d).length===1)return d.qris?'QRIS warung diperbarui':'QRIS warung dihapus'}
     return 'pengaturan toko diperbarui'
@@ -3505,7 +3506,7 @@ async function brSave(id){const err=$('#bf-err');err.textContent='';
     if(!id)brCreated(b,pin);else{closeSheet();toast('Cabang disimpan.')}
   }catch(e){err.textContent=e.message}finally{const bb=document.querySelector('[data-act="br-save"]');if(bb)bb.disabled=false}}
 const contactUrlBr=()=>'https://wa.me/'+JAGA_WA+'?text='+encodeURIComponent('Halo JAGA, saya ingin menambah jumlah cabang Jaga Kasir.'+(ACC?' Akun: '+ACC.username+' ('+ACC.shop_name+')':''));
-function brShopData(b){const sh=S.shop;return {ownerPin:sh.ownerPin||null,ownerWa:sh.ownerWa||null,footer:sh.footer,paper:sh.paper,type:sh.type,tables:sh.tables,autoKitchen:sh.autoKitchen,qris:FX_SENNO()?(sh.qris||''):undefined,logo:FX_SENNO()?(sh.logo||''):undefined,mix:FX_SENNO()?(sh.mix||null):undefined,kom_grab:FX_SENNO()?sh.kom_grab:undefined,kom_shopee:FX_SENNO()?sh.kom_shopee:undefined,name:(ACC.shop_name||sh.name||'')+' · '+b.name,address:b.address||''}}
+function brShopData(b){const sh=S.shop;return {ownerPin:sh.ownerPin||null,ownerWa:sh.ownerWa||null,footer:sh.footer,paper:sh.paper,type:sh.type,tables:sh.tables,autoKitchen:sh.autoKitchen,qris:FX_SENNO()?(sh.qris||''):undefined,logo:FX_SENNO()?(sh.logo||''):undefined,senno:FX_SENNO()?1:undefined,mix:FX_SENNO()?(sh.mix||null):undefined,kom_grab:FX_SENNO()?sh.kom_grab:undefined,kom_shopee:FX_SENNO()?sh.kom_shopee:undefined,name:(ACC.shop_name||sh.name||'')+' · '+b.name,address:b.address||''}}
 function brProdData(){return {items:S.products.filter(p=>!p.demo).map(p=>{const x=Object.assign({},p);delete x.stock;return x}),
   bahan:RESTO()||FX_SENNO()?bahan().map(b=>{const x=Object.assign({},b);delete x.stock;return x}):null,sup:FX_SENNO()?sups().map(x=>Object.assign({},x)):undefined,prune:FX_SENNO()?1:undefined,at:Date.now()}}
 function brLink(code){return location.origin+location.pathname+'?cabang='+encodeURIComponent(code)}
