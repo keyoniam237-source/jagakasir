@@ -780,6 +780,8 @@ input[type=date]{min-height:44px}
 .chn-chip{border-color:var(--chn)!important;color:var(--chn)!important;font-weight:700}.chn-chip[aria-pressed="true"]{background:var(--chn)!important;color:#fff!important}
 #kcats.kc-fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;padding:0;background:none;border:0}#kcats.kc-fx button{width:100%;min-width:0;padding:10px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-radius:12px;background:var(--surface)}#kcats.kc-fx button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 @media (min-width:700px){#kcats.kc-fx{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#kcats.kc-fx button[data-c*="shopee" i]:not([aria-pressed="true"]){color:#EE4D2D;border-color:#EE4D2D}#kcats.kc-fx button[data-c*="shopee" i][aria-pressed="true"]{background:#EE4D2D;border-color:#EE4D2D}
+#kcats.kc-fx button[data-c*="grab" i]:not([aria-pressed="true"]){color:#00B14F;border-color:#00B14F}#kcats.kc-fx button[data-c*="grab" i][aria-pressed="true"]{background:#00B14F;border-color:#00B14F}
 </style>
 </head>
 <body>
@@ -875,7 +877,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v61';
+const APP_VER='jaga-kasir-v62';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -986,13 +988,14 @@ function render(){
 }
 
 /* ============ KASIR ============ */
-let q='',kc='',hidePrev=false;
+let q='',kc='',hidePrev=false,KCU=false;
 const catOf=p=>p.cat||'Lainnya';
 const cats=()=>[...new Set(S.products.map(catOf))].sort((a,b)=>a==='Lainnya'?1:b==='Lainnya'?-1:a.localeCompare(b));
 function soldCount(){const c={};const from=Date.now()-30*864e5;liveSales().forEach(s=>{if(s.ts>=from)s.items.forEach(i=>c[i.pid]=(c[i.pid]||0)+i.qty)});return c}
 function pickList(){
   const k=q.trim().toLowerCase();
   if(k) return S.products.filter(p=>p.name.toLowerCase().includes(k)||(p.code||'').includes(k)).slice(0,24);
+  if(kc==='#shopee'||kc==='#grab')return [];
   if(kc) return S.products.filter(p=>catOf(p)===kc).sort((a,b)=>a.name.localeCompare(b.name));
   if(FX_SENNO())return [...S.products].sort((a,b)=>(catOf(a)||'').localeCompare(catOf(b)||'')||a.name.localeCompare(b.name));
   const c=soldCount(),w=window.innerWidth; return [...S.products].sort((a,b)=>(c[b.id]||0)-(c[a.id]||0)).slice(0,w<600?9:w<860?12:w<1200?12:15);
@@ -1018,6 +1021,7 @@ function mixSheet(){const m=MIX(),L=mixItems(),need=m.isi*MX.q,tot=Object.values
     '<button class="btn pay block" data-act="mx-add"'+(tot===need?'':' disabled')+'>'+(tot===need?'Masukkan · '+rp(m.price*MX.q):'Pilih '+(need-tot)+' isi lagi')+'</button>')}
 function pickHtml(){
   const l=pickList();
+  if((kc==='#shopee'||kc==='#grab')&&!q.trim())return '<div class="empty">Belum ada menu '+(kc==='#shopee'?'ShopeeFood':'GrabFood')+'.<br><span class="small">Pemilik menambahkannya di halaman Menu dengan kategori <b>'+(kc==='#shopee'?'ShopeeFood':'GrabFood')+'</b> dan harga khusus platform. Menu ini hanya tampil di tab ini.</span></div>';
   if(!S.products.length&&WHO) return '<div class="empty">'+(RESTO()?'Belum ada menu.':'Belum ada barang.')+'<br><span class="small">'+(isBr()?'Minta pemilik menekan "'+(RESTO()?'Kirim menu':'Kirim barang')+'" untuk cabang ini, atau buka menu kepala cabang.':'Minta pemilik menambahkannya.')+'</span></div>';
   if(!S.products.length) return RESTO()?'<div class="empty">Belum ada menu.<br><button class="btn primary" data-act="rs-start" style="margin-top:10px">Siapkan menu</button></div>':'<div class="empty">Belum ada barang di daftar.<br><button class="btn primary" data-act="p-new" style="margin-top:10px">Tambah barang pertama</button></div>';
   if(!l.length) return '<div class="empty">Tidak ada barang bernama "'+esc(q)+'". <button class="btn" data-act="p-new" data-name="'+esc(q)+'">Tambah barang ini</button></div>';
@@ -1079,10 +1083,10 @@ function vKasir(){
   '</section></div>';
   refreshPick(); refreshCart();
 }
-const fxTabs=()=>{const r=c=>/snack/i.test(c)?0:/dimsum/i.test(c)?1:/chikuro/i.test(c)?3:4,L=cats().map(c=>[c,r(c)]);if(!MIX().off&&mixCat()&&mixItems().length>1)L.push(['#mix',2]);return L.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(x=>x[0])};
-function refreshPick(){const e=$('#pick');if(!e)return;const FX=FX_SENNO()&&RESTO();if(FX){const T=fxTabs();if(!kc||!T.includes(kc))kc=T[0]||''}else if(kc&&!cats().includes(kc))kc='';e.innerHTML=(FX&&kc==='#mix'&&!q.trim())?mixTile():mixTile()+pickHtml();
-  $('#pick-title').textContent=q.trim()?'Hasil pencarian di semua jenis':kc==='#mix'?'Menu Mix':kc?kc+' · '+pickList().length+' '+(RESTO()?'menu':'barang'):FX_SENNO()?'Semua menu':'Sering dijual';
-  $('#kcats').classList.toggle('kc-fx',!!FX);$('#kcats').innerHTML=(FX_SENNO()?'':'<button data-act="kc" data-c="" aria-pressed="'+(!kc)+'">Sering dijual</button>')+(FX?fxTabs():cats()).map(c=>c==='#mix'?'<button data-act="kc" data-c="#mix" aria-pressed="'+(kc==='#mix')+'">Menu Mix</button>':'<button data-act="kc" data-c="'+esc(c)+'" aria-pressed="'+(kc===c)+'">'+esc(c)+'</button>').join('')+(FX_SENNO()?[['shopee','ShopeeFood','#EE4D2D'],['grab','GrabFood','#00B14F']].map(x=>'<button class="chn-chip" data-act="chn" data-c="'+x[0]+'" aria-pressed="'+(ctx().chn===x[0])+'" style="--chn:'+x[2]+'">'+x[1]+'</button>').join(''):'')}
+const fxTabs=()=>{const r=c=>/snack/i.test(c)?0:/dimsum/i.test(c)?1:/chikuro/i.test(c)?3:/shopee/i.test(c)?5:/grab/i.test(c)?6:4,L=cats().map(c=>[c,r(c)]);if(!MIX().off&&mixCat()&&mixItems().length>1)L.push(['#mix',2]);if(!L.some(x=>x[1]===5))L.push(['#shopee',5]);if(!L.some(x=>x[1]===6))L.push(['#grab',6]);return L.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(x=>x[0])};
+function refreshPick(){const e=$('#pick');if(!e)return;const FX=FX_SENNO()&&RESTO();if(FX){const T=fxTabs(),real=T.filter(x=>x!=='#shopee'&&x!=='#grab');if(!kc||!T.includes(kc)||(!KCU&&real.length&&!real.includes(kc)))kc=real[0]||T[0]||''}else if(kc&&!cats().includes(kc))kc='';e.innerHTML=(FX&&kc==='#mix'&&!q.trim())?mixTile():mixTile()+pickHtml();
+  $('#pick-title').textContent=q.trim()?'Hasil pencarian di semua jenis':kc==='#mix'?'Menu Mix':kc==='#shopee'||kc==='#grab'?'Menu '+(kc==='#shopee'?'ShopeeFood':'GrabFood')+' · '+pickList().length+' menu':kc?kc+' · '+pickList().length+' '+(RESTO()?'menu':'barang'):FX_SENNO()?'Semua menu':'Sering dijual';
+  $('#kcats').classList.toggle('kc-fx',!!FX);$('#kcats').innerHTML=(FX_SENNO()?'':'<button data-act="kc" data-c="" aria-pressed="'+(!kc)+'">Sering dijual</button>')+(FX?fxTabs():cats()).map(c=>c==='#mix'||c==='#shopee'||c==='#grab'?'<button data-act="kc" data-c="'+c+'" aria-pressed="'+(kc===c)+'">'+({'#mix':'Menu Mix','#shopee':'ShopeeFood','#grab':'GrabFood'})[c]+'</button>':'<button data-act="kc" data-c="'+esc(c)+'" aria-pressed="'+(kc===c)+'">'+esc(c)+'</button>').join('')}
 function refreshCart(){
   const e=$('#cart'); if(!e) return;
   e.innerHTML=cartHtml(); $('#cart-total').textContent=rp(cartTotal()); const pk=$('#pick'); if(pk) pk.innerHTML=(FX_SENNO()&&RESTO()&&kc==='#mix'&&!q.trim())?mixTile():mixTile()+pickHtml();
@@ -1120,7 +1124,7 @@ function payRefresh(){
   $('#pay-save').disabled=!payOk();
 }
 function openPay(){
-  if(!S.cart.length) return; if(!canSell()) return upgradeSheet(trialWhy()+' Hubungi JAGA untuk dapat menggunakan aplikasi lagi.'); PAY={disc:0,method:(FX_SENNO()&&ctx().chn)||'tunai',cash:0,cust:'',custWa:''};
+  if(!S.cart.length) return; if(!canSell()) return upgradeSheet(trialWhy()+' Hubungi JAGA untuk dapat menggunakan aplikasi lagi.'); PAY={disc:0,method:'tunai',cash:0,cust:'',custWa:''};if(FX_SENNO()){const cs=S.cart.map(c=>{const p=c.pid&&prod(c.pid);return p?catOf(p)||'':''});if(cs.length&&cs.every(c=>/shopee/i.test(c)))PAY.method='shopee';else if(cs.length&&cs.every(c=>/grab/i.test(c)))PAY.method='grab'}
   sheet('<div class="hd"><h2>Pembayaran</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     '<div><div class="muted small">Total bayar · '+cartQty()+' barang</div><div class="total-big num" id="pay-total"></div></div>'+
     '<label class="f">Potongan harga (opsional)<input type="text" inputmode="numeric" id="pay-disc" data-rp placeholder="0" autocomplete="off"></label>'+
@@ -1609,7 +1613,7 @@ function productForm(p,opt){
     '<input type="file" id="pf-img-file" accept="image/*" hidden><input type="hidden" id="pf-img" value="'+esc(p.img||'')+'"></div>'+
     (!n&&isAcc()?'<button class="catbtn" type="button" data-act="pf-catphoto" data-id="'+esc(p.id)+'">'+ico('barang')+'<span><b>'+(p.img?'Ganti foto dari Katalog JAGA':'Ambil foto dari Katalog JAGA')+'</b><span class="muted small">Simpan perubahan lain dulu, lalu pilih foto</span></span></button>':'')+
     '<label class="f">Kode barcode (kosongkan jika tidak ada)<span class="row" style="flex-wrap:nowrap"><input class="grow" type="text" inputmode="numeric" id="pf-code" value="'+esc(p.code)+'" autocomplete="off"><button class="btn" type="button" data-act="pf-scan">'+ico('scan')+'Scan</button></span></label>'+
-    '<div class="two"><label class="f">'+(RESTO()?'Kategori (Makanan, Minuman, ...)':'Jenis barang')+'<input type="text" id="pf-cat" list="pf-cats" value="'+esc(p.cat)+'" autocomplete="off"><datalist id="pf-cats">'+cats.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></label>'+
+    '<div class="two"><label class="f">'+(RESTO()?'Kategori (Makanan, Minuman, ...)':'Jenis barang')+'<input type="text" id="pf-cat" list="pf-cats" value="'+esc(p.cat)+'" autocomplete="off"><datalist id="pf-cats">'+(FX_SENNO()&&RESTO()?[...new Set(cats.concat(['ShopeeFood','GrabFood']))]:cats).map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></label>'+
     '<label class="f">Dijual per'+unitPick('pf',p.unit,p.uq)+'</label></div>'+
     '<label class="f">Supplier (opsional)<select id="pf-sup"><option value="">Belum dipilih</option>'+sups().map(x=>'<option value="'+x.id+'"'+(p.sup===x.id?' selected':'')+'>'+esc(supLabel(x))+'</option>').join('')+'</select>'+(sups().length?'':'<span class="muted small">Tambah kontak di Barang → Kontak supplier.</span>')+'</label>'+
     '<div class="two"><label class="f"><span>Harga beli <span class="muted pf-per">per '+esc(fmtQ(p.uq||1)+' '+(p.unit||'pcs'))+'</span></span><input type="text" inputmode="numeric" data-rp id="pf-buy" value="'+(p.buy?fmt(p.buy):'')+'" placeholder="0" autocomplete="off"></label>'+
@@ -2706,7 +2710,7 @@ const A={
   'stock-in':e=>stockInSheet(e.dataset.id),
   'si-save':()=>{const p=prod($('#si-id').value),n=num($('#si-qty').value),b=num($('#si-buy').value);if(!n)return toast('Isi jumlah stok masuk.');p.stock+=n;if(b)p.buy=b;S.moves.push({ts:Date.now(),pid:p.id,qty:n,type:'masuk'});save();closeSheet();render();toast('Stok '+p.name+' menjadi '+p.stock+'.')},
   chn:e=>{const c=ctx(),v=e.dataset.c;c.chn=c.chn===v?'':v;save();refreshPick();toast(c.chn?'Pesanan '+(v==='grab'?'GrabFood':'ShopeeFood')+': bayar otomatis lewat '+(v==='grab'?'GrabFood':'ShopeeFood')+'.':'Pesanan biasa (bayar di kasir).')},
-  kc:e=>{kc=e.dataset.c;q='';const i=$('#q');if(i)i.value='';refreshPick()},
+  kc:e=>{kc=e.dataset.c;KCU=true;q='';const i=$('#q');if(i)i.value='';refreshPick()},
   bf:e=>{bf=e.dataset.f;vBarang()}, rf:e=>{rf=e.dataset.f;vRiwayat()}, lp:e=>{lp=+e.dataset.p;vLaporan()}, 'lap-w':e=>{LAPW=e.dataset.w;vLaporan()},
   csv:()=>view==='laporan'&&lapAll()?download('laporan-semua-toko-'+dayKey(Date.now())+'.csv',lapAllCsv(),'text/csv'):download('penjualan-jaga-kasir-'+dayKey(Date.now())+'.csv',salesCsv(),'text/csv'),
   'st-save':()=>{Object.assign(S.shop,{name:$('#st-name').value.trim(),address:$('#st-address').value.trim(),phone:$('#st-phone').value.trim(),footer:$('#st-footer').value.trim(),paper:+$('#st-paper').value});save();render();toast('Profil warung tersimpan.')},
