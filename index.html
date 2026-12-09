@@ -880,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v71';
+const APP_VER='jaga-kasir-v72';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1005,7 +1005,7 @@ function render(){
   wc.hidden=!WHO;if(WHO)wc.innerHTML=WHO.id==='_br'?ico('kunci')+esc(WHO.name):'Penjaga: '+esc(WHO.name);
   if(view==='cabang'&&!isMain())view='kasir';
   try{if(location.hash.slice(1)!==view&&location.hash!=='#pemilik')history.replaceState(null,'',location.pathname+location.search+'#'+view)}catch(e){}
-  ({kasir:vKasir,dapur:vDapur,barang:vBarang,riwayat:vRiwayat,laporan:vLaporan,pengaturan:vAtur,cabang:vCabang,stok:vStok,gudang:vGudang})[view]();
+  ({kasir:vKasir,dapur:vDapur,barang:vBarang,riwayat:vRiwayat,laporan:vLaporan,pengaturan:vAtur,cabang:vCabang,stok:vStok,gudang:vGudang,gaji:vGaji})[view]();
   if((view==='barang'||view==='laporan')&&FX_SENNO()&&!isBr()&&!WHO){const vv=$('#view');if(vv)vv.insertAdjacentHTML('afterbegin','<div style="padding:0 0 10px">'+gdSeg(view)+'</div>')}
   if(view==='laporan'&&FX_SENNO()&&!isBr()&&!WHO){const vv=$('#view');if(vv)vv.insertAdjacentHTML('beforeend',gdRekapCard())}
   if(!CPH.at&&!CPH.busy&&!S.demo&&!RESTO())setTimeout(()=>catAutoCheck(),2500);
@@ -1797,6 +1797,43 @@ function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengelu
 let SKQ='';
 /* Senno: pengeluaran belanja harian di halaman Stok (cabang) */
 function exToday(){const k=dayKey(Date.now()),ps=S.pStart||0;return S.expenses.filter(e=>dayKey(e.ts)===k&&e.ts>=ps).sort((a,b)=>b.ts-a.ts)}
+/* Senno: gaji staff per cabang — gaji bulanan atau harian, rekap dari absen, slip PDF */
+let GJM=0,GJL=[];
+const gjRows=x=>x.main?atts():((x.st&&x.st.att)||[]);
+function gjCalc(name,from,to,rows){const a=rows.filter(r=>r.n===name&&r.in>=from&&r.in<to).sort((p,q)=>p.in-q.in);const days=new Set(a.map(r=>dayKey(r.in))).size;
+  const ms=a.reduce((t,r)=>t+Math.max(0,(r.out||Date.now())-r.in),0),g=(S.gaji||{})[name]||{t:'hari',n:0};
+  return {a,days,ms,g,total:g.t==='bulan'?g.n:g.n*days}}
+function gjNames(rows,from,to){return [...new Set(rows.filter(r=>r.in>=from&&r.in<to).map(r=>r.n))].sort()}
+function gjLabel(g){return g.t==='bulan'?'Gaji per bulan '+rp(g.n):'Gaji per hari '+rp(g.n)+' × hari hadir'}
+function vGaji(){
+  if(!(FX_SENNO()&&!isBr()&&!WHO)){$('#view').innerHTML='<div class="wrap"><div class="empty">Halaman ini khusus pemilik.</div></div>';return}
+  const now=new Date(),base=new Date(now.getFullYear(),now.getMonth()+GJM,1),from=base.getTime(),to=new Date(base.getFullYear(),base.getMonth()+1,1).getTime();
+  const mName=d=>d.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  GJL=gdStores();
+  const secs=GJL.map((x,i)=>{const rows=gjRows(x),nm=gjNames(rows,from,to),cab=esc(x.name||'Toko utama');
+    return '<div class="card stack"><h3 style="margin:0">'+cab+'</h3>'+(nm.length?nm.map(n=>{const c=gjCalc(n,from,to,rows);
+      return '<div class="gj-it"><div class="grow"><b>'+esc(n)+'</b><span class="muted small">'+c.days+' hari hadir · '+Math.round(c.ms/36e5)+' jam · '+esc(gjLabel(c.g))+'</span></div><b class="num">'+rp(c.total)+'</b></div>'+
+        '<div class="gj-act"><button class="btn sm" data-act="gj-set" data-n="'+esc(n)+'">Atur gaji</button><button class="btn sm" data-act="gj-pdf" data-n="'+esc(n)+'" data-c="'+i+'">Unduh slip</button><button class="btn sm primary" data-act="gj-send" data-n="'+esc(n)+'" data-c="'+i+'">Kirim slip</button></div>'}).join(''):'<div class="empty">Belum ada absen di bulan ini.</div>')+'</div>'}).join('');
+  $('#view').innerHTML='<div class="wrap stack bcs">'+
+    '<div class="row"><button class="btn ghost" data-act="go" data-to="cabang">‹ Cabang</button><h2 class="grow" style="margin:0;text-align:center">Gaji staff</h2></div>'+
+    '<div class="row"><button class="btn ghost sm" data-act="gj-m" data-d="-1" aria-label="Bulan sebelumnya">‹</button><b class="grow" style="text-align:center">'+esc(mName(base))+'</b><button class="btn ghost sm" data-act="gj-m" data-d="1"'+(GJM>=0?' disabled':'')+' aria-label="Bulan berikutnya">›</button></div>'+
+    '<p class="muted small" style="margin:0">Hari hadir dihitung dari absen masuk staff di tiap cabang. Gaji per bulan tetap, gaji per hari dikali jumlah hari hadir. Riwayat absen yang bisa dibaca dari cabang sekitar 35 hari terakhir.</p>'+
+    (secs||'<div class="empty">Belum ada cabang.</div>')+'</div>'}
+function gjForm(name){const g=(S.gaji||{})[name]||{t:'hari',n:0};
+  sheet('<div class="hd"><h2>Gaji '+esc(name)+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
+    '<label class="f">Jenis gaji<select id="gj-t"><option value="hari"'+(g.t!=='bulan'?' selected':'')+'>Per hari (dikali hari hadir)</option><option value="bulan"'+(g.t==='bulan'?' selected':'')+'>Per bulan (tetap)</option></select></label>'+
+    '<label class="f">Nominal<input type="text" inputmode="numeric" data-rp id="gj-n" value="'+(g.n?fmt(g.n):'')+'" placeholder="0" autocomplete="off"></label>'+
+    '<button class="btn primary block" data-act="gj-save" data-n="'+esc(name)+'">Simpan</button>')}
+function gjSlip(name,ci){const base=new Date(),now=new Date(),b=new Date(now.getFullYear(),now.getMonth()+GJM,1),f=b.getTime(),t=new Date(b.getFullYear(),b.getMonth()+1,1).getTime();
+  const x=GJL[ci]||gdStores()[ci];if(!x)return null;const c=gjCalc(name,f,t,gjRows(x)),mName=b.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  const hari=[];const byDay={};c.a.forEach(r=>{const k=dayKey(r.in);(byDay[k]=byDay[k]||[]).push(r)});
+  Object.keys(byDay).sort().forEach(k=>{const L=byDay[k];hari.push([fmtDate(L[0].in)+' ('+gdDayName(L[0].in)+')',fmtTime(L[0].in),L[L.length-1].out?fmtTime(L[L.length-1].out):'-',durTxt(L.reduce((a,r)=>a+Math.max(0,(r.out||Date.now())-r.in),0))])});
+  const pdf=docPdf({title:'Slip gaji',sub:(x.name||S.shop.name||'Toko')+' · '+mName,foot:S.shop.name||pdfShopName(),sections:[
+    {h:'Data staff',rows:[['Nama',name,1],['Cabang',x.name||'Toko utama'],['Periode',mName],['Jenis gaji',c.g.t==='bulan'?'Per bulan':'Per hari']]},
+    {h:'Rincian kehadiran',cols:['Tanggal','Masuk','Pulang','Durasi'],cw:[.46,.18,.18,.18],rows:hari.length?hari:[['Belum ada absen','','','']]},
+    {h:'Perhitungan gaji',rows:[['Hari hadir',String(c.days)+' hari'],['Total jam kerja',Math.round(c.ms/36e5)+' jam'],['Tarif',c.g.t==='bulan'?rp(c.g.n)+' per bulan':rp(c.g.n)+' per hari'],['Total gaji',rp(c.total),1,'#1E8E5A']]}]});
+  return {pdf,file:'slip-gaji-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+b.getFullYear()+'-'+pad(b.getMonth()+1)+'.pdf',mName,c,x}}
+function gdDayName(ts){return new Date(ts).toLocaleDateString('id-ID',{weekday:'long'})}
 /* Senno: Stok Gudang — catatan belanja gudang (pilih nama barang), daftar per hari, rekap per bulan */
 let GDM=0;
 const GD_ITEMS=['ATK','BAWANG','BENSIN','NORI','CHILI OIL','CRUMBEL','DAGING AYAM','GAJI','GAJI OKI KAMIS','GARAM','GAS','GULA','HANDGLOVE','KALDU AYAM','KEJU','KERTAS MINYAK','KULIT LUMPIA','KULIT PANGSIT','KULIT TAHU','LADA','LUWES','MAIZENA','MENTAI','MICIN','MINYAK','MINYAK WIJEN','PANIR','PAYLATTER','PLASTIK','SABUN','SAOS','SAOS TIRAM','LAIN LAIN','SEW TEMPAT','SEWA TEMPAT UNS','TELUR PUTIH','TERIGU','TISU BASAH','TISU KERING','UDANG'];
@@ -2527,6 +2564,10 @@ function jenisCard(){if(WHO||(FX_SENNO()&&RESTO()))return '';const sh=S.shop;con
 const A={
   go:e=>go(e.dataset.to), close:()=>closeSheet(),
   'gd-open':()=>{view='gudang';GDM=0;render()}, 'gd-new':()=>gdForm(), 'gd-save':()=>gdSave(), 'gd-pdf':e=>gdPdf(+e.dataset.d||0),
+  'gj-open':()=>{view='gaji';GJM=0;render()}, 'gj-m':e=>{GJM=Math.min(0,GJM+(+e.dataset.d));render()},
+  'gj-set':e=>gjForm(e.dataset.n), 'gj-save':e=>{const n=e.dataset.n,t=$('#gj-t').value==='bulan'?'bulan':'hari',v=num($('#gj-n').value);S.gaji=S.gaji||{};S.gaji[n]={t,n:v};save();closeSheet();render();toast('Gaji '+n+' tersimpan.')},
+  'gj-pdf':e=>{const r=gjSlip(e.dataset.n,+e.dataset.c);if(r)download(r.file,r.pdf,'application/pdf')},
+  'gj-send':e=>{const r=gjSlip(e.dataset.n,+e.dataset.c);if(r)pdfSend(r.pdf,r.file,'Slip gaji '+e.dataset.n+' · '+r.mName+' · '+(r.x.name||S.shop.name||''))},
   'gd-del':e=>confirmSheet('Hapus belanja ini?','Catatan belanja gudang dihapus dari rekap.','Hapus',()=>{S.gudang=(S.gudang||[]).filter(x=>x.id!==e.dataset.id);save();render()},true), 'gd-m':e=>{GDM=Math.min(0,GDM+(+e.dataset.d));render()},
   veil:(e,ev)=>{if(ev.target===e)closeSheet()},
   'confirm-yes':()=>{const f=confirmFn;confirmFn=null;closeSheet();if(f)f()},
@@ -3480,7 +3521,7 @@ function vCabangSimple(){const R=brRange(1),all=brStores().filter(x=>x.active&&!
   const vis=rows.filter(x=>!q||(x.s.name+' '+(x.s.code||'')+' '+(x.s.address||'')).toLowerCase().includes(q));
   const feed=[];all.forEach(s=>((s.st&&s.st.recent)||[]).forEach(t=>feed.push(Object.assign({s},t))));feed.sort((a,b)=>b.ts-a.ts);
   $('#view').innerHTML='<div class="wrap stack br bcs">'+
-    '<div class="row"><div class="grow"><h2>Cabang</h2><span class="muted small">'+rows.length+' cabang · '+on+' sedang buka · diperbarui '+(BRD.at?fmtTime(BRD.at):'-')+'</span></div><button class="btn ghost" data-act="brd-load" aria-label="Perbarui" title="Perbarui"'+(BRD.busy?' disabled':'')+'>'+ico('ulang')+'</button><button class="btn primary" data-act="br-new">'+ico('plus')+'<span class="hide-s">Tambah cabang</span></button></div>'+
+    '<div class="row"><div class="grow"><h2>Cabang</h2><span class="muted small">'+rows.length+' cabang · '+on+' sedang buka · diperbarui '+(BRD.at?fmtTime(BRD.at):'-')+'</span></div><button class="btn ghost" data-act="brd-load" aria-label="Perbarui" title="Perbarui"'+(BRD.busy?' disabled':'')+'>'+ico('ulang')+'</button>'+(FX_SENNO()?'<button class="btn" data-act="gj-open">'+ico('barang')+'<span class="hide-s">Gaji staff</span></button>':'')+'<button class="btn primary" data-act="br-new">'+ico('plus')+'<span class="hide-s">Tambah cabang</span></button></div>'+
     '<div class="bc-kpi"><div><small>Omzet hari ini</small><b class="num">'+rp(T.o)+'</b></div><div><small>Transaksi</small><b class="num">'+T.n+'</b></div><div><small>Laba kotor</small><b class="num">'+rp(T.l)+'</b></div></div>'+
     (rows.length>4?'<input type="search" id="brq" placeholder="Cari cabang" value="'+esc(BRQ)+'" autocomplete="off">':'')+
     '<div class="bc-grid">'+(vis.length?vis.map(x=>{const bp=BCP[rows.indexOf(x)%BCP.length],s=x.s,st=s.st||{},ck=st.ck,ckOk=ck&&dayKey(ck.ts)===dayKey(Date.now()),bk=brBkSum(st,R);
