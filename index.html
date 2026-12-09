@@ -880,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v67';
+const APP_VER='jaga-kasir-v68';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1776,26 +1776,45 @@ function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengelu
 let SKQ='';
 /* Senno: pengeluaran belanja harian di halaman Stok (cabang) */
 function exToday(){const k=dayKey(Date.now()),ps=S.pStart||0;return S.expenses.filter(e=>dayKey(e.ts)===k&&e.ts>=ps).sort((a,b)=>b.ts-a.ts)}
-/* Senno: Stok Gudang — daftar belanja per hari, kumulatif per bulan, dan laba terhadap omzet */
+/* Senno: Stok Gudang — catatan belanja gudang (pilih nama barang), daftar per hari, rekap per bulan */
 let GDM=0;
+const GD_ITEMS=['ATK','BAWANG','BENSIN','NORI','CHILI OIL','CRUMBEL','DAGING AYAM','GAJI','GAJI OKI KAMIS','GARAM','GAS','GULA','HANDGLOVE','KALDU AYAM','KEJU','KERTAS MINYAK','KULIT LUMPIA','KULIT PANGSIT','KULIT TAHU','LADA','LUWES','MAIZENA','MENTAI','MICIN','MINYAK','MINYAK WIJEN','PANIR','PAYLATTER','PLASTIK','SABUN','SAOS','SAOS TIRAM','LAIN LAIN','SEW TEMPAT','SEWA TEMPAT UNS','TELUR PUTIH','TERIGU','TISU BASAH','TISU KERING','UDANG'];
+const gdList=()=>(S.gudang||[]).filter(x=>!x.demo);
+const gdDayLabel=ts=>new Date(ts).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function gdStores(){const L=brStores().slice();if(isMain()&&S&&!L.some(x=>x.main))L.push({main:true,name:S.shop.name||'Toko utama',st:brStatsBuild()});return L}
-function gdEntries(){let out=[];gdStores().forEach(x=>{const nm=x.name||'Toko utama';if(x.main&&S){out.push(...S.expenses.filter(e=>!e.demo).map(e=>({ts:e.ts,n:e.note,a:e.amount,q:e.qty||'',cab:nm})))}else out.push(...((x.st&&x.st.exp)||[]).map(e=>({ts:e.ts,n:e.n,a:e.a,q:e.q||'',cab:nm})))});return out}
-function gdAgg(from,to){let o=0,l=0,k=0;gdStores().forEach(x=>{const r=brSum(x.st,from,to);o+=r.o;l+=r.l;k+=r.k});return {o,l,k,b:l-k}}
+function gdEntries(){let out=[];gdStores().forEach(x=>{const nm=x.name||'Toko utama';if(x.main&&S){out.push(...S.expenses.filter(e=>!e.demo).map(e=>({ts:e.ts,n:e.note,a:e.amount,q:e.qty||'',cab:nm})))}else out.push(...((x.st&&x.st.exp)||[]).map(e=>({ts:e.ts,n:e.n,a:e.a,q:e.q||'',cab:nm})))});
+  gdList().forEach(x=>out.push({ts:x.ts,n:x.n,a:x.a,q:x.q||'',cab:'Gudang',id:x.id,gd:1}));return out}
+function gdAgg(from,to){let o=0,l=0,k=0;gdStores().forEach(x=>{const r=brSum(x.st,from,to);o+=r.o;l+=r.l;k+=r.k});gdList().forEach(x=>{if(x.ts>=from&&x.ts<to)k+=x.a});return {o,l,k,b:l-k}}
 function gdSeg(a){return '<div class="seg" style="margin-bottom:10px">'+[['barang','Menu'],['laporan','Laporan'],['gudang','Stok Gudang']].map(x=>'<button data-act="'+(x[0]==='gudang'?'gd-open':'go')+'" data-to="'+x[0]+'" aria-pressed="'+(a===x[0])+'">'+x[1]+'</button>').join('')+'</div>'}
+function gdForm(){const d=new Date(),v=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  sheet('<div class="hd"><h2>Catat belanja gudang</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
+    '<label class="f">Tanggal belanja<input type="date" id="gd-date" value="'+v+'"></label>'+
+    '<label class="f">Nama barang<select id="gd-item">'+GD_ITEMS.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label>'+
+    '<div class="two"><label class="f">Jumlah<input type="text" id="gd-qty" placeholder="Contoh: 2 kg" autocomplete="off"></label>'+
+    '<label class="f">Harga total<input type="text" inputmode="numeric" data-rp id="gd-amt" placeholder="0" autocomplete="off"></label></div>'+
+    '<button class="btn primary block" data-act="gd-save">Simpan belanja</button>')}
+function gdSave(){const d=($('#gd-date')||{}).value||'',item=$('#gd-item').value,qty=$('#gd-qty').value.trim().slice(0,40),amount=num($('#gd-amt').value);
+  if(!d)return toast('Isi tanggal belanja.');if(!amount)return toast('Isi harga belanja.');
+  const [y,m,dd]=d.split('-').map(Number),now=new Date();const ts=(y===now.getFullYear()&&m===now.getMonth()+1&&dd===now.getDate())?Date.now():new Date(y,m-1,dd,12).getTime();
+  S.gudang=(S.gudang||[]).concat({id:uid(),ts,n:item,q:qty,a:amount,by:WHO?WHO.name:'Pemilik'});save();closeSheet();render();toast('Belanja gudang tersimpan.')}
 function vGudang(){
   if(!(FX_SENNO()&&!isBr()&&!WHO)){$('#view').innerHTML='<div class="wrap"><div class="empty">Halaman ini khusus pemilik.</div></div>';return}
   const now=new Date(),base=new Date(now.getFullYear(),now.getMonth()+GDM,1),from=base.getTime(),to=new Date(base.getFullYear(),base.getMonth()+1,1).getTime();
   const mName=d=>d.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
   const ent=gdEntries().filter(e=>e.ts>=from&&e.ts<to).sort((a,b)=>a.ts-b.ts);
   const days={};ent.forEach(e=>{const k=dayKey(e.ts);(days[k]=days[k]||{t:0,l:[],ts:e.ts}).t+=e.a;days[k].l.push(e)});
-  let cum=0;const rows=Object.keys(days).sort().map(k=>{const d=days[k];cum+=d.t;return '<div class="gd-day"><div class="gd-dh"><b>'+fmtDate(d.ts)+'</b><span class="num">'+rp(d.t)+'</span></div>'+d.l.map(e=>'<div class="gd-it"><span>'+esc(e.n)+(e.q?' · '+esc(e.q):'')+'<span class="muted small"> · '+fmtTime(e.ts)+' · '+esc(e.cab)+'</span></span><b class="num">'+rp(e.a)+'</b></div>').join('')+'<div class="gd-cum"><span class="muted small">Kumulatif bulan ini</span><b class="num">'+rp(cum)+'</b></div></div>'}).join('');
+  let cum=0;const rows=Object.keys(days).sort().map(k=>{const d=days[k];cum+=d.t;return '<div class="gd-day"><div class="gd-dh"><b>'+esc(gdDayLabel(d.ts))+'</b><span class="num">'+rp(d.t)+'</span></div>'+d.l.map(e=>'<div class="gd-it"><span>'+esc(e.n)+(e.q?' · '+esc(e.q):'')+'<span class="muted small"> · '+fmtTime(e.ts)+' · '+esc(e.cab)+'</span>'+(e.gd?' <button class="btn ghost sm" data-act="gd-del" data-id="'+e.id+'">Hapus</button>':'')+'</span><b class="num">'+rp(e.a)+'</b></div>').join('')+'<div class="gd-cum"><span class="muted small">Kumulatif bulan ini</span><b class="num">'+rp(cum)+'</b></div></div>'}).join('');
+  const per={};gdList().filter(x=>x.ts>=from&&x.ts<to).forEach(x=>{const r=per[x.n]=per[x.n]||{n:x.n,c:0,q:0,a:0};r.c++;r.a+=x.a;r.q=r.c});
+  const perRows=Object.values(per).sort((a,b)=>b.a-a.a).map(r=>'<tr><td>'+esc(r.n)+'</td><td class="num">'+r.c+'×</td><td class="num">'+rp(r.a)+'</td></tr>').join('');
   const A0=gdAgg(from,to);
   const hist=[];for(let i=0;i<6;i++){const b=new Date(base.getFullYear(),base.getMonth()-i,1),f=b.getTime(),t=new Date(b.getFullYear(),b.getMonth()+1,1).getTime(),g=gdAgg(f,t);hist.push('<tr'+(i===0?' class="gd-cur"':'')+'><td>'+esc(mName(b))+'</td><td class="num">'+rp(g.o)+'</td><td class="num">'+rp(g.l)+'</td><td class="num">'+rp(g.k)+'</td><td class="num"><b style="color:'+(g.b>=0?'var(--ok)':'var(--bad)')+'">'+rp(g.b)+'</b></td></tr>')}
   $('#view').innerHTML='<div class="wrap stack bcs">'+gdSeg('gudang')+
     '<div class="row"><button class="btn ghost sm" data-act="gd-m" data-d="-1" aria-label="Bulan sebelumnya">‹</button><h2 class="grow" style="text-align:center;margin:0">'+esc(mName(base))+'</h2><button class="btn ghost sm" data-act="gd-m" data-d="1"'+(GDM>=0?' disabled':'')+' aria-label="Bulan berikutnya">›</button></div>'+
+    '<button class="btn primary block" data-act="gd-new">'+ico('plus')+'Catat belanja gudang</button>'+
     '<div class="bc-kpi"><div><small>Omzet</small><b class="num">'+rp(A0.o)+'</b></div><div><small>Laba kotor</small><b class="num">'+rp(A0.l)+'</b></div><div><small>Belanja</small><b class="num">'+rp(A0.k)+'</b></div><div><small>Laba bersih</small><b class="num" style="color:'+(A0.b>=0?'var(--ok)':'var(--bad)')+'">'+rp(A0.b)+'</b></div></div>'+
-    '<p class="muted small" style="margin:0">Laba bersih = laba kotor (omzet dikurangi harga beli) dikurangi belanja. Omzet dan belanja semua cabang ikut dihitung.</p>'+
+    '<p class="muted small" style="margin:0">Laba bersih = laba kotor (omzet dikurangi harga beli) dikurangi belanja. Belanja meliputi belanja toko semua cabang dan belanja gudang.</p>'+
     '<div class="card stack"><h3 style="margin:0">Daftar belanja per hari</h3>'+(rows||'<div class="empty">Belum ada belanja di bulan ini.</div>')+'</div>'+
+    '<div class="card stack"><h3 style="margin:0">Rekap belanja gudang bulan ini</h3>'+(perRows?'<div style="overflow-x:auto"><table class="gd-tbl"><thead><tr><th>Nama barang</th><th>Kali</th><th>Total</th></tr></thead><tbody>'+perRows+'</tbody></table></div>':'<div class="empty">Belum ada belanja gudang di bulan ini.</div>')+'</div>'+
     '<div class="card stack"><h3 style="margin:0">Ringkasan 6 bulan terakhir</h3><div style="overflow-x:auto"><table class="gd-tbl"><thead><tr><th>Bulan</th><th>Omzet</th><th>Laba kotor</th><th>Belanja</th><th>Laba bersih</th></tr></thead><tbody>'+hist.join('')+'</tbody></table></div><p class="muted small" style="margin:0">Ringkasan harian hanya tersedia untuk sekitar 3 bulan terakhir.</p></div>'+
     '</div>';
 }
@@ -2474,7 +2493,8 @@ function jenisCard(){if(WHO||(FX_SENNO()&&RESTO()))return '';const sh=S.shop;con
 
 const A={
   go:e=>go(e.dataset.to), close:()=>closeSheet(),
-  'gd-open':()=>{view='gudang';GDM=0;render()}, 'gd-m':e=>{GDM=Math.min(0,GDM+(+e.dataset.d));render()},
+  'gd-open':()=>{view='gudang';GDM=0;render()}, 'gd-new':()=>gdForm(), 'gd-save':()=>gdSave(),
+  'gd-del':e=>confirmSheet('Hapus belanja ini?','Catatan belanja gudang dihapus dari rekap.','Hapus',()=>{S.gudang=(S.gudang||[]).filter(x=>x.id!==e.dataset.id);save();render()},true), 'gd-m':e=>{GDM=Math.min(0,GDM+(+e.dataset.d));render()},
   veil:(e,ev)=>{if(ev.target===e)closeSheet()},
   'confirm-yes':()=>{const f=confirmFn;confirmFn=null;closeSheet();if(f)f()},
   add:e=>{const p=prod(e.dataset.id);if(!p)return;if(RESTO()&&hasOpt(p))return optSheet(p.id);addToCart(p.id);toast(p.name+(RESTO()?' masuk pesanan.':' masuk keranjang.'))},
