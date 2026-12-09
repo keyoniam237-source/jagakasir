@@ -757,6 +757,8 @@ input[type=date]{min-height:44px}
 .bc-num b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bc-tags{display:flex;flex-wrap:wrap;gap:5px}.bc-tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--muted)}
 .bc-tag .i{width:13px;height:13px}.bc-tag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}.bc-tag.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}.bc-tag.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.bc .bc-tag.ok,.bc .bc-tag.warn{color:color-mix(in srgb,var(--ac) 78%,#000);background:color-mix(in srgb,var(--ac) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--ac) 35%,transparent)}
+.bc .br-st.on{color:var(--ac)}.bc .br-st.on i{background:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}.bc .br-st.idle i{background:var(--ac)}
 .bc-act{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.bc-act button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid color-mix(in srgb,var(--ac,var(--line)) 40%,var(--line));background:color-mix(in srgb,var(--ab,var(--bg)) 55%,var(--bg));border-radius:11px;padding:7px 2px;font:inherit;font-size:11.5px;font-weight:600;color:var(--ink);cursor:pointer}
 .bc-act .i{width:17px;height:17px}
 .nt-box{position:fixed;top:calc(60px + env(safe-area-inset-top));right:12px;left:auto;z-index:140;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 24px));pointer-events:none}
@@ -877,7 +879,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v64';
+const APP_VER='jaga-kasir-v65';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
