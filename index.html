@@ -880,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v74';
+const APP_VER='jaga-kasir-v75';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1808,9 +1808,10 @@ function resetAngka(){
 function resetAngkaSheet(){
   confirmSheet('Reset semua angka?','Pendapatan, transaksi, laba, belanja, absen, laci, dan stok jadi 0. Harga katalog, menu, staf, dan pengaturan tetap. Cadangan data akan diunduh lebih dulu.','Reset',()=>{
     try{download('cadangan-sebelum-reset-'+dayKey(Date.now())+'.json',JSON.stringify(S),'application/json')}catch(e){}
-    resetAngka();const tok=uid();S.shop.rst=tok;S.shop.rstDone=tok;save();
+    resetAngka();const tok=uid();S.shop.rst=tok;S.shop.rstDone=tok;S.shop.rstAt=Date.now();save();
     try{Sync.touch()}catch(e){}
     if(isMain()&&BRN)brPushShopAll({rst:tok},'Reset angka ikut dikirim');
+    try{brdLoad(true)}catch(e){}
     render();toast('Semua angka sudah di-reset.')},true)}
 function resetCard(){if(!(FX_SENNO()&&!isBr()&&!WHO))return '';return '<div class="card stack"><h3 style="margin:0">Reset angka uji lapangan</h3><p class="muted small" style="margin:0">Mengosongkan pendapatan, transaksi, belanja, absen, laci, dan stok. Harga katalog dan menu tetap. Cadangan data diunduh otomatis sebelum reset.</p><button class="btn danger block" data-act="reset-angka">Reset semua angka</button></div>'}
 /* Senno: gaji staff per cabang — gaji bulanan atau harian, rekap dari absen, slip PDF */
@@ -3166,7 +3167,7 @@ function brStores(){const D=BRD.data;if(!D)return [];
   const l=[];if(hasP||(ACC&&ACC.lat!=null))l.push({id:'pusat',name:'Toko utama',main:true,st:pst,stAt:me?Date.now():Date.parse((D.pusat&&D.pusat.stats_at)||'')||0,seen:Date.now(),active:true,dev:1,lat:ACC&&ACC.lat,lng:ACC&&ACC.lng,address:ACC&&ACC.address||'',locSrc:'owner'});
   (D.items||[]).forEach(b=>l.push({id:b.id,name:b.name,address:b.address,code:b.code,active:b.active,st:b.stats||null,stAt:Date.parse(b.stats_at||'')||0,
     seen:Math.max(Date.parse(b.last_seen||'')||0,Date.parse(b.stats_at||'')||0),dev:b.devices||0,maxdev:b.max_devices,inbox:b.inbox||0,lat:b.lat,lng:b.lng,locSrc:b.loc_src,locAt:Date.parse(b.loc_at||'')||0,raw:b}));
-  l.forEach((s,i)=>s.col=BR_COL[i%BR_COL.length]);return l}
+  l.forEach((s,i)=>{s.col=BR_COL[i%BR_COL.length];if(!s.main&&S&&S.shop&&S.shop.rstAt&&(s.stAt||0)<S.shop.rstAt)s.st=null});return l}
 function brStatus(s){if(s.main)return {c:'on',t:'HP ini'};if(!s.active)return {c:'off',t:'Nonaktif'};if(!s.seen)return {c:'off',t:'Belum dipakai'};
   const m=(Date.now()-s.seen)/6e4;return m<=6?{c:'on',t:'Aktif sekarang'}:m<=180?{c:'idle',t:'Aktif '+brAgo(s.seen)}:{c:'off',t:'Terakhir '+brAgo(s.seen)}}
 let BR_PL='',BR_NOPREV=false;function brDelta(cur,prev){if(BR_NOPREV)return '';if(!prev&&!cur)return '';if(!prev)return '<span class="br-d up">'+ico('naik')+'baru</span>';const p=Math.round((cur-prev)/Math.abs(prev)*100);
