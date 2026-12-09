@@ -759,6 +759,7 @@ input[type=date]{min-height:44px}
 .bc-tag .i{width:13px;height:13px}.bc-tag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}.bc-tag.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}.bc-tag.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
 .bc .bc-tag.ok,.bc .bc-tag.warn{color:color-mix(in srgb,var(--ac) 78%,#000);background:color-mix(in srgb,var(--ac) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--ac) 35%,transparent)}
 .bc .br-st.on{color:var(--ac)}.bc .br-st.on i{background:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}.bc .br-st.idle i{background:var(--ac)}
+.gd-day{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:4px}.gd-dh,.gd-cum{display:flex;justify-content:space-between;align-items:center;gap:8px}.gd-it{display:flex;justify-content:space-between;gap:8px;font-size:14px}.gd-it>span{min-width:0}.gd-cur td{font-weight:700}.gd-tbl{width:100%;border-collapse:collapse;font-size:12.5px}.gd-tbl th,.gd-tbl td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.gd-tbl th{color:var(--muted);font-size:12px;font-weight:600}.gd-tbl th:not(:first-child),.gd-tbl td:not(:first-child){text-align:right}
 .bc-act{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.bc-act button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid color-mix(in srgb,var(--ac,var(--line)) 40%,var(--line));background:color-mix(in srgb,var(--ab,var(--bg)) 55%,var(--bg));border-radius:11px;padding:7px 2px;font:inherit;font-size:11.5px;font-weight:600;color:var(--ink);cursor:pointer}
 .bc-act .i{width:17px;height:17px}
 .nt-box{position:fixed;top:calc(60px + env(safe-area-inset-top));right:12px;left:auto;z-index:140;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 24px));pointer-events:none}
@@ -879,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v66';
+const APP_VER='jaga-kasir-v67';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -984,7 +985,8 @@ function render(){
   wc.hidden=!WHO;if(WHO)wc.innerHTML=WHO.id==='_br'?ico('kunci')+esc(WHO.name):'Penjaga: '+esc(WHO.name);
   if(view==='cabang'&&!isMain())view='kasir';
   try{if(location.hash.slice(1)!==view&&location.hash!=='#pemilik')history.replaceState(null,'',location.pathname+location.search+'#'+view)}catch(e){}
-  ({kasir:vKasir,dapur:vDapur,barang:vBarang,riwayat:vRiwayat,laporan:vLaporan,pengaturan:vAtur,cabang:vCabang,stok:vStok})[view]();
+  ({kasir:vKasir,dapur:vDapur,barang:vBarang,riwayat:vRiwayat,laporan:vLaporan,pengaturan:vAtur,cabang:vCabang,stok:vStok,gudang:vGudang})[view]();
+  if((view==='barang'||view==='laporan')&&FX_SENNO()&&!isBr()&&!WHO){const vv=$('#view');if(vv)vv.insertAdjacentHTML('afterbegin','<div style="padding:0 0 10px">'+gdSeg(view)+'</div>')}
   if(!CPH.at&&!CPH.busy&&!S.demo&&!RESTO())setTimeout(()=>catAutoCheck(),2500);
   if(S.demo&&!S.demoPh)setTimeout(()=>demoPhotos(),600);
 }
@@ -1774,6 +1776,29 @@ function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengelu
 let SKQ='';
 /* Senno: pengeluaran belanja harian di halaman Stok (cabang) */
 function exToday(){const k=dayKey(Date.now()),ps=S.pStart||0;return S.expenses.filter(e=>dayKey(e.ts)===k&&e.ts>=ps).sort((a,b)=>b.ts-a.ts)}
+/* Senno: Stok Gudang — daftar belanja per hari, kumulatif per bulan, dan laba terhadap omzet */
+let GDM=0;
+function gdStores(){const L=brStores().slice();if(isMain()&&S&&!L.some(x=>x.main))L.push({main:true,name:S.shop.name||'Toko utama',st:brStatsBuild()});return L}
+function gdEntries(){let out=[];gdStores().forEach(x=>{const nm=x.name||'Toko utama';if(x.main&&S){out.push(...S.expenses.filter(e=>!e.demo).map(e=>({ts:e.ts,n:e.note,a:e.amount,q:e.qty||'',cab:nm})))}else out.push(...((x.st&&x.st.exp)||[]).map(e=>({ts:e.ts,n:e.n,a:e.a,q:e.q||'',cab:nm})))});return out}
+function gdAgg(from,to){let o=0,l=0,k=0;gdStores().forEach(x=>{const r=brSum(x.st,from,to);o+=r.o;l+=r.l;k+=r.k});return {o,l,k,b:l-k}}
+function gdSeg(a){return '<div class="seg" style="margin-bottom:10px">'+[['barang','Menu'],['laporan','Laporan'],['gudang','Stok Gudang']].map(x=>'<button data-act="'+(x[0]==='gudang'?'gd-open':'go')+'" data-to="'+x[0]+'" aria-pressed="'+(a===x[0])+'">'+x[1]+'</button>').join('')+'</div>'}
+function vGudang(){
+  if(!(FX_SENNO()&&!isBr()&&!WHO)){$('#view').innerHTML='<div class="wrap"><div class="empty">Halaman ini khusus pemilik.</div></div>';return}
+  const now=new Date(),base=new Date(now.getFullYear(),now.getMonth()+GDM,1),from=base.getTime(),to=new Date(base.getFullYear(),base.getMonth()+1,1).getTime();
+  const mName=d=>d.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  const ent=gdEntries().filter(e=>e.ts>=from&&e.ts<to).sort((a,b)=>a.ts-b.ts);
+  const days={};ent.forEach(e=>{const k=dayKey(e.ts);(days[k]=days[k]||{t:0,l:[],ts:e.ts}).t+=e.a;days[k].l.push(e)});
+  let cum=0;const rows=Object.keys(days).sort().map(k=>{const d=days[k];cum+=d.t;return '<div class="gd-day"><div class="gd-dh"><b>'+fmtDate(d.ts)+'</b><span class="num">'+rp(d.t)+'</span></div>'+d.l.map(e=>'<div class="gd-it"><span>'+esc(e.n)+(e.q?' · '+esc(e.q):'')+'<span class="muted small"> · '+fmtTime(e.ts)+' · '+esc(e.cab)+'</span></span><b class="num">'+rp(e.a)+'</b></div>').join('')+'<div class="gd-cum"><span class="muted small">Kumulatif bulan ini</span><b class="num">'+rp(cum)+'</b></div></div>'}).join('');
+  const A0=gdAgg(from,to);
+  const hist=[];for(let i=0;i<6;i++){const b=new Date(base.getFullYear(),base.getMonth()-i,1),f=b.getTime(),t=new Date(b.getFullYear(),b.getMonth()+1,1).getTime(),g=gdAgg(f,t);hist.push('<tr'+(i===0?' class="gd-cur"':'')+'><td>'+esc(mName(b))+'</td><td class="num">'+rp(g.o)+'</td><td class="num">'+rp(g.l)+'</td><td class="num">'+rp(g.k)+'</td><td class="num"><b style="color:'+(g.b>=0?'var(--ok)':'var(--bad)')+'">'+rp(g.b)+'</b></td></tr>')}
+  $('#view').innerHTML='<div class="wrap stack bcs">'+gdSeg('gudang')+
+    '<div class="row"><button class="btn ghost sm" data-act="gd-m" data-d="-1" aria-label="Bulan sebelumnya">‹</button><h2 class="grow" style="text-align:center;margin:0">'+esc(mName(base))+'</h2><button class="btn ghost sm" data-act="gd-m" data-d="1"'+(GDM>=0?' disabled':'')+' aria-label="Bulan berikutnya">›</button></div>'+
+    '<div class="bc-kpi"><div><small>Omzet</small><b class="num">'+rp(A0.o)+'</b></div><div><small>Laba kotor</small><b class="num">'+rp(A0.l)+'</b></div><div><small>Belanja</small><b class="num">'+rp(A0.k)+'</b></div><div><small>Laba bersih</small><b class="num" style="color:'+(A0.b>=0?'var(--ok)':'var(--bad)')+'">'+rp(A0.b)+'</b></div></div>'+
+    '<p class="muted small" style="margin:0">Laba bersih = laba kotor (omzet dikurangi harga beli) dikurangi belanja. Omzet dan belanja semua cabang ikut dihitung.</p>'+
+    '<div class="card stack"><h3 style="margin:0">Daftar belanja per hari</h3>'+(rows||'<div class="empty">Belum ada belanja di bulan ini.</div>')+'</div>'+
+    '<div class="card stack"><h3 style="margin:0">Ringkasan 6 bulan terakhir</h3><div style="overflow-x:auto"><table class="gd-tbl"><thead><tr><th>Bulan</th><th>Omzet</th><th>Laba kotor</th><th>Belanja</th><th>Laba bersih</th></tr></thead><tbody>'+hist.join('')+'</tbody></table></div><p class="muted small" style="margin:0">Ringkasan harian hanya tersedia untuk sekitar 3 bulan terakhir.</p></div>'+
+    '</div>';
+}
 function exCard(){if(!FX_SENNO())return '';const L=exToday(),t=L.reduce((a,e)=>a+e.amount,0);
   return '<div class="card"><div class="row" style="margin-bottom:4px"><h3 class="grow">Pengeluaran belanja hari ini</h3><button class="btn primary sm" data-act="exb-new">'+ico('plus')+'Catat belanja</button></div>'+
     '<div class="list">'+(L.length?L.map(e=>'<div class="item"><div class="grow"><b>'+esc(e.note)+'</b><span class="muted small">'+fmtTime(e.ts)+(e.qty?' · '+esc(e.qty):'')+(e.by?' · '+esc(e.by):'')+'</span></div><b class="num">'+rp(e.amount)+'</b>'+(Date.now()-e.ts<6*3600e3?'<button class="btn ghost sm" data-act="exb-del" data-id="'+e.id+'" aria-label="Hapus">'+ico('x')+'</button>':'')+'</div>').join('')+'<div class="kv sum"><span>Total hari ini</span><b class="num">'+rp(t)+'</b></div>':'<div class="empty">Belum ada pengeluaran hari ini. Catat belanja seperti minyak, gas, atau es batu.</div>')+'</div>'+
@@ -2449,6 +2474,7 @@ function jenisCard(){if(WHO||(FX_SENNO()&&RESTO()))return '';const sh=S.shop;con
 
 const A={
   go:e=>go(e.dataset.to), close:()=>closeSheet(),
+  'gd-open':()=>{view='gudang';GDM=0;render()}, 'gd-m':e=>{GDM=Math.min(0,GDM+(+e.dataset.d));render()},
   veil:(e,ev)=>{if(ev.target===e)closeSheet()},
   'confirm-yes':()=>{const f=confirmFn;confirmFn=null;closeSheet();if(f)f()},
   add:e=>{const p=prod(e.dataset.id);if(!p)return;if(RESTO()&&hasOpt(p))return optSheet(p.id);addToCart(p.id);toast(p.name+(RESTO()?' masuk pesanan.':' masuk keranjang.'))},
