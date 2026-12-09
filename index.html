@@ -880,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v73';
+const APP_VER='jaga-kasir-v74';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1797,6 +1797,22 @@ function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengelu
 let SKQ='';
 /* Senno: pengeluaran belanja harian di halaman Stok (cabang) */
 function exToday(){const k=dayKey(Date.now()),ps=S.pStart||0;return S.expenses.filter(e=>dayKey(e.ts)===k&&e.ts>=ps).sort((a,b)=>b.ts-a.ts)}
+/* Senno: reset semua angka untuk uji lapangan (harga katalog, menu, staf, dan pengaturan tetap) */
+function resetAngka(){
+  S.sales=[];S.closings=[];S.expenses=[];S.gudang=[];S.att=[];S.moves=[];S.pStart=0;S.modal={};S.stokCek=null;S.kirim=[];S.cart=[];S.orders=[];S.ctx={type:'',table:'',oid:''};
+  S.products.forEach(p=>{if(trk(p))p.stock=0});
+  bahan().forEach(b=>{b.stock=0});
+  Object.keys(S.gaji||{}).forEach(k=>{if(S.gaji[k])S.gaji[k].n=0});
+  save();
+}
+function resetAngkaSheet(){
+  confirmSheet('Reset semua angka?','Pendapatan, transaksi, laba, belanja, absen, laci, dan stok jadi 0. Harga katalog, menu, staf, dan pengaturan tetap. Cadangan data akan diunduh lebih dulu.','Reset',()=>{
+    try{download('cadangan-sebelum-reset-'+dayKey(Date.now())+'.json',JSON.stringify(S),'application/json')}catch(e){}
+    resetAngka();const tok=uid();S.shop.rst=tok;S.shop.rstDone=tok;save();
+    try{Sync.touch()}catch(e){}
+    if(isMain()&&BRN)brPushShopAll({rst:tok},'Reset angka ikut dikirim');
+    render();toast('Semua angka sudah di-reset.')},true)}
+function resetCard(){if(!(FX_SENNO()&&!isBr()&&!WHO))return '';return '<div class="card stack"><h3 style="margin:0">Reset angka uji lapangan</h3><p class="muted small" style="margin:0">Mengosongkan pendapatan, transaksi, belanja, absen, laci, dan stok. Harga katalog dan menu tetap. Cadangan data diunduh otomatis sebelum reset.</p><button class="btn danger block" data-act="reset-angka">Reset semua angka</button></div>'}
 /* Senno: gaji staff per cabang — gaji bulanan atau harian, rekap dari absen, slip PDF */
 let GJM=0,GJL=[];
 const gjRows=x=>x.main?atts():((x.st&&x.st.att)||[]);
@@ -1967,7 +1983,7 @@ function vAtur(){
       '<label class="f">Lebar kertas struk<select id="st-paper"><option value="58"'+(sh.paper===58?' selected':'')+'>58 mm (printer mini)</option><option value="80"'+(sh.paper===80?' selected':'')+'>80 mm</option></select></label></div>'+
       (FX_SENNO()?'<div class="f"><span>Logo toko (tampil di struk)</span><div class="row" style="gap:10px;align-items:center"><span class="th big" style="background:#fff">'+(sh.logo?'<img src="'+esc(sh.logo)+'" alt="Logo" style="object-fit:contain">':'Logo')+'</span><label class="btn" for="st-logo-file">'+ico('camera')+(sh.logo?'Ganti logo':'Unggah logo')+'</label><input type="file" id="st-logo-file" accept="image/*" hidden>'+(sh.logo?'<button class="btn ghost danger" data-act="logo-del">Hapus</button>':'')+'</div><span class="muted small">Logo hitam-putih atau berlatar putih paling jelas di printer thermal. Otomatis dipakai di struk semua cabang.</span></div>':'')+
       '<label class="f">Pesan di bawah struk<input type="text" id="st-footer" value="'+esc(sh.footer)+'" autocomplete="off"></label><button class="btn primary" data-act="st-save">Simpan profil</button></div>'+
-    (isBr()?'':ntCard()+jenisCard()+planCard()+locCard())+staffCard()+
+    (isBr()?'':ntCard()+jenisCard()+planCard()+locCard())+staffCard()+resetCard()+
     '<div class="card stack"><h3>QRIS warung</h3><p class="muted" style="margin:0">Gambar QRIS ini tampil di layar pembayaran saat pembeli memilih QRIS.</p>'+(sh.qris?'<img class="qris" src="'+esc(sh.qris)+'" alt="Kode QRIS warung">':'')+
       '<div class="row"><label class="btn" for="st-qris-file">'+(sh.qris?'Ganti gambar QRIS':'Unggah gambar QRIS')+'</label>'+(sh.qris?'<button class="btn danger" data-act="qris-del">Hapus</button>':'')+'<input type="file" id="st-qris-file" accept="image/*" hidden></div></div>'+
     '<div class="card stack"><h3>Printer struk</h3>'+
@@ -3042,6 +3058,7 @@ function brApply(kind,d){
     S.staff=l;return 'daftar penjaga diperbarui'
   }
   if(kind==='shop'){
+    if(d.rst&&d.rst!==S.shop.rstDone){resetAngka();S.shop.rstDone=d.rst;save()}
     ['ownerPin','ownerWa','footer','paper','autoPrint','type','tables','autoKitchen','kom_grab','kom_shopee'].forEach(k=>{if(d[k]!==undefined&&d[k]!==null)S.shop[k]=d[k]});
     if(d.name!==undefined){S.shop.name=d.name}
     if(d.address!==undefined&&d.address)S.shop.address=d.address;
@@ -3737,6 +3754,7 @@ let BRAP=null;function brAutoProd(){if(!FX_SENNO()||!isMain()||!BRN)return;clear
   const q=await rpc('jk_br_push',{p_key:dk,p_ids:ids,p_kind:'products',p_data:d},120000);if(q&&q.ok){toast('Menu terbaru ikut dikirim ke '+ids.length+' cabang.');try{await Store.set('jk_pp_'+SESS,prodSig())}catch(e){}}}catch(e){}},2500)}
 function prodSig(){const d=brProdData();delete d.at;const t=JSON.stringify(d);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h}
 async function brProdSync(){if(!FX_SENNO()||!isMain()||!BRN||!S)return;try{if(await Store.get('jk_pp_'+SESS)!==prodSig())brAutoProd()}catch(e){}}
+A['reset-angka']=()=>needOwner(()=>resetAngkaSheet());
 {const ps=A['pf-save'],pd=A['p-del'];A['pf-save']=e=>{const r=ps(e);brAutoProd();return r};if(pd)A['p-del']=e=>{const r=pd(e);brAutoProd();return r}}
 /* perbarui manual + otomatis tiap 20 detik (khusus @udangkejumassenno) */
 let SYNC_BUSY=false;
