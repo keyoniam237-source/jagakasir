@@ -880,7 +880,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v75';
+const APP_VER='jaga-kasir-v76';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1805,15 +1805,38 @@ function resetAngka(){
   Object.keys(S.gaji||{}).forEach(k=>{if(S.gaji[k])S.gaji[k].n=0});
   save();
 }
+function backupPdf(){
+  const now=Date.now(),sales=S.sales.filter(x=>!x.demo),exps=S.expenses.filter(e=>!e.demo),gds=(S.gudang||[]).filter(x=>!x.demo);
+  const ro=(rows,n)=>rows.length?rows:[['Belum ada data'].concat(Array(n-1).fill(''))];
+  const byDay={};sales.forEach(x=>{const k=dayKey(x.ts);(byDay[k]=byDay[k]||{n:0,t:0,ts:x.ts}).n++;byDay[k].t+=x.total||0});
+  let cab=[];try{cab=brStores().filter(x=>!x.main).map(x=>[x.name,x.active?'Aktif':'Nonaktif'])}catch(e){}
+  const pdf=docPdf({title:'Cadangan data',sub:(S.shop.name||pdfShopName())+' · '+fmtDate(now)+' '+fmtTime(now),foot:S.shop.name||pdfShopName(),sections:[
+    {h:'Ringkasan',rows:[['Nama toko',S.shop.name||'-'],['Tanggal cadangan',fmtDate(now)+' '+fmtTime(now)],['Jumlah transaksi',String(sales.length)],['Total penjualan',rp(sales.reduce((t,x)=>t+(x.total||0),0))],['Jumlah tutup toko',String(S.closings.length)],['Belanja toko',exps.length+' catatan · '+rp(exps.reduce((t,e)=>t+(e.amount||0),0))],['Belanja gudang',gds.length+' catatan · '+rp(gds.reduce((t,x)=>t+(x.a||0),0))],['Catatan absen',String((S.att||[]).length)],['Jumlah staf',String((S.staff||[]).length)],['Jumlah menu katalog',String(S.products.length)]]},
+    {h:'Penjualan per hari',cols:['Tanggal','Transaksi','Total'],cw:[.5,.2,.3],rows:ro(Object.keys(byDay).sort().map(k=>[fmtDate(byDay[k].ts),String(byDay[k].n),rp(byDay[k].t)]),3)},
+    {h:'Tutup toko',cols:['Tanggal','Oleh','Uang laci','Selisih'],cw:[.36,.26,.2,.18],rows:ro(S.closings.map(c=>[fmtDate(c.ts)+' '+fmtTime(c.ts),c.by||'-',rp(c.counted||0),rp(c.diff||0)]),4)},
+    {h:'Belanja toko',cols:['Tanggal','Barang','Jumlah','Harga'],cw:[.3,.34,.16,.2],rows:ro(exps.map(e=>[fmtDate(e.ts)+' '+fmtTime(e.ts),e.note||'-',e.qty||'-',rp(e.amount||0)]),4)},
+    {h:'Belanja gudang',cols:['Tanggal','Barang','Jumlah','Harga'],cw:[.3,.34,.16,.2],rows:ro(gds.map(x=>[fmtDate(x.ts)+' '+fmtTime(x.ts),x.n||'-',x.q||'-',rp(x.a||0)]),4)},
+    {h:'Absen',cols:['Tanggal','Nama','Masuk','Pulang'],cw:[.34,.3,.18,.18],rows:ro((S.att||[]).map(x=>[fmtDate(x.in),x.n||'-',fmtTime(x.in),x.out?fmtTime(x.out):'-']),4)},
+    {h:'Stok barang',cols:['Barang','Stok','Satuan'],cw:[.6,.2,.2],rows:ro(S.products.filter(trk).map(p=>[p.name,String(p.stock),su(p)]),3)},
+    {h:'Stok bahan',cols:['Bahan','Stok','Satuan'],cw:[.5,.25,.25],rows:ro(bahan().map(x=>[x.name,String(x.stock),x.unit||'-']),3)},
+    {h:'Katalog menu',cols:['Menu','Kategori','Harga jual'],cw:[.5,.25,.25],rows:ro(S.products.map(p=>[p.name,p.cat||'-',rp(p.sell||0)]),3)},
+    {h:'Staf dan gaji',cols:['Nama','Jenis gaji','Nominal'],cw:[.5,.25,.25],rows:ro((S.staff||[]).map(x=>{const g=(S.gaji||{})[x.name]||{t:'hari',n:0};return [x.name,g.t==='bulan'?'Per bulan':'Per hari',rp(g.n||0)]}),3)},
+    {h:'Cabang',cols:['Nama','Status'],cw:[.7,.3],rows:ro(cab,2)}]});
+  download('cadangan-data-'+dayKey(now)+'.pdf',pdf,'application/pdf');toast('Cadangan PDF diunduh.')}
 function resetAngkaSheet(){
-  confirmSheet('Reset semua angka?','Pendapatan, transaksi, laba, belanja, absen, laci, dan stok jadi 0. Harga katalog, menu, staf, dan pengaturan tetap. Cadangan data akan diunduh lebih dulu.','Reset',()=>{
-    try{download('cadangan-sebelum-reset-'+dayKey(Date.now())+'.json',JSON.stringify(S),'application/json')}catch(e){}
-    resetAngka();const tok=uid();S.shop.rst=tok;S.shop.rstDone=tok;S.shop.rstAt=Date.now();save();
-    try{Sync.touch()}catch(e){}
-    if(isMain()&&BRN)brPushShopAll({rst:tok},'Reset angka ikut dikirim');
-    try{brdLoad(true)}catch(e){}
-    render();toast('Semua angka sudah di-reset.')},true)}
-function resetCard(){if(!(FX_SENNO()&&!isBr()&&!WHO))return '';return '<div class="card stack"><h3 style="margin:0">Reset angka uji lapangan</h3><p class="muted small" style="margin:0">Mengosongkan pendapatan, transaksi, belanja, absen, laci, dan stok. Harga katalog dan menu tetap. Cadangan data diunduh otomatis sebelum reset.</p><button class="btn danger block" data-act="reset-angka">Reset semua angka</button></div>'}
+  sheet('<div class="hd"><h2 style="color:var(--bad)">⚠ Reset semua angka</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
+    '<div class="card" style="border:2px solid var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)"><b>Tindakan ini tidak bisa dibatalkan.</b><p class="muted small" style="margin:6px 0 0">Semua pendapatan, transaksi, tutup toko, belanja, gudang, absen, laci, dan stok di pemilik dan semua cabang akan jadi 0. Harga katalog, menu, staf, dan pengaturan tetap.</p></div>'+
+    '<button class="btn primary block" data-act="reset-pdf">Unduh cadangan PDF dulu (disarankan)</button>'+
+    '<label class="f">Ketik RESET untuk melanjutkan<input type="text" id="rs-conf" autocomplete="off" placeholder="RESET"></label>'+
+    '<button class="btn danger block" data-act="reset-go">Reset semua angka sekarang</button>')}
+function resetRun(){
+  try{download('cadangan-sebelum-reset-'+dayKey(Date.now())+'.json',JSON.stringify(S),'application/json')}catch(e){}
+  resetAngka();const tok=uid();S.shop.rst=tok;S.shop.rstDone=tok;S.shop.rstAt=Date.now();save();
+  try{Sync.touch()}catch(e){}
+  if(isMain()&&BRN)brPushShopAll({rst:tok},'Reset angka ikut dikirim');
+  try{brdLoad(true)}catch(e){}
+  closeSheet();render();toast('Semua angka sudah di-reset.')}
+function resetCard(){if(!(FX_SENNO()&&!isBr()&&!WHO))return '';return '<div class="card stack" style="border:2px solid var(--bad)"><h3 style="margin:0;color:var(--bad)">⚠ Zona berbahaya</h3><p class="muted small" style="margin:0">Reset angka mengosongkan semua pendapatan, transaksi, belanja, absen, laci, dan stok di pemilik dan semua cabang. Tidak bisa dibatalkan. Harga katalog dan menu tetap. Unduh cadangan PDF dulu sebelum melanjutkan.</p><button class="btn danger block" data-act="reset-angka">Reset semua angka…</button></div>'}
 /* Senno: gaji staff per cabang — gaji bulanan atau harian, rekap dari absen, slip PDF */
 let GJM=0,GJL=[];
 const gjRows=x=>x.main?atts():((x.st&&x.st.att)||[]);
@@ -3756,6 +3779,8 @@ let BRAP=null;function brAutoProd(){if(!FX_SENNO()||!isMain()||!BRN)return;clear
 function prodSig(){const d=brProdData();delete d.at;const t=JSON.stringify(d);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h}
 async function brProdSync(){if(!FX_SENNO()||!isMain()||!BRN||!S)return;try{if(await Store.get('jk_pp_'+SESS)!==prodSig())brAutoProd()}catch(e){}}
 A['reset-angka']=()=>needOwner(()=>resetAngkaSheet());
+A['reset-pdf']=()=>backupPdf();
+A['reset-go']=()=>{if((($('#rs-conf')||{}).value||'').trim()!=='RESET')return toast('Ketik RESET dulu untuk melanjutkan.');resetRun()};
 {const ps=A['pf-save'],pd=A['p-del'];A['pf-save']=e=>{const r=ps(e);brAutoProd();return r};if(pd)A['p-del']=e=>{const r=pd(e);brAutoProd();return r}}
 /* perbarui manual + otomatis tiap 20 detik (khusus @udangkejumassenno) */
 let SYNC_BUSY=false;
