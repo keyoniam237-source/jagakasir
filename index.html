@@ -881,7 +881,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v79';
+const APP_VER='jaga-kasir-v80';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1120,7 +1120,7 @@ function vKasir(){
   '</section></div>';
   refreshPick(); refreshCart();
 }
-const fxTabs=()=>{const r=c=>/snack/i.test(c)?0:/dimsum/i.test(c)?1:/chikuro/i.test(c)?3:/shopee/i.test(c)?5:/grab/i.test(c)?6:4,L=cats().map(c=>[c,r(c)]);if(!MIX().off&&mixCat()&&mixItems().length>1)L.push(['#mix',2]);if(!L.some(x=>x[1]===5))L.push(['#shopee',5]);if(!L.some(x=>x[1]===6))L.push(['#grab',6]);return L.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(x=>x[0])};
+const fxTabs=()=>{const r=c=>/snack/i.test(c)?0:/dimsum/i.test(c)?1:/chikuro/i.test(c)?3:4,L=cats().filter(c=>!/shopee|grab/i.test(c)).map(c=>[c,r(c)]);if(!MIX().off&&mixCat()&&mixItems().length>1)L.push(['#mix',2]);return L.sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(x=>x[0])};
 function refreshPick(){const e=$('#pick');if(!e)return;const FX=FX_SENNO()&&RESTO();if(FX){const T=fxTabs(),real=T.filter(x=>x!=='#shopee'&&x!=='#grab');if(!kc||!T.includes(kc)||(!KCU&&real.length&&!real.includes(kc)))kc=real[0]||T[0]||''}else if(kc&&!cats().includes(kc))kc='';e.innerHTML=(FX&&kc==='#mix'&&!q.trim())?mixTile():mixTile()+pickHtml();
   $('#pick-title').textContent=q.trim()?'Hasil pencarian di semua jenis':kc==='#mix'?'Menu Mix':kc==='#shopee'||kc==='#grab'?'Menu '+(kc==='#shopee'?'ShopeeFood':'GrabFood')+' · '+pickList().length+' menu':kc?kc+' · '+pickList().length+' '+(RESTO()?'menu':'barang'):FX_SENNO()?'Semua menu':'Sering dijual';
   $('#kcats').classList.toggle('kc-fx',!!FX);$('#kcats').innerHTML=(FX_SENNO()?'':'<button data-act="kc" data-c="" aria-pressed="'+(!kc)+'">Sering dijual</button>')+(FX?fxTabs():cats()).map(c=>c==='#mix'||c==='#shopee'||c==='#grab'?'<button data-act="kc" data-c="'+c+'" aria-pressed="'+(kc===c)+'">'+({'#mix':'Menu Mix','#shopee':'ShopeeFood','#grab':'GrabFood'})[c]+'</button>':'<button data-act="kc" data-c="'+esc(c)+'" aria-pressed="'+(kc===c)+'">'+esc(c)+'</button>').join('')}
