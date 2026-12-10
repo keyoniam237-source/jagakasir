@@ -881,7 +881,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v81';
+const APP_VER='jaga-kasir-v82';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1095,8 +1095,17 @@ function cartHtml(){
     '<div class="muted small num">'+rp(p.price)+' / '+esc(p.unit)+(p.grosir?' · <span class="pill ok">harga grosir</span>':'')+(c.qty>p.stock?' · <span style="color:var(--bad)">stok tercatat '+p.stock+'</span>':'')+'</div>'+
     '<div class="qty"><button data-act="dec" data-id="'+esc(c.key)+'" aria-label="Kurangi">−</button><button class="qn num" data-act="qty-set" data-id="'+esc(c.key)+'" aria-label="Ubah jumlah, sekarang '+c.qty+'">'+c.qty+'</button><button data-act="inc" data-id="'+esc(c.key)+'" aria-label="Tambah">+</button></div>'+unitChips(c)+'</div>'}).join('');
 }
+/* Senno cabang: kartu absen hari ini — hadir dicatat langsung (PIN staf), tutup toko jadi jam pulang */
+function absenCard(){const l=S.staff||[],td=dayKey(Date.now()),today=atts().filter(a=>dayKey(a.in)===td);
+  return '<div class="card stack" id="absen-card"><div class="row"><h3 class="grow">'+ico('jam')+'Absen hari ini</h3></div>'+
+    '<div class="list">'+l.map(s=>{const open=attOpen(s.id)[0],done=!open&&today.filter(a=>a.sid===s.id&&a.out).slice(-1)[0];
+      const st=open?'<span class="pill ok num">Hadir sejak '+fmtTime(open.in)+'</span>':done?'<span class="pill info num">Sudah pulang '+fmtTime(done.out)+'</span>':'<span class="pill warn">Belum absen</span>';
+      const btn=open?'':'<button class="btn primary sm" data-act="who-pick" data-id="'+s.id+'">Hadir</button>';
+      return '<div class="item"><span class="th">'+esc(s.name.charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(s.name)+'</b><span class="small">'+st+'</span></div>'+btn+'</div>'}).join('')+'</div>'+
+    '<p class="muted small" style="margin:0">Absen hadir langsung tersimpan dan terkirim ke pemilik. Tutup toko otomatis mencatat jam pulang.</p></div>'}
 function vKasir(){
   $('#view').innerHTML='<div class="kasir">'+
+  (isBr()&&FX_SENNO()&&(S.staff||[]).length?absenCard():'')+
   '<section class="stack">'+
     (!WHO&&plan()==='expired'?'<div class="note plan-note" style="border-color:var(--bad)"><div class="grow"><b>Masa coba sudah habis.</b> Data tetap aman. Pilih paket sekali bayar untuk lanjut berjualan.</div><button class="btn pay" data-act="upgrade">Pilih paket</button></div>':'')+
     catPhNote('kasir')+
