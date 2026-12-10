@@ -882,7 +882,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v84';
+const APP_VER='jaga-kasir-v85';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3049,8 +3049,8 @@ const brShort=n=>{n=+n||0;const a=Math.abs(n);return (n<0?'-':'')+(a>=1e9?(a/1e9
 /* ---- ringkasan toko yang dikirim tiap perangkat ---- */
 function brStatsBuild(){
   const d0=new Date();d0.setHours(0,0,0,0);const from=d0.getTime()-(BR_KEEP-1)*BR_DAYMS;
-  const days={},top={1:{},7:{},30:{}},dtop={},t1=d0.getTime(),t7=t1-6*BR_DAYMS,t30=t1-29*BR_DAYMS,pS=Math.max(t1,S.pStart||0);
-  S.sales.forEach(s=>{if(s.demo||s.ts<from||(s.ts>=t1&&s.ts<pS))return;const k=dayKey(s.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};
+  const days={},top={1:{},7:{},30:{}},dtop={},t1=d0.getTime(),t7=t1-6*BR_DAYMS,t30=t1-29*BR_DAYMS;
+  S.sales.forEach(s=>{if(s.demo||s.ts<from)return;const k=dayKey(s.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};
     if(s.void){d.v++;return}
     const laba=s.items.reduce((a,i)=>a+(i.price-(i.buy||0))*i.qty,0)-(s.disc||0);
     if(s.ts>=t1-7*BR_DAYMS){const hr=new Date(s.ts).getHours();d.h=d.h||[];const x=d.h[hr]=d.h[hr]||[0,0,0];x[0]+=s.total;x[1]++;x[2]+=laba}
@@ -3059,7 +3059,7 @@ function brStatsBuild(){
     const dt=dtop[k]=dtop[k]||{};s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,x=dt[tk]=dt[tk]||[i.name,0,0];x[1]+=i.qty;x[2]+=i.qty*i.price});
     [[1,t1],[7,t7],[30,t30]].forEach(([p,t])=>{if(s.ts<t)return;s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,x=top[p][tk]=top[p][tk]||{n:i.name,q:0,o:0};x.q+=i.qty;x.o+=i.qty*i.price})})});
   Object.keys(dtop).forEach(k=>{if(days[k])days[k].t=Object.values(dtop[k]).sort((a,b)=>b[2]-a[2]).slice(0,10)});
-  S.expenses.forEach(e=>{if(e.demo||e.ts<from||(e.ts>=t1&&e.ts<pS))return;const k=dayKey(e.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};d.k=(d.k||0)+e.amount});
+  S.expenses.forEach(e=>{if(e.demo||e.ts<from)return;const k=dayKey(e.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};d.k=(d.k||0)+e.amount});
   const tops={};Object.keys(top).forEach(p=>tops[p]=Object.values(top[p]).sort((a,b)=>b.o-a.o).slice(0,8));
   const lowAll=S.products.filter(p=>trk(p)&&p.stock<=p.min).sort((a,b)=>a.stock-b.stock),ntrk=S.products.filter(trk).length;
   const live=S.sales.filter(s=>!s.demo&&!s.void),rs=RESTO();
