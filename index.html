@@ -882,7 +882,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v83';
+const APP_VER='jaga-kasir-v84';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3763,6 +3763,7 @@ const Sync={state:'idle',at:null,err:'',timer:null,busy:false,dirty:false,rev:0,
 };
 function conflictSheet(r){
   sheet('<div class="hd"><h2>Data berbeda dengan HP lain</h2></div><p class="muted" style="margin:0">Akun ini juga dipakai di perangkat lain dan datanya diperbarui '+(r.updated_at?fmtDate(Date.parse(r.updated_at))+' '+fmtTime(Date.parse(r.updated_at)):'baru-baru ini')+'. Pilih data mana yang dipakai.</p>'+
+    (Sync.dirty?'<div class="lg-err" role="alert" style="margin:0">HP ini punya transaksi atau perubahan yang belum tersimpan online. Memakai data online akan membuang perubahan itu. Pilih "Timpa dengan data HP ini" jika transaksi di HP ini harus disimpan.</div>':'')+
     '<button class="btn primary block" data-act="sync-pull">Pakai data online (terbaru)</button><button class="btn danger block" data-act="sync-force">Timpa dengan data HP ini</button>'+
     '<p class="muted small" style="margin:0">Menimpa membuat perubahan di perangkat lain hilang. Jika ragu, pilih data online.</p>');
 }
