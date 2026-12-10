@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v87';
+const APP_VER='jaga-kasir-v88';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1554,7 +1554,7 @@ let bq='',bf='semua';
 /* Senno: pengaturan menu Mix di halaman Menu pemilik */
 function mixRow(){if(!(FX_SENNO()&&RESTO()&&!isBr()))return '';const m=MIX(),c=mixCat();
   return '<div class="card"><div class="item"><span class="th big mix-th">'+(m.img?'<img src="'+esc(m.img)+'" alt="">':ico('plus'))+'</span><div class="grow"><b>'+esc(m.name||('Mix '+(c||m.cat).toLowerCase()+' isi '+m.isi))+'</b><span class="muted small">'+esc(c||m.cat)+' · isi '+m.isi+' · diambil dari '+mixItems().length+' menu'+(c?'':' · kategori belum ada')+'</span></div><b class="num">'+rp(m.price)+'</b><button class="btn sm" data-act="mix-edit">Ubah</button></div></div>'}
-function mixDraft(){return {name:($('#mx-name')?$('#mx-name').value.trim().slice(0,40):''),price:num($('#mx-price')?$('#mx-price').value:'')||MIX().price,isi:Math.round(num($('#mx-isi')?$('#mx-isi').value:''))||MIX().isi,cat:$('#mx-cat')?$('#mx-cat').value:MIX().cat,excl:[],off:$('#mx-on')?!$('#mx-on').checked:!!MIX().off}}
+function mixDraft(keep){return {name:($('#mx-name')?$('#mx-name').value.trim().slice(0,40):''),price:num($('#mx-price')?$('#mx-price').value:'')||MIX().price,isi:Math.round(num($('#mx-isi')?$('#mx-isi').value:''))||MIX().isi,cat:$('#mx-cat')?$('#mx-cat').value:MIX().cat,excl:keep?[...document.querySelectorAll('.mx-pk-c')].filter(x=>!x.checked).map(x=>x.dataset.id):[],off:$('#mx-on')?!$('#mx-on').checked:!!MIX().off}}
 function mixEdit(d){const m=Object.assign(MIX(),d||{});
   const cc=cats().find(x=>x.toLowerCase()===String(m.cat).toLowerCase())||'';
   const items=cc?S.products.filter(p=>p.cat===cc&&!p.hidden):[];
@@ -1566,7 +1566,7 @@ function mixEdit(d){const m=Object.assign(MIX(),d||{});
     '<div class="two"><label class="f">Harga per porsi<input type="text" inputmode="numeric" data-rp id="mx-price" value="'+fmt(m.price)+'" autocomplete="off"></label><label class="f">Isi per porsi<input type="text" inputmode="numeric" id="mx-isi" value="'+m.isi+'" autocomplete="off"></label></div>'+
     '<label class="f">Diambil dari kategori<select id="mx-cat">'+cats().map(c=>'<option'+(c.toLowerCase()===String(m.cat).toLowerCase()?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'+
     '<div class="mx-pk-h"><b>Pilihan isi mix</b><span class="muted small">'+(cc?'Centang menu yang boleh dipilih pembeli. Harga menu tampil di samping nama.':'Pilih kategori dulu.')+'</span></div>'+
-    '<div class="list" id="mx-pk">'+items.map(p=>'<div class="item"><input type="checkbox" class="mx-pk-c" data-id="'+p.id+'"'+(on(p.id)?' checked':'')+' style="width:20px;height:20px"><div class="grow"><b>'+esc(p.name.replace(/\s*isi\s*\d+/i,''))+'</b><span class="muted small num">'+rp(p.sell)+'</span></div><button class="btn sm" data-act="mx-p-edit" data-id="'+p.id+'">Ubah</button><button class="btn sm danger" data-act="p-del" data-id="'+p.id+'">Hapus</button></div>').join('')+(cc&&!items.length?'<div class="muted small">Belum ada menu di kategori ini.</div>':'')+'</div>'+
+    '<div class="list" id="mx-pk">'+items.map(p=>'<div class="item"><input type="checkbox" class="mx-pk-c" data-id="'+p.id+'"'+(on(p.id)?' checked':'')+' style="width:20px;height:20px"><div class="grow"><b>'+esc(p.name.replace(/\s*isi\s*\d+/i,''))+'</b><span class="muted small num">'+rp(p.sell)+'</span></div><button class="btn sm" data-act="mx-p-edit" data-id="'+p.id+'">Ubah</button><button class="btn sm danger" data-act="mx-p-del" data-id="'+p.id+'">Hapus</button></div>').join('')+(cc&&!items.length?'<div class="muted small">Belum ada menu di kategori ini.</div>':'')+'</div>'+
     (cc?'<button class="btn block" data-act="mx-p-add">+ Tambah pilihan isi</button>':'')+
     '<label class="row" style="gap:10px"><input type="checkbox" id="mx-on"'+(m.off?'':' checked')+' style="width:20px;height:20px"><span>Tampilkan di kasir</span></label>'+
     '<p class="muted small" style="margin:0">Perubahan otomatis dikirim ke semua cabang.</p><button class="btn primary block" data-act="mx-save">Simpan menu Mix</button>')}
@@ -2688,8 +2688,9 @@ const A={
     if(all.length&&all.length-ex.length<2)return toast('Pilih minimal 2 isi mix.');
     S.shop.mix=Object.assign({},S.shop.mix||{},{price,isi,cat:$('#mx-cat').value,name:$('#mx-name').value.trim().slice(0,40),off:!$('#mx-on').checked,excl:ex});mixPush();closeSheet();render();toast('Menu Mix tersimpan'+(BRN?' dan dikirim ke cabang.':'.'))},
   'mix-open':()=>{MX={q:1,c:{}};mixSheet()},
-  'mx-p-add':()=>{const cc=mixCat();if(!cc)return toast('Pilih kategori dulu.');productForm(null,{cat:{name:'',cat:cc,price:0,unit:'pcs'}})},
-  'mx-p-edit':e=>{const p=prod(e.dataset.id);if(p)productForm(p)},
+  'mx-p-add':()=>{const cc=mixCat();if(!cc)return toast('Pilih kategori dulu.');MXRET=mixDraft(true);productForm(null,{cat:{name:'',cat:cc,price:0,unit:'pcs'}})},
+  'mx-p-edit':e=>{const p=prod(e.dataset.id);if(p){MXRET=mixDraft(true);productForm(p)}},
+  'mx-p-del':e=>{const p=prod(e.dataset.id);if(!p)return;const back=mixDraft(true);confirmSheet('Hapus '+p.name+'?','Isi ini hilang dari daftar Mix dan katalog. Struk lama tetap tersimpan.','Hapus barang',()=>{S.products=S.products.filter(x=>x.id!==p.id);S.cart=S.cart.filter(c=>c.pid!==p.id);save();brAutoProd();render();toast('Barang dihapus.');mixEdit(back)},true)},
   'mx-q':e=>{MX.q=Math.max(1,Math.min(20,MX.q+(+e.dataset.d)));const need=MIX().isi*MX.q;let tot=Object.values(MX.c).reduce((a,v)=>a+v,0);if(tot>need){MX.c={}}mixSheet()},
   'mx-c':e=>{const id=e.dataset.id,d=+e.dataset.d;MX.c[id]=Math.max(0,(MX.c[id]||0)+d);if(!MX.c[id])delete MX.c[id];mixSheet()},
   'mx-add':()=>{const m=MIX(),need=m.isi*MX.q,tot=Object.values(MX.c).reduce((a,v)=>a+v,0);if(tot!==need)return;const per={};Object.keys(MX.c).forEach(id=>per[id]=MX.c[id]/MX.q);
@@ -2929,7 +2930,7 @@ const A={
   lunas:()=>{curSale.lunas=Date.now();save();closeSheet();render();toast('Kasbon '+(curSale.cust||'')+' ditandai lunas dan masuk kas hari ini.')},
   void:()=>needOwner(()=>{const s=curSale;confirmSheet('Batalkan transaksi '+s.no+'?','Stok barang dikembalikan dan struk ini tidak dihitung di laporan.','Batalkan transaksi',()=>{
     s.void=Date.now();s.items.forEach(i=>{const p=i.pid&&prod(i.pid),n=i.qty*(i.f||1)*pcsOf(p);if(i.mix)Object.keys(i.mix).forEach(id=>{const q=prod(id);if(q&&trk(q)){const m=pcsOf(q)>1?i.mix[id]*i.qty:i.mix[id]*i.qty/isiOf(q);q.stock=Math.round((q.stock+m)*10000)/10000}});if(p){p.stock+=n;S.moves.push({ts:Date.now(),pid:p.id,qty:n,type:'batal',ref:s.no})}});save();render();toast('Transaksi dibatalkan, stok dikembalikan.')},true)}),
-  'p-new':e=>{const o={code:e.dataset.code||'',name:e.dataset.name||'',tocart:!!e.dataset.tocart};productForm(null,o);productFormAfter(o)},
+  'p-new':e=>{MXRET=null;const o={code:e.dataset.code||'',name:e.dataset.name||'',tocart:!!e.dataset.tocart};productForm(null,o);productFormAfter(o)},
   'p-edit':e=>needOwner(()=>productForm(prod(e.dataset.id))),
   'pf-save':()=>saveProduct(),
   'cam-flip':()=>camFlip(),
@@ -2994,7 +2995,7 @@ document.addEventListener('change',ev=>{
   if(t.id==='foto-file'&&t.files[0]){const f=t.files[0];t.value='';const u=URL.createObjectURL(f);loadImg(u).then(im=>snapFoto(im)).catch(()=>toast('Foto ini tidak bisa dibaca.')).finally(()=>setTimeout(()=>URL.revokeObjectURL(u),2000))}
   if(t.dataset&&t.dataset.sq){const c=S.cart.find(x=>x.key===t.dataset.sq);if(c){c.qty=Math.max(0,num(t.value));cartSave();scanList()}}
   if(t.id==='st-auto'){S.shop.autoPrint=t.checked;save()}
-  if(t.id==='mx-cat'){mixEdit(mixDraft())}
+  if(t.id==='mx-cat'){mixEdit(mixDraft(false))}
   if(t.id==='mx-file'&&t.files[0]){shrinkFit(t.files[0],480,.85).then(u=>{S.shop.mix=Object.assign({},S.shop.mix||{},{img:u});mixPush();const ph=$('#mx-ph');if(ph)ph.innerHTML='<img src="'+u+'" alt="">';toast('Foto Mix tersimpan.')}).catch(()=>toast('Gambar ini tidak bisa dibaca.'));t.value=''}
   if(t.id==='st-logo-file'&&t.files[0]){shrinkFit(t.files[0],360,.92).then(u=>{S.shop.logo=u;save();logoPrep();if(view==='pengaturan')vAtur();toast('Logo tersimpan. Struk berikutnya memakai logo ini.');if(FX_SENNO()&&isMain()&&BRN)setTimeout(()=>brPushShopAll({logo:u},'Logo ikut dikirim'),1200)}).catch(()=>toast('Gambar ini tidak bisa dibaca.'));t.value=''}
   if(t.id==='st-qris-file'&&t.files[0]){shrinkFit(t.files[0],720,.9).then(u=>{S.shop.qris=u;save();if(view==='pengaturan')vAtur();toast('Gambar QRIS tersimpan.');if(FX_SENNO())setTimeout(()=>brPushShopAll({qris:u},'QRIS baru ikut dikirim'),1200)}).catch(()=>toast('Gambar ini tidak bisa dibaca. Coba gambar lain.'));t.value=''}
@@ -3856,7 +3857,8 @@ async function brProdSync(){if(!FX_SENNO()||!isMain()||!BRN||!S)return;try{if(aw
 A['reset-angka']=()=>needOwner(()=>resetAngkaSheet());
 A['reset-pdf']=()=>backupPdf();
 A['reset-go']=()=>{if((($('#rs-conf')||{}).value||'').trim()!=='RESET')return toast('Ketik RESET dulu untuk melanjutkan.');resetRun()};
-{const ps=A['pf-save'],pd=A['p-del'];A['pf-save']=e=>{const r=ps(e);brAutoProd();return r};if(pd)A['p-del']=e=>{const r=pd(e);brAutoProd();return r}}
+let MXRET=null;function mxReturn(){if(MXRET&&!$('#pf-name')){const d=MXRET;MXRET=null;setTimeout(()=>mixEdit(d),80)}}
+{const ps=A['pf-save'],pd=A['p-del'];A['pf-save']=e=>{const r=ps(e);brAutoProd();mxReturn();return r};if(pd)A['p-del']=e=>{const r=pd(e);brAutoProd();return r}}
 /* perbarui manual + otomatis tiap 20 detik (khusus @udangkejumassenno) */
 let SYNC_BUSY=false;
 async function syncNow(manual){if(!FX_SENNO()||!isAcc()||!S||SESS_LOST||SYNC_BUSY||FRAMED)return;if(navigator.onLine===false){if(manual)toast('Belum tersambung internet. Data tetap tersimpan di HP ini.');return}
