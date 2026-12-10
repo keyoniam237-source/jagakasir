@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v90';
+const APP_VER='jaga-kasir-v91';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1855,7 +1855,7 @@ function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengelu
 /* Senno: penjaga cabang wajib cek & koreksi stok; tersambung ke pemilik */
 let SKQ='';
 /* Senno: pengeluaran belanja harian di halaman Stok (cabang) */
-function exToday(){const k=dayKey(Date.now()),ps=S.pStart||0;return S.expenses.filter(e=>dayKey(e.ts)===k&&e.ts>=ps).sort((a,b)=>b.ts-a.ts)}
+function exToday(){const k=dayKey(Date.now());return S.expenses.filter(e=>dayKey(e.ts)===k).sort((a,b)=>b.ts-a.ts)}
 /* Senno: reset semua angka untuk uji lapangan (harga katalog, menu, staf, dan pengaturan tetap) */
 function resetAngka(){
   S.sales=[];S.closings=[];S.expenses=[];S.gudang=[];S.att=[];S.moves=[];S.pStart=0;S.modal={};S.stokCek=null;S.kirim=[];S.cart=[];S.orders=[];S.ctx={type:'',table:'',oid:''};
@@ -2226,7 +2226,7 @@ async function lockAfterShift(){WHO=brWho();BRUNLOCK=false;await Store.set(whoKe
 
 /* ---- tutup toko ---- */
 function shiftNow(){const k=dayKey(Date.now()),cl=(S.closings||[]).filter(c=>dayKey(c.ts)===k),last=cl[cl.length-1];
-  const since=S.pStart||(last?last.ts:new Date(new Date().setHours(0,0,0,0)).getTime()),start=last?last.counted:(S.modal[k]||0);
+  const since=last?last.ts:new Date(new Date().setHours(0,0,0,0)).getTime(),start=last?last.counted:(S.modal[k]||0);
   const ss=S.sales.filter(s=>s.ts>since),live=ss.filter(s=>!s.void),sum=f=>live.filter(f).reduce((a,s)=>a+s.total,0);
   const tunai=sum(s=>s.method==='tunai'),qris=sum(s=>s.method==='qris'),transfer=sum(s=>s.method==='transfer'),kasbon=sum(s=>s.method==='kasbon'),grab=sum(s=>s.method==='grab'),shopee=sum(s=>s.method==='shopee');
   const onl={};[['grab',grab],['shopee',shopee]].forEach(([k,v])=>{if(!v)return;const L=live.filter(s=>s.method===k),kom=L.reduce((a,s)=>a+(s.kom!=null?s.kom:Math.round(s.total*onlKom(k)/100)),0);onl[k]={n:L.length,o:v,p:onlKom(k),k:kom,net:v-kom}});
