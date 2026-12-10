@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v88';
+const APP_VER='jaga-kasir-v89';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1567,7 +1567,7 @@ function mixEdit(d){const m=Object.assign(MIX(),d||{});
     '<label class="f">Diambil dari kategori<select id="mx-cat">'+cats().map(c=>'<option'+(c.toLowerCase()===String(m.cat).toLowerCase()?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'+
     '<div class="mx-pk-h"><b>Pilihan isi mix</b><span class="muted small">'+(cc?'Centang menu yang boleh dipilih pembeli. Harga menu tampil di samping nama.':'Pilih kategori dulu.')+'</span></div>'+
     '<div class="list" id="mx-pk">'+items.map(p=>'<div class="item"><input type="checkbox" class="mx-pk-c" data-id="'+p.id+'"'+(on(p.id)?' checked':'')+' style="width:20px;height:20px"><div class="grow"><b>'+esc(p.name.replace(/\s*isi\s*\d+/i,''))+'</b><span class="muted small num">'+rp(p.sell)+'</span></div><button class="btn sm" data-act="mx-p-edit" data-id="'+p.id+'">Ubah</button><button class="btn sm danger" data-act="mx-p-del" data-id="'+p.id+'">Hapus</button></div>').join('')+(cc&&!items.length?'<div class="muted small">Belum ada menu di kategori ini.</div>':'')+'</div>'+
-    (cc?'<button class="btn block" data-act="mx-p-add">+ Tambah pilihan isi</button>':'')+
+    (cc?'<div class="mx-add"><input type="text" id="mx-an" placeholder="Nama isi, contoh: Lumpia Udang" autocomplete="off"><div class="two"><input type="text" inputmode="numeric" data-rp id="mx-as" placeholder="Harga jual" autocomplete="off"><input type="text" inputmode="numeric" id="mx-ast" placeholder="Stok awal" autocomplete="off"></div><button class="btn block" data-act="mx-p-add-go">+ Tambah pilihan isi</button></div>':'')+
     '<label class="row" style="gap:10px"><input type="checkbox" id="mx-on"'+(m.off?'':' checked')+' style="width:20px;height:20px"><span>Tampilkan di kasir</span></label>'+
     '<p class="muted small" style="margin:0">Perubahan otomatis dikirim ke semua cabang.</p><button class="btn primary block" data-act="mx-save">Simpan menu Mix</button>')}
 function mixPush(){save();if(BRN&&isMain())brPushShopAll({mix:S.shop.mix},'Menu Mix diperbarui')}
@@ -2688,7 +2688,11 @@ const A={
     if(all.length&&all.length-ex.length<2)return toast('Pilih minimal 2 isi mix.');
     S.shop.mix=Object.assign({},S.shop.mix||{},{price,isi,cat:$('#mx-cat').value,name:$('#mx-name').value.trim().slice(0,40),off:!$('#mx-on').checked,excl:ex});mixPush();closeSheet();render();toast('Menu Mix tersimpan'+(BRN?' dan dikirim ke cabang.':'.'))},
   'mix-open':()=>{MX={q:1,c:{}};mixSheet()},
-  'mx-p-add':()=>{const cc=mixCat();if(!cc)return toast('Pilih kategori dulu.');MXRET=mixDraft(true);productForm(null,{cat:{name:'',cat:cc,price:0,unit:'pcs'}})},
+  'mx-p-add-go':()=>{const cc=mixCat();if(!cc)return toast('Pilih kategori dulu.');const name=($('#mx-an').value||'').trim().slice(0,60),sell=num($('#mx-as').value),stock=parseInt($('#mx-ast').value,10)||0;
+    if(!name)return toast('Isi nama isi dulu.');if(!sell)return toast('Isi harga jual dulu.');
+    if(S.products.some(x=>x.cat===cc&&normN(x.name)===normN(name)))return toast('Isi dengan nama ini sudah ada.');
+    const d=mixDraft(true);const p={id:uid(),stock,code:'',name,cat:cc,buy:0,sell,min:5,unit:'pcs',img:'',sup:''};S.products.push(p);if(stock)S.moves.push({ts:Date.now(),pid:p.id,qty:stock,type:'masuk'});
+    save();brAutoProd();toast(name+' ditambah ke Mix.');mixEdit(d)},
   'mx-p-edit':e=>{const p=prod(e.dataset.id);if(p){MXRET=mixDraft(true);productForm(p)}},
   'mx-p-del':e=>{const p=prod(e.dataset.id);if(!p)return;const back=mixDraft(true);confirmSheet('Hapus '+p.name+'?','Isi ini hilang dari daftar Mix dan katalog. Struk lama tetap tersimpan.','Hapus barang',()=>{S.products=S.products.filter(x=>x.id!==p.id);S.cart=S.cart.filter(c=>c.pid!==p.id);save();brAutoProd();render();toast('Barang dihapus.');mixEdit(back)},true)},
   'mx-q':e=>{MX.q=Math.max(1,Math.min(20,MX.q+(+e.dataset.d)));const need=MIX().isi*MX.q;let tot=Object.values(MX.c).reduce((a,v)=>a+v,0);if(tot>need){MX.c={}}mixSheet()},
