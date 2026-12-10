@@ -778,6 +778,7 @@ input[type=date]{min-height:44px}
 .mn-chip b{font-size:13px;line-height:1.25}.mn-chip span{font-size:12px;color:var(--muted)}.mn-chip[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--bg)}
 .mix-tile .pic{background:linear-gradient(135deg,var(--gold),#E8D4A8);color:#0F1B2D}.mix-tile .pic .i{width:34px;height:34px}
 .mx-bar{position:relative;background:var(--bg);border-radius:10px;padding:8px 12px;overflow:hidden;font-size:13px}.mx-bar span{position:relative;z-index:1}.mx-bar i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--gold) 35%,transparent);transition:width .2s}
+.acal-h{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px;color:#6b7280;text-align:center}.acal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.acal-e{min-height:54px}.acal-d{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:54px;border:1px solid #e5e0d6;border-radius:10px;background:#fff;padding:4px 2px;cursor:pointer;font:inherit;color:inherit}.acal-d small{font-size:10px;color:#6b7280;line-height:1.2;text-align:center}.acal-d.has{background:#eef7f1;border-color:#9fd0ae}.acal-d.today{border:2px solid #0F1B2D}.acal-d.sel{box-shadow:0 0 0 2px #C9A86A inset}
 .rw-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rw-tools input[type=date]{flex:0 0 auto;width:auto;min-width:150px}.rw-tools input[type=search]{flex:1 1 220px;min-width:0}
 .seg.seg-wrap{flex-wrap:wrap;height:auto}.seg.seg-wrap button{flex:1 1 auto}.mix-th{background:linear-gradient(135deg,var(--gold),#E8D4A8);color:#0F1B2D;display:grid;place-items:center}.mix-th img{width:100%;height:100%;object-fit:cover}
 .wl-no{width:28px;height:28px;border-radius:9px;background:var(--gold);color:#0F1B2D;font-weight:800;display:grid;place-items:center;flex:none}.item.cur{border-color:var(--ink);background:var(--bg)}
@@ -851,7 +852,7 @@ const I={
 };
 const MARK=(cls)=>'<svg class="'+cls+'" viewBox="30 24 136 178" aria-hidden="true"><path d="M128 44 L152 30 V142 A56 56 0 0 1 40 142 V122 L64 110 V142 A32 32 0 0 0 128 142 Z" class="mk-a" mask="url(#jkm)"/><path d="M74 132 V84 L96 72 V132 Z" class="mk-a" mask="url(#jkm)"/><path d="M104 132 V64 L120 55 V132 Z" class="mk-b" mask="url(#jkm)"/><path d="M40 176 L152 114.4 V126.4 L40 188 Z" class="mk-b"/></svg>';
 I.stok=I.barang;
-const ico=n=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>';
+const ico=n=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+(I[n]||I[n==='akun'?'kalender':''])+'</svg>';
 
 /* ============ penyimpanan (IndexedDB -> localStorage -> memori) ============ */
 const Store={
@@ -881,7 +882,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v82';
+const APP_VER='jaga-kasir-v83';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1014,7 +1015,7 @@ function render(){
   wc.hidden=!WHO;if(WHO)wc.innerHTML=WHO.id==='_br'?ico('kunci')+esc(WHO.name):'Penjaga: '+esc(WHO.name);
   if(view==='cabang'&&!isMain())view='kasir';
   try{if(location.hash.slice(1)!==view&&location.hash!=='#pemilik')history.replaceState(null,'',location.pathname+location.search+'#'+view)}catch(e){}
-  ({kasir:vKasir,dapur:vDapur,barang:vBarang,riwayat:vRiwayat,laporan:vLaporan,pengaturan:vAtur,cabang:vCabang,stok:vStok,gudang:vGudang,gaji:vGaji})[view]();
+  ({kasir:vKasir,dapur:vDapur,barang:vBarang,riwayat:vRiwayat,laporan:vLaporan,pengaturan:vAtur,cabang:vCabang,stok:vStok,gudang:vGudang,gaji:vGaji,akun:vAkun})[view]();
   if((view==='barang'||view==='laporan')&&FX_SENNO()&&!isBr()&&!WHO){const vv=$('#view .wrap')||$('#view');if(vv)vv.insertAdjacentHTML('afterbegin','<div style="padding:0 0 10px">'+gdSeg(view)+'</div>')}
   if(view==='laporan'&&FX_SENNO()&&!isBr()&&!WHO){const vv=$('#view .wrap')||$('#view');if(vv)vv.insertAdjacentHTML('beforeend',gdRekapCard())}
   if(!CPH.at&&!CPH.busy&&!S.demo&&!RESTO())setTimeout(()=>catAutoCheck(),2500);
@@ -1095,17 +1096,37 @@ function cartHtml(){
     '<div class="muted small num">'+rp(p.price)+' / '+esc(p.unit)+(p.grosir?' · <span class="pill ok">harga grosir</span>':'')+(c.qty>p.stock?' · <span style="color:var(--bad)">stok tercatat '+p.stock+'</span>':'')+'</div>'+
     '<div class="qty"><button data-act="dec" data-id="'+esc(c.key)+'" aria-label="Kurangi">−</button><button class="qn num" data-act="qty-set" data-id="'+esc(c.key)+'" aria-label="Ubah jumlah, sekarang '+c.qty+'">'+c.qty+'</button><button data-act="inc" data-id="'+esc(c.key)+'" aria-label="Tambah">+</button></div>'+unitChips(c)+'</div>'}).join('');
 }
-/* Senno cabang: kartu absen hari ini — hadir dicatat langsung (PIN staf), tutup toko jadi jam pulang */
-function absenCard(){const l=S.staff||[],td=dayKey(Date.now()),today=atts().filter(a=>dayKey(a.in)===td);
-  return '<div class="card stack" id="absen-card"><div class="row"><h3 class="grow">'+ico('jam')+'Absen hari ini</h3></div>'+
-    '<div class="list">'+l.map(s=>{const open=attOpen(s.id)[0],done=!open&&today.filter(a=>a.sid===s.id&&a.out).slice(-1)[0];
-      const st=open?'<span class="pill ok num">Hadir sejak '+fmtTime(open.in)+'</span>':done?'<span class="pill info num">Sudah pulang '+fmtTime(done.out)+'</span>':'<span class="pill warn">Belum absen</span>';
-      const btn=open?'':'<button class="btn primary sm" data-act="who-pick" data-id="'+s.id+'">Hadir</button>';
-      return '<div class="item"><span class="th">'+esc(s.name.charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(s.name)+'</b><span class="small">'+st+'</span></div>'+btn+'</div>'}).join('')+'</div>'+
-    '<p class="muted small" style="margin:0">Absen hadir langsung tersimpan dan terkirim ke pemilik. Tutup toko otomatis mencatat jam pulang.</p></div>'}
+/* Senno cabang: halaman Akun — absen staf dan kalender kerja */
+let ACAL={y:0,m:0,sel:''};
+const attEnd=a=>a.out||(dayKey(a.in)===dayKey(Date.now())?Date.now():a.in);
+function akunStaffRows(){const l=S.staff||[],td=dayKey(Date.now()),today=atts().filter(a=>dayKey(a.in)===td);
+  return '<div class="list">'+l.map(s=>{const open=attOpen(s.id)[0],done=!open&&today.filter(a=>a.sid===s.id&&a.out).slice(-1)[0];
+    const st=open?'<span class="pill ok num">Hadir sejak '+fmtTime(open.in)+'</span>':done?'<span class="pill info num">Pulang '+fmtTime(done.out)+'</span>':'<span class="pill warn">Belum absen</span>';
+    const btn=open?'<button class="btn sm" data-act="att-out" data-id="'+s.id+'">Pulang</button>':'<button class="btn primary sm" data-act="who-pick" data-id="'+s.id+'">Hadir</button>';
+    return '<div class="item"><span class="th">'+esc(s.name.charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(s.name)+'</b><span class="small">'+st+'</span></div>'+btn+'</div>'}).join('')+'</div>'}
+function akunCalendar(){const now=new Date(),nowT=Date.now();if(!ACAL.y){ACAL.y=now.getFullYear();ACAL.m=now.getMonth()}
+  const y=ACAL.y,m=ACAL.m,first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),all=atts(),todayK=dayKey(nowT);
+  const info={};all.forEach(a=>{const k=dayKey(a.in);const d=info[k]=info[k]||{staff:new Set(),ms:0,rec:[]};d.staff.add(a.sid);d.ms+=attEnd(a)-a.in;d.rec.push(a)});
+  let cells='';for(let i=0;i<first;i++)cells+='<div class="acal-e"></div>';
+  for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),x=info[k],cls=['acal-d'];if(k===todayK)cls.push('today');if(x)cls.push('has');if(ACAL.sel===k)cls.push('sel');
+    cells+='<button class="'+cls.join(' ')+'" data-act="acal-day" data-k="'+k+'" aria-label="Tanggal '+d+'"><b>'+d+'</b>'+(x?'<small class="num">'+x.staff.size+' staf<br>'+durTxt(x.ms)+'</small>':'')+'</button>'}
+  const mon=new Date(y,m,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  const mAll=all.filter(a=>{const d=new Date(a.in);return d.getFullYear()===y&&d.getMonth()===m});
+  const days=new Set(mAll.map(a=>dayKey(a.in))).size, msT=mAll.reduce((t,a)=>t+attEnd(a)-a.in,0);
+  const sel=ACAL.sel&&info[ACAL.sel];
+  return '<div class="card stack"><div class="row"><button class="btn ghost sm" data-act="acal-nav" data-d="-1" aria-label="Bulan sebelumnya">‹</button><h3 class="grow" style="text-align:center;margin:0">'+esc(mon)+'</h3><button class="btn ghost sm" data-act="acal-nav" data-d="1" aria-label="Bulan berikutnya">›</button></div>'+
+    '<div class="acal-h">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="acal">'+cells+'</div>'+
+    '<div class="kv"><span>Hari kerja bulan ini</span><b class="num">'+days+' hari</b></div><div class="kv"><span>Total jam kerja</span><b class="num">'+durTxt(msT)+'</b></div>'+
+    (ACAL.sel?'<h3 style="margin:8px 0 0">'+esc(fmtDate(Date.parse(ACAL.sel+'T12:00:00')))+'</h3>'+(sel?'<div class="list">'+sel.rec.slice().sort((a,b)=>a.in-b.in).map(a=>'<div class="item"><div class="grow"><b>'+esc(a.n)+'</b><span class="muted small num">'+fmtTime(a.in)+' – '+(a.out?fmtTime(a.out):'masih kerja')+'</span></div><span class="num">'+durTxt(attEnd(a)-a.in)+'</span></div>').join('')+'</div>':'<div class="muted small">Tidak ada absen di tanggal ini.</div>'):'')+'</div>'}
+function vAkun(){
+  $('#view').innerHTML='<div class="wrap stack"><h2>Akun</h2>'+
+    '<div class="card stack"><div class="row"><h3 class="grow">'+ico('jam')+'Absen staf</h3></div>'+
+    ((S.staff||[]).length?akunStaffRows():'<div class="muted small">Belum ada staf. Tambahkan di menu Atur.</div>')+
+    '<p class="muted small" style="margin:0">Hadir dan pulang memakai PIN staf. Absen langsung terkirim ke pemilik untuk penggajian. Tutup toko juga mencatat jam pulang.</p></div>'+
+    akunCalendar()+'</div>';
+}
 function vKasir(){
   $('#view').innerHTML='<div class="kasir">'+
-  (isBr()&&FX_SENNO()&&(S.staff||[]).length?absenCard():'')+
   '<section class="stack">'+
     (!WHO&&plan()==='expired'?'<div class="note plan-note" style="border-color:var(--bad)"><div class="grow"><b>Masa coba sudah habis.</b> Data tetap aman. Pilih paket sekali bayar untuk lanjut berjualan.</div><button class="btn pay" data-act="upgrade">Pilih paket</button></div>':'')+
     catPhNote('kasir')+
@@ -2161,8 +2182,8 @@ let BRUNLOCK=false;
 async function setWho(st){WHO=st||null;BRUNLOCK=isBr()&&!st;await Store.set(whoKey(),st?st.id:'');if(WHO&&!STAFFV().includes(view))view='kasir';if(view==='dapur')view='kasir';render()}
 const tabsNow=()=>{const t=RESTO()?[['kasir','Kasir'],['barang','Menu'],['riwayat','Struk'],['laporan','Laporan'],['pengaturan','Atur']]:TABS;return isMain()?t.slice(0,-1).concat([['cabang','Cabang'],t[t.length-1]]):t};
 const OWNV=()=>FX_SENNO()&&isMain()&&BRN>0&&!WHO;   // Senno: pemilik hanya memantau, tidak berjualan
-const STAFFV=()=>FX_SENNO()&&isBr()?['kasir','riwayat','stok']:['kasir','riwayat'];
-const staffTabs=()=>{if(OWNV())return tabsNow().filter(t=>!['kasir','riwayat'].includes(t[0]));const t=WHO?tabsNow().filter(x=>['kasir','riwayat'].includes(x[0])):tabsNow().slice();if(FX_SENNO()&&isBr()){const i=t.findIndex(x=>x[0]==='riwayat');t.splice(i<0?t.length:i+1,0,['stok','Stok'])}return t};
+const STAFFV=()=>FX_SENNO()&&isBr()?['kasir','riwayat','stok','akun']:['kasir','riwayat'];
+const staffTabs=()=>{if(OWNV())return tabsNow().filter(t=>!['kasir','riwayat'].includes(t[0]));const t=WHO?tabsNow().filter(x=>['kasir','riwayat'].includes(x[0])):tabsNow().slice();if(FX_SENNO()&&isBr()){const i=t.findIndex(x=>x[0]==='riwayat');t.splice(i<0?t.length:i+1,0,['stok','Stok']);t.push(['akun','Akun'])}return t};
 function pinSheet(title,text,fn){sheet('<div class="hd"><h2>'+esc(title)+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">'+esc(text)+'</p>'+
   '<label class="f">'+(isBr()?'PIN / sandi':'PIN')+'<input type="password"'+(isBr()?' autocapitalize="off" spellcheck="false"':' inputmode="numeric"')+' id="pin-in" maxlength="12" autocomplete="off" autofocus></label><div class="lg-err" id="pin-err"></div><button class="btn primary block" data-act="pin-ok">Lanjut</button>');PINFN=fn}
 let PINFN=null;
@@ -2698,6 +2719,9 @@ const A={
     const id=uid();S.staff=S.staff||[];S.staff.push({id,name:n,h:await pinHash(id,pin)});save();vAtur();toast('Penjaga '+n+' ditambahkan.')},
   'staff-del':e=>{S.staff=(S.staff||[]).filter(x=>x.id!==e.dataset.id);save();vAtur()},
   'staff-mode':()=>needPlus(()=>staffPick()),
+  'att-out':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Pulang: '+st.name,'Masukkan PIN untuk mencatat jam pulang.',async pin=>{if(await pinHash(st.id,pin)!==st.h)return false;const a=attOpen(st.id)[0];if(a){a.out=Date.now();a.why='pulang';save();setTimeout(()=>brStatPush(true),300)}closeSheet();render();toast(st.name+' tercatat pulang.');return true})},
+  'acal-nav':e=>{let m=ACAL.m+(+e.dataset.d);let y=ACAL.y;if(m<0){m=11;y--}if(m>11){m=0;y++}ACAL={y,m,sel:''};vAkun()},
+  'acal-day':e=>{ACAL.sel=ACAL.sel===e.dataset.k?'':e.dataset.k;vAkun()},
   'close-shop':()=>needPlus(()=>closeShopSheet()),
   upgrade:()=>upgradeSheet(),
   'pk-req':e=>payRequest(e.dataset.k),
