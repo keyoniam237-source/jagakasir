@@ -849,7 +849,7 @@ const I={
   pengaturan:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   scan:'<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M17 9v6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', kirim:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>', users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2c2.1.7 3.5 2.6 3.5 5.8"/>', peta:'<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>', uang:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>', masuk:'<path d="M3 13l2.5-8h13L21 13v6H3z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>', keluar:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>', cari:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
-  print:'<path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>', camera:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>', tap:'<path d="M9 11V5a2 2 0 0 1 4 0v5l4 1a2 2 0 0 1 1.5 2.3L17.5 20H10l-4-5 1.2-1.2a1.5 1.5 0 0 1 1.8-.2z"/>', trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
+  pensil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>', print:'<path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>', camera:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>', tap:'<path d="M9 11V5a2 2 0 0 1 4 0v5l4 1a2 2 0 0 1 1.5 2.3L17.5 20H10l-4-5 1.2-1.2a1.5 1.5 0 0 1 1.8-.2z"/>', trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
 };
 const MARK=(cls)=>'<svg class="'+cls+'" viewBox="30 24 136 178" aria-hidden="true"><path d="M128 44 L152 30 V142 A56 56 0 0 1 40 142 V122 L64 110 V142 A32 32 0 0 0 128 142 Z" class="mk-a" mask="url(#jkm)"/><path d="M74 132 V84 L96 72 V132 Z" class="mk-a" mask="url(#jkm)"/><path d="M104 132 V64 L120 55 V132 Z" class="mk-b" mask="url(#jkm)"/><path d="M40 176 L152 114.4 V126.4 L40 188 Z" class="mk-b"/></svg>';
 I.stok=I.barang;
@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v106';
+const APP_VER='jaga-kasir-v107';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2637,8 +2637,10 @@ let bmode='menu';
 function bahanHtml(){const l=bahan().slice().sort((a,b)=>a.name.localeCompare(b.name));
   return '<div class="row"><p class="muted small grow" style="margin:0">Bahan berkurang otomatis setiap menu terjual, sesuai resep di tiap menu.</p><button class="btn primary" data-act="bh-new">'+ico('plus')+'Tambah bahan</button></div>'+
     '<div class="card"><div class="list">'+(l.length?l.map(b=>{const used=S.products.filter(p=>(p.rcp||[]).some(r=>r.b===b.id)).length;
-      return '<button class="item" data-act="bh-edit" data-id="'+b.id+'"><div class="grow"><b>'+esc(b.name)+'</b><span class="muted small">'+(used?'Dipakai di '+used+' menu':'Belum dipakai di resep')+(b.buy?' · '+rp(b.buy)+' / '+esc(b.unit):'')+'</span></div>'+
-      '<div class="r"><div class="num" style="font-weight:700">'+fq(b.stock)+' '+esc(b.unit)+'</div><div class="small">'+(b.stock<=0?'<span class="pill bad">Habis</span>':b.stock<=b.min?'<span class="pill warn">Menipis</span>':'<span class="pill ok">Aman</span>')+'</div></div></button>'}).join(''):'<div class="empty">Belum ada bahan baku.<br>Tambahkan bahan seperti beras, telur, minyak, gula, kopi.</div>')+'</div></div>'}
+      return '<div class="item"><div class="grow"><b>'+esc(b.name)+'</b><span class="muted small">'+(used?'Dipakai di '+used+' menu':'Belum dipakai di resep')+(b.buy?' · '+rp(b.buy)+' / '+esc(b.unit):'')+'</span></div>'+
+      '<div class="r"><div class="num" style="font-weight:700">'+fq(b.stock)+' '+esc(b.unit)+'</div><div class="small">'+(b.stock<=0?'<span class="pill bad">Habis</span>':b.stock<=b.min?'<span class="pill warn">Menipis</span>':'<span class="pill ok">Aman</span>')+'</div></div>'+
+      '<button class="btn ghost sm" data-act="bh-edit" data-id="'+b.id+'" aria-label="Ubah '+esc(b.name)+'" title="Ubah">'+ico('pensil')+'</button>'+
+      '<button class="btn ghost sm" data-act="bh-del" data-id="'+b.id+'" aria-label="Hapus '+esc(b.name)+'" title="Hapus">'+ico('x')+'</button></div>'}).join(''):'<div class="empty">Belum ada bahan baku.<br>Tambahkan bahan seperti beras, telur, minyak, gula, kopi.</div>')+'</div></div>'}
 function bahanForm(id){const b=bhn(id)||{id:'',name:'',unit:'gram',stock:0,min:0,buy:0};
   sheet('<div class="hd"><h2>'+(b.id?'Ubah bahan':'Tambah bahan')+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><input type="hidden" id="bh-id" value="'+esc(b.id)+'">'+
     '<label class="f">Nama bahan<input type="text" id="bh-name" value="'+esc(b.name)+'" placeholder="Contoh: Beras, Telur, Kopi bubuk" autocomplete="off"></label>'+
