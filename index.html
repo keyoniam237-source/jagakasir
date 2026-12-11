@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v99';
+const APP_VER='jaga-kasir-v100';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1004,12 +1004,15 @@ function appIconSync(){
   if(ml){ml.href=url}else{const l=document.createElement('link');l.rel='manifest';l.href=url;head.appendChild(l)}
   [['icon',d192,'192x192'],['apple-touch-icon',appleHref,'180x180']].forEach(([rel,href,sz])=>{const l=document.createElement('link');l.rel=rel;l.href=href;l.setAttribute('data-jk-app','1');if(rel==='icon'){l.type='image/png';l.sizes=sz}head.appendChild(l)});
 }
-// Stok katalog pemilik dikosongkan tiap hari jam 02:00 WIB (hari stok = jam 02:00 ke 02:00)
+// Stok katalog pemilik dikosongkan tiap hari jam 02:00 WIB.
+// Kalau sejak jam 02:00 belum ada stok masuk/koreksi, reset dijalankan (termasuk saat pertama kali update).
 function dailyStockReset(){
-  const day=dayKey(Date.now()-2*3600e3);
-  if(!S||S.stokDay===day)return;
-  const first=!S.stokDay;S.stokDay=day;
-  if(!first&&FX_SENNO()&&!isBr()){S.products.forEach(p=>{if(trk(p))p.stock=0})}
+  if(!S||!FX_SENNO()||isBr())return;
+  const cutoff=new Date(dayKey(Date.now()-2*3600e3)+'T02:00:00').getTime();
+  if((S.stokReset||0)>=cutoff)return;
+  const entered=(S.moves||[]).some(m=>(m.type==='masuk'||m.type==='koreksi')&&m.ts>=cutoff);
+  S.stokReset=Date.now();
+  if(!entered)S.products.forEach(p=>{if(trk(p))p.stock=0});
   save();
 }
 function render(){
