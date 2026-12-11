@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v93';
+const APP_VER='jaga-kasir-v94';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1127,9 +1127,8 @@ function petiCard(){const k=dayKey(Date.now()),today=(S.peti||[]).filter(x=>dayK
     '<p class="muted small" style="margin:0">Isi terakhir jadi modal awal laci di tutup toko. Setelah tutup toko, jumlah yang dihitung jadi awal shift berikutnya kecuali ada isi peti baru.</p></div>'}
 function vReseller(){
   const mk=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)},cur=mk(Date.now()),R=S.resel||[];
-  const months=[];for(let i=0;i<6;i++){const d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1);months.push({k:d.getFullYear()+'-'+pad(d.getMonth()+1),label:d.toLocaleDateString('id-ID',{month:'long',year:'numeric'})})}
-  const sales=S.sales.filter(x=>!x.void);
-  const rows=months.map(m=>{const rr=R.filter(x=>mk(x.ts)===m.k),ss=sales.filter(x=>mk(x.ts)===m.k);return Object.assign(m,{rn:rr.length,rt:rr.reduce((a,x)=>a+x.total,0),st:ss.reduce((a,x)=>a+x.total,0)})});
+  const months=[];for(let i=0;i<6;i++){const d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1),e=new Date(d.getFullYear(),d.getMonth()+1,1);months.push({k:d.getFullYear()+'-'+pad(d.getMonth()+1),label:d.toLocaleDateString('id-ID',{month:'long',year:'numeric'}),f:d.getTime(),e:e.getTime()})}
+  const rows=months.map(m=>{const rr=R.filter(x=>x.ts>=m.f&&x.ts<m.e);return Object.assign(m,{rn:rr.length,rt:rr.reduce((a,x)=>a+x.total,0),st:tokoOmzet(m.f,m.e)})});
   const list=R.filter(x=>mk(x.ts)===cur).slice().reverse();
   $('#view').innerHTML='<div class="wrap stack"><h2>Reseller</h2>'+
     '<div class="card stack"><h3 style="margin:0">Catat penjualan reseller</h3><p class="muted small" style="margin:0">Tanpa katalog. Isi harga dan jumlah, total dihitung otomatis.</p>'+
@@ -1805,6 +1804,10 @@ function vRiwayat(){
 
 /* ============ LAPORAN ============ */
 let lp=7;
+const reselIn=(f,e)=>(S.resel||[]).filter(x=>x.ts>=f&&x.ts<e);
+function tokoOmzet(f,e){const sts=brStores().filter(x=>x.active&&!(x.main&&OWNV()&&!Object.keys((x.st&&x.st.days)||{}).length));
+  if(BRD.data&&sts.length)return sts.reduce((a,x)=>a+brSum(x.st,f,e).o,0);
+  return S.sales.filter(s=>!s.void&&s.ts>=f&&s.ts<e).reduce((a,s)=>a+s.total,0)}
 function report(days){
   const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-(days-1));
   const ss=liveSales().filter(s=>s.ts>=start.getTime());
@@ -1813,6 +1816,7 @@ function report(days){
   ss.forEach(s=>{r.omzet+=s.total;r.laba+=s.items.reduce((a,i)=>a+(i.price-(i.buy||0))*i.qty,0)-s.disc;r.by[s.method]=(r.by[s.method]||0)+s.total;
     perDay[dayKey(s.ts)]=(perDay[dayKey(s.ts)]||0)+s.total;
     s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,t=r.top[tk]=r.top[tk]||{name:i.name,qty:0,total:0};t.qty+=i.qty;t.total+=i.qty*i.price})});
+  reselIn(start.getTime(),Infinity).forEach(x=>{r.omzet+=x.total;r.n+=1;const k=dayKey(x.ts);perDay[k]=(perDay[k]||0)+x.total});
   for(let d=0;d<days;d++){const x=new Date(start);x.setDate(start.getDate()+d);r.series.push({d:x,v:perDay[dayKey(x.getTime())]||0})}
   r.keluar=S.expenses.filter(e=>e.ts>=start.getTime()).reduce((a,e)=>a+e.amount,0);
   r.topList=Object.values(r.top).sort((a,b)=>b.qty-a.qty).slice(0,5);
@@ -1849,6 +1853,7 @@ function lapAllData(){const R=brRange(lp),st=brStores().filter(x=>x.active&&!(x.
     brTop(x.st,R).forEach(t=>{const y=r.top[t.n]=r.top[t.n]||{name:t.n,qty:0,total:0};y.qty+=t.q;y.total+=t.o});
     const td=brSum(x.st,d0,d0+BR_DAYMS),cl=((x.st&&x.st.closings)||[])[0];
     r.rows.push({s:x,c,td,cl:cl&&dayKey(cl.ts)===dayKey(Date.now())?cl:null,stAt:x.stAt})});
+  reselIn(R.from,R.to).forEach(x=>{r.omzet+=x.total;r.n+=1;const k=dayKey(x.ts);r.series.forEach(p=>{if(dayKey(p.d.getTime())===k)p.v+=x.total})});
   r.topList=Object.values(r.top).sort((a,b)=>b.qty-a.qty).slice(0,5);return r}
 function vLaporanAll(){
   if(!BRD.data){if(!BRD.busy)brdLoad(true);$('#view').innerHTML='<div class="wrap stack"><div class="row"><h2 class="grow">Laporan penjualan</h2></div>'+lapSeg()+(BRD.err?'<div class="card stack"><p class="muted" style="margin:0">'+esc(BRD.err)+'</p><div><button class="btn primary" data-act="brd-load">'+ico('ulang')+'Coba lagi</button></div></div>':'<div class="br-skel"><i></i><i></i><i></i></div>')+'</div>';return}
@@ -1872,6 +1877,8 @@ function vLaporanAll(){
 function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengeluaran','Transaksi','Tunai','QRIS','Transfer','Kasbon','Batal']],R=brRange(lp);
   brStores().filter(x=>x.active).forEach(x=>{const d=(x.st&&x.st.days)||{};Object.keys(d).sort().forEach(k=>{const t=new Date(k+'T00:00:00').getTime();if(t<R.from||t>=R.to)return;const y=d[k],m=y.m||{};
     rows.push([k,x.name,y.o||0,y.l||0,y.k||0,y.n||0,m.tunai||0,m.qris||0,m.transfer||0,m.kasbon||0,y.v||0])})});
+  const RS={};reselIn(R.from,R.to).forEach(x=>{const k=dayKey(x.ts);RS[k]=RS[k]||{o:0,n:0};RS[k].o+=x.total;RS[k].n+=1});
+  Object.keys(RS).sort().forEach(k=>rows.push([k,'Reseller (tanpa laba kotor)',RS[k].o,0,0,RS[k].n,0,0,0,0,0]));
   return rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n')}
 /* Senno: penjaga cabang wajib cek & koreksi stok; tersambung ke pemilik */
 let SKQ='';
