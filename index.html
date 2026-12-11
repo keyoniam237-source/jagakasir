@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v105';
+const APP_VER='jaga-kasir-v106';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1819,7 +1819,7 @@ function vRiwayat(){
 }
 
 /* ============ LAPORAN ============ */
-let lp=7;
+let lp=1;
 const reselIn=(f,e)=>(S.resel||[]).filter(x=>x.ts>=f&&x.ts<e);
 function tokoOmzet(f,e){const sts=brStores().filter(x=>x.active&&!(x.main&&OWNV()&&!Object.keys((x.st&&x.st.days)||{}).length));
   if(BRD.data&&sts.length)return sts.reduce((a,x)=>a+brSum(x.st,f,e).o,0);
