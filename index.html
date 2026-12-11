@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v100';
+const APP_VER='jaga-kasir-v101';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1055,7 +1055,7 @@ function pickList(){
 const pcsOf=p=>FX_SENNO()&&p&&p.pcs>1?p.pcs:1;
 /* Senno: menu ShopeeFood/GrabFood bisa mengambil stok dari menu asli (mis. snack) */
 const PLATF=p=>FX_SENNO()&&/^(shopeefood|grabfood)$/i.test(((p&&p.cat)||'').trim());
-const stkP=p=>{if(!PLATF(p))return p;const s=p.link&&prod(p.link);return s&&!PLATF(s)?s:p};
+const stkP=p=>{const s=p&&p.link&&prod(p.link);return s&&s.id!==p.id&&!PLATF(s)?s:p};
 const su=p=>pcsOf(p)>1?'pcs':((p&&p.unit)||'pcs');
 function pcsFix(){if(!FX_SENNO()||!S)return;let n=0;S.products.forEach(p=>{if(pcsOf(p)>1&&p.stock%1){p.stock=Math.round(p.stock);n++}});if(n){save();render()}}
 const MIX=()=>Object.assign({price:10000,isi:4,cat:'SNACK'},(S.shop&&S.shop.mix)||{});
@@ -1724,7 +1724,7 @@ function productForm(p,opt){
     '<label class="f">Kode barcode (kosongkan jika tidak ada)<span class="row" style="flex-wrap:nowrap"><input class="grow" type="text" inputmode="numeric" id="pf-code" value="'+esc(p.code)+'" autocomplete="off"><button class="btn" type="button" data-act="pf-scan">'+ico('scan')+'Scan</button></span></label>'+
     '<div class="two"><label class="f">'+(RESTO()?'Kategori (Makanan, Minuman, ...)':'Jenis barang')+'<input type="text" id="pf-cat" list="pf-cats" value="'+esc(p.cat)+'" autocomplete="off"><datalist id="pf-cats">'+(FX_SENNO()&&RESTO()?[...new Set(cats.concat(['ShopeeFood','GrabFood']))]:cats).map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></label>'+
     '<label class="f">Dijual per'+unitPick('pf',p.unit,p.uq)+'</label></div>'+
-    (FX_SENNO()&&RESTO()?'<label class="f">Stok diambil dari menu (khusus ShopeeFood/GrabFood)<select id="pf-link"><option value="">Stok sendiri (tidak terhubung)</option>'+S.products.filter(x=>!PLATF(x)&&x.id!==p.id).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+x.id+'"'+(p.link===x.id?' selected':'')+'>'+esc(x.name)+(x.pcs>1?' (pcs)':'')+'</option>').join('')+'</select><span class="muted small">Isi di menu ini akan dipakai, dan penjualan ShopeeFood/GrabFood mengurangi stok menu yang dipilih.</span></label>':'')+
+    (FX_SENNO()&&RESTO()?'<label class="f">Stok diambil dari menu<select id="pf-link"><option value="">Stok sendiri (tidak terhubung)</option>'+S.products.filter(x=>!PLATF(x)&&x.id!==p.id).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+x.id+'"'+(p.link===x.id?' selected':'')+'>'+esc(x.name)+(x.pcs>1?' (pcs)':'')+'</option>').join('')+'</select><span class="muted small">Penjualan menu ini mengurangi stok menu yang dipilih.</span></label>':'')+
     '<label class="f">Supplier (opsional)<select id="pf-sup"><option value="">Belum dipilih</option>'+sups().map(x=>'<option value="'+x.id+'"'+(p.sup===x.id?' selected':'')+'>'+esc(supLabel(x))+'</option>').join('')+'</select>'+(sups().length?'':'<span class="muted small">Tambah kontak di Barang → Kontak supplier.</span>')+'</label>'+
     '<div class="two"><label class="f"><span>Harga beli <span class="muted pf-per">per '+esc(fmtQ(p.uq||1)+' '+(p.unit||'pcs'))+'</span></span><input type="text" inputmode="numeric" data-rp id="pf-buy" value="'+(p.buy?fmt(p.buy):'')+'" placeholder="0" autocomplete="off"></label>'+
     '<label class="f"><span>Harga jual <span class="muted pf-per">per '+esc(fmtQ(p.uq||1)+' '+(p.unit||'pcs'))+'</span></span><input type="text" inputmode="numeric" data-rp id="pf-sell" value="'+(p.sell?fmt(p.sell):'')+'" placeholder="0" autocomplete="off"></label></div>'+
