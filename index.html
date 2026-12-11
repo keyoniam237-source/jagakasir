@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v107';
+const APP_VER='jaga-kasir-v108';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3091,7 +3091,7 @@ Object.assign(A,{
   'kt-st':e=>{const t=tickets().find(x=>x.id===e.dataset.id);if(t){t.st=e.dataset.st;t['at_'+t.st]=Date.now();save();vDapur()}},
   'kt-print':e=>{const t=tickets().find(x=>x.id===e.dataset.id);if(t)printKitchen(t).then(()=>toast('Struk dapur dicetak.')).catch(()=>toast('Printer belum tersambung.'))},
   'bm':e=>{bmode=e.dataset.m;vBarang()},
-  'bh-new':()=>bahanForm(''), 'bh-edit':e=>bahanForm(e.dataset.id), 'bh-save':()=>bahanSave(), 'bh-in':e=>bahanIn(e.dataset.id),
+  'bh-new':()=>bahanForm(''), 'kv-dif':e=>kvDifSheet(e.dataset.id), 'bh-edit':e=>bahanForm(e.dataset.id), 'bh-save':()=>bahanSave(), 'bh-in':e=>bahanIn(e.dataset.id),
   'bi-save':()=>{const b=bhn($('#bi-id').value),n=pnum($('#bi-q').value);if(!b||!(n>0))return toast('Isi jumlah masuk.');b.stock=Math.round((b.stock+n)*100)/100;S.moves.push({ts:Date.now(),bid:b.id,qty:n,type:'masuk'});save();closeSheet();render();toast(b.name+' bertambah '+fq(n)+' '+b.unit+'.')},
   'bh-del':e=>{const b=bhn(e.dataset.id);if(!b)return;confirmSheet('Hapus '+b.name+'?','Bahan ini juga dihapus dari resep menu.','Hapus',()=>{S.bahan=bahan().filter(x=>x.id!==b.id);S.products.forEach(p=>{if(p.rcp)p.rcp=p.rcp.filter(r=>r.b!==b.id)});save();render();if(typeof brAutoProd==='function')brAutoProd()},true)},
   'pv-add':()=>$('#pf-vars').insertAdjacentHTML('beforeend',optRow('vrow')),
@@ -3147,7 +3147,7 @@ function brStatsBuild(){
     closings:(S.closings||[]).slice(-6).reverse().map(c=>({ts:c.ts,by:c.by,o:c.omzet,n:c.n,c:c.counted,e:c.expected,d:c.diff,note:c.note||'',st:c.stock?c.stock.slice(0,80):undefined,t:c.tunai,q:c.qris,tf:c.transfer,k:c.keluar,att:c.att,on:c.online,ex:c.ex})),
     who:WHO&&WHO.id!=='_br'?WHO.name:'',staff:(S.staff||[]).map(x=>({id:x.id,n:x.name})),
     debt:S.sales.filter(s=>s.method==='kasbon'&&!s.lunas&&!s.void).reduce((a,s)=>a+s.total,0),
-    ck:S.stokCek||null,kp:(S.kirim||[]).filter(k=>!k.done).length,kv:(S.kirim||[]).filter(k=>k.done).slice(-5).reverse().map(k=>({ts:k.ts,done:k.done,by:k.by,n:k.ops.length,dif:(k.dif||[]).slice(0,10)})),np:S.products.length,last:live.length?live[live.length-1].ts:0,dirty:!!Sync.dirty,ver:APP_VER,plan:plan(),keep:BR_KEEP}
+    ck:S.stokCek||null,kp:(S.kirim||[]).filter(k=>!k.done).length,kv:(S.kirim||[]).filter(k=>k.done).slice(-5).reverse().map(k=>({ts:k.ts,done:k.done,by:k.by,n:k.ops.length,dif:(k.dif||[]).slice(0,50)})),np:S.products.length,last:live.length?live[live.length-1].ts:0,dirty:!!Sync.dirty,ver:APP_VER,plan:plan(),keep:BR_KEEP}
 }
 const BR_KEEP=92;   // ringkasan harian 3 bulan
 const BRSB={at:0,n:-1,st:null};
@@ -3691,8 +3691,13 @@ function brLink(code){return location.origin+location.pathname+'?cabang='+encode
 /* Senno: dasbor cabang sederhana + akses akun cabang untuk pemilik */
 const brAkses=()=>S.brAkses||(S.brAkses={});
 let BRPV={},BRQ='';
-function brKvLine(st){if(!st)return '';if(st.kp)return '<span class="bc-tag warn">'+ico('kirim')+st.kp+' kiriman belum diverifikasi</span>';const k=(st.kv||[])[0];if(!k||Date.now()-k.done>3*864e5)return '';
-  return k.dif&&k.dif.length?'<span class="bc-tag bad">'+ico('peringatan')+'Kiriman selisih '+k.dif.length+' barang</span>':'<span class="bc-tag ok">'+ico('check')+'Kiriman diterima sesuai</span>'}
+// Rincian selisih kiriman per barang: dikirim, diterima, dan selisihnya
+function kvDifSheet(id){const s=brStores().find(x=>x.id===id);const k=((s&&s.st&&s.st.kv)||[])[0];
+  if(!s||!k||!(k.dif&&k.dif.length))return toast('Tidak ada selisih kiriman.');
+  const rows=k.dif.map(d=>{const df=(d.r||0)-(d.s||0);return '<div class="kv"><span class="grow"><b>'+esc(d.n||'?')+'</b><span class="muted small">dikirim '+fq(d.s||0)+' · diterima '+fq(d.r||0)+'</span></span><b class="num" style="color:'+(df<0?'var(--bad)':'var(--warn)')+'">'+(df>0?'+':'')+fq(df)+'</b></div>'}).join('');
+  sheet('<div class="hd"><h2>Selisih kiriman</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">'+esc(s.name)+(k.done?' · diverifikasi '+fmtDate(k.done)+' '+fmtTime(k.done):'')+(k.by?' oleh '+esc(k.by):'')+'</p>'+rows+'<p class="muted small" style="margin:0">Selisih = jumlah diterima dikurangi jumlah dikirim. Minus berarti kurang, plus berarti lebih.</p>')}
+function brKvLine(st,id){if(!st)return '';if(st.kp)return '<span class="bc-tag warn">'+ico('kirim')+st.kp+' kiriman belum diverifikasi</span>';const k=(st.kv||[])[0];if(!k||Date.now()-k.done>3*864e5)return '';
+  return k.dif&&k.dif.length?'<button class="bc-tag bad" data-act="kv-dif" data-id="'+esc(id||'')+'" title="Lihat selisih">'+ico('peringatan')+'Kiriman selisih '+k.dif.length+' barang</button>':'<span class="bc-tag ok">'+ico('check')+'Kiriman diterima sesuai</span>'}
 const BCP=[['#0d9488','#ccfbf1'],['#ea580c','#ffedd5'],['#7c3aed','#ede9fe'],['#db2777','#fce7f3'],['#2563eb','#dbeafe'],['#ca8a04','#fef3c7'],['#16a34a','#dcfce7'],['#dc2626','#fee2e2']];
 function vCabangSimple(){const R=brRange(1),all=brStores().filter(x=>x.active&&!x.main),q=BRQ.toLowerCase();
   const rows=all.map(s=>({s,c:brSum(s.st,R.from,R.to),ss:brStatus(s)})).sort((a,b)=>b.c.o-a.c.o);
@@ -3707,7 +3712,7 @@ function vCabangSimple(){const R=brRange(1),all=brStores().filter(x=>x.active&&!
       return '<div class="bc" style="--ac:'+bp[0]+';--ab:'+bp[1]+'">'+
         '<button class="bc-hd" data-act="br-open" data-id="'+s.id+'"><span class="bc-ic" style="background:'+s.col+'">'+esc((s.name||'?').replace(/^cabang\s+/i,'').slice(0,2).toUpperCase())+'</span><span class="grow"><b>'+esc(s.name)+'</b><span class="br-st '+x.ss.c+'"><i></i>'+esc(x.ss.t)+'</span></span>'+ico('kanan')+'</button>'+
         '<div class="bc-num"><div><small>Omzet</small><b class="num">'+rp(x.c.o)+'</b></div><div><small>Transaksi</small><b class="num">'+x.c.n+'</b></div><div><small>Laba</small><b class="num">'+rp(x.c.l)+'</b></div></div>'+
-        '<div class="bc-tags"><span class="bc-tag '+(ckOk?'ok':'warn')+'">'+ico(ckOk?'check':'barang')+(ckOk?'Stok dicek '+fmtTime(ck.ts):'Stok belum dicek')+'</span>'+brKvLine(st)+
+        '<div class="bc-tags"><span class="bc-tag '+(ckOk?'ok':'warn')+'">'+ico(ckOk?'check':'barang')+(ckOk?'Stok dicek '+fmtTime(ck.ts):'Stok belum dicek')+'</span>'+brKvLine(st,s.id)+
           (bk.q?'<span class="bc-tag '+(bk.b>=bk.q?'ok':'warn')+'">'+ico('camera')+'Bukti '+bk.b+'/'+bk.q+'</span>':'')+(st.nout?'<span class="bc-tag bad">'+st.nout+' habis</span>':'')+'</div>'+
         '<div class="bc-act"><button data-act="br-akses" data-id="'+s.id+'">'+ico('kunci')+'Akses</button><button data-act="br-stock" data-id="'+s.id+'">'+ico('barang')+'Stok</button><button data-act="br-push" data-id="'+s.id+'">'+ico('kirim')+'Menu</button><button data-act="br-edit" data-id="'+s.id+'">'+ico('pengaturan')+'Ubah</button></div></div>'}).join(''):'<div class="empty">Tidak ada cabang yang cocok.</div>')+'</div>'+
     '<div class="card"><h3 style="margin-bottom:4px">Transaksi terbaru</h3><div class="list">'+(feed.length?feed.slice(0,6).map(t=>'<div class="item"><span class="br-dot" style="background:'+t.s.col+'"></span><div class="grow"><b class="num">'+rp(t.t)+'</b><div class="muted small">'+t.q+' barang · '+esc(brM(t.m))+' · '+esc(t.s.name)+(t.by?' · '+esc(t.by):'')+'</div>'+brBkTag(t)+'</div><span class="muted small num">'+(dayKey(t.ts)===dayKey(Date.now())?fmtTime(t.ts):fmtDate(t.ts))+'</span></div>').join(''):'<div class="empty">Belum ada transaksi.</div>')+'</div></div>'+
