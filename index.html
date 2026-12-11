@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v95';
+const APP_VER='jaga-kasir-v96';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1781,9 +1781,11 @@ function vRiwayat(){
   const debt=openDebt(), dsum=debt.reduce((a,s)=>a+s.total,0);
   if(FX_SENNO()&&!['semua','tunai','qris','transfer','grab','shopee'].includes(rf))rf='semua';
   let all=(FX_SENNO()&&rf!=='semua'?S.sales.filter(x=>x.method===rf):rf==='kasbon'?debt:rf==='cetak'?pending():rf==='bukti'?S.sales.filter(pbkNeed):S.sales).slice().sort((a,b)=>b.ts-a.ts);
+  const todayK=dayKey(Date.now());
   if(RWD)all=all.filter(s=>dayKey(s.ts)===RWD);
+  else if(!RWQ&&(rf==='semua'||['tunai','qris','transfer','grab','shopee'].includes(rf)))all=all.filter(s=>dayKey(s.ts)===todayK);
   if(RWQ){const q=normN(RWQ);all=all.filter(s=>rwHay(s).includes(q))}
-  const l=(RWD||RWQ)?all:all.slice(0,rlimit);
+  const l=RWQ?all:all.slice(0,rlimit);
   let h='',cur='';
   l.forEach(s=>{const k=dayKey(s.ts);if(k!==cur){cur=k;const d=new Date(s.ts);h+='<div class="day">'+(k===dayKey(Date.now())?'Hari ini':HARI[d.getDay()]+', '+fmtDate(s.ts))+'</div>'}
     h+='<button class="item" data-act="struk" data-id="'+s.id+'"><div class="grow"><b class="num"'+(s.void?' style="text-decoration:line-through"':'')+'>'+fmtTime(s.ts)+' · No '+esc(s.no)+'</b><span class="muted small">'+s.items.reduce((a,i)=>a+i.qty,0)+' barang · '+esc(mLabel(s))+'</span></div>'+
@@ -1792,7 +1794,7 @@ function vRiwayat(){
   if(rf==='kasbon'&&debt.length){const g={};debt.forEach(s=>{const k=s.cust||'Tanpa nama';g[k]=g[k]||{n:0,t:0};g[k].n++;g[k].t+=s.total});
     top='<div class="card"><h3 style="margin-bottom:4px">Utang per pelanggan</h3><div class="list">'+Object.keys(g).sort((a,b)=>g[b].t-g[a].t).map(k=>'<div class="item"><div class="grow"><b>'+esc(k)+'</b><span class="muted small">'+g[k].n+' struk belum lunas</span></div><div class="r num" style="font-weight:700">'+rp(g[k].t)+'</div><button class="btn" data-act="kb-wa" data-cust="'+esc(k)+'">Ingatkan</button><button class="btn" data-act="lunas-all" data-cust="'+esc(k)+'">Lunas</button></div>').join('')+'</div></div>'}
   const fxSeg=()=>{const td=dayKey(Date.now()),live=S.sales.filter(x=>!x.void&&dayKey(x.ts)===td);return '<div class="seg seg-wrap">'+[['semua','Semua']].concat(payMethodsNow()).map(m=>{const L=m[0]==='semua'?live:live.filter(x=>x.method===m[0]);return '<button data-act="rf" data-f="'+m[0]+'" aria-pressed="'+(rf===m[0])+'">'+m[1]+(L.length?' · '+L.length:'')+'</button>'}).join('')+'</div>'+(rf!=='semua'?(()=>{const L=live.filter(x=>x.method===rf);return '<div class="kv"><span>Total '+esc(brM(rf))+' hari ini</span><b class="num">'+rp(L.reduce((a,x)=>a+x.total,0))+'</b></div>'})():'')};
-  $('#view').innerHTML='<div class="wrap stack"><h2>'+(FX_SENNO()?'Struk':'Struk &amp; kasbon')+'</h2>'+'<div class="rw-tools"><input type="date" id="rw-d" value="'+esc(RWD)+'" aria-label="Pilih tanggal"><input type="search" id="rw-q" value="'+esc(RWQ)+'" placeholder="Cari no struk atau barang" autocomplete="off">'+((RWD||RWQ)?'<button class="btn ghost sm" data-act="rw-clear">Hapus filter</button>':'')+'</div>'+brCloseList()+(FX_SENNO()?fxSeg():
+  $('#view').innerHTML='<div class="wrap stack"><h2>'+(FX_SENNO()?'Struk':'Struk &amp; kasbon')+'</h2>'+'<div class="rw-tools"><input type="date" id="rw-d" value="'+esc(RWD||dayKey(Date.now()))+'" aria-label="Pilih tanggal"><input type="search" id="rw-q" value="'+esc(RWQ)+'" placeholder="Cari no struk atau barang" autocomplete="off">'+((RWD||RWQ)?'<button class="btn ghost sm" data-act="rw-clear">Hapus filter</button>':'')+'</div>'+brCloseList()+(FX_SENNO()?fxSeg():
     '<div class="seg"><button data-act="rf" data-f="semua" aria-pressed="'+(rf==='semua')+'">Semua struk</button><button data-act="rf" data-f="kasbon" aria-pressed="'+(rf==='kasbon')+'">Kasbon belum lunas'+(debt.length?' · '+rp(dsum):'')+'</button><button data-act="rf" data-f="cetak" aria-pressed="'+(rf==='cetak')+'">Belum dicetak'+(pending().length?' · '+pending().length:'')+'</button>'+(FX_SENNO()?'<button data-act="rf" data-f="bukti" aria-pressed="'+(rf==='bukti')+'">QRIS & transfer'+(S.sales.filter(x=>pbkNeed(x)&&!x.bukti).length?' · '+S.sales.filter(x=>pbkNeed(x)&&!x.bukti).length+' tanpa bukti':'')+'</button>':'')+'</div>')+top+
     '<div class="card"><div class="list">'+(h||'<div class="empty">'+(FX_SENNO()&&rf!=='semua'?'Belum ada transaksi '+esc(brM(rf))+'.':rf==='kasbon'?'Tidak ada kasbon yang belum lunas.':rf==='cetak'?'Semua struk sudah dicetak.':rf==='bukti'?'Belum ada transaksi QRIS atau transfer.':'Belum ada transaksi.')+'</div>')+'</div></div>'+
     (all.length>l.length?'<button class="btn block" data-act="more">Tampilkan struk lebih lama</button>':'')+'</div>';
