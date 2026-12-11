@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v104';
+const APP_VER='jaga-kasir-v105';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3466,7 +3466,7 @@ function ntCard(){if(!(FX_SENNO()&&isMain()&&BRN))return '';const p=ntPref(),per
   return '<div class="card stack"><h3>'+ico('detak')+'Notifikasi transaksi cabang</h3><p class="muted small" style="margin:0">Setiap ada transaksi di cabang, HP ini menampilkan pemberitahuan dengan nada. Diperiksa tiap 20 detik selama aplikasi terbuka.</p>'+
     '<label class="row" style="gap:10px"><input type="checkbox" id="nt-on"'+(p.on?' checked':'')+' style="width:20px;height:20px"><span class="grow">Tampilkan notifikasi transaksi</span></label>'+
     '<label class="row" style="gap:10px"><input type="checkbox" id="nt-snd"'+(p.snd?' checked':'')+' style="width:20px;height:20px"><span class="grow">Bunyikan nada</span></label>'+
-    '<div class="row">'+(perm==='default'?'<button class="btn primary" data-act="nt-perm">Izinkan notifikasi di HP ini</button>':'')+'<button class="btn" data-act="nt-test">Coba notifikasi</button></div>'+
+    '<div class="row"><button class="btn" data-act="nt-test">Coba notifikasi</button>'+(perm==='granted'?'<button class="btn" disabled>Notifikasi aktif</button>':perm==='default'||perm==='prompt'?'<button class="btn primary" data-act="nt-perm">Aktifkan notifikasi</button>':'<button class="btn" disabled>'+(perm==='denied'?'Diblokir di browser':'Tidak didukung')+'</button>')+'</div>'+
     '<p class="muted small" style="margin:0">'+(perm==='granted'?'Notifikasi HP sudah diizinkan, juga muncul saat aplikasi di latar belakang.':perm==='denied'?'Notifikasi HP diblokir. Izinkan lewat pengaturan browser bila ingin muncul saat aplikasi di latar belakang.':perm==='unsupported'?'Browser ini belum mendukung notifikasi sistem. Di iPhone/iPad, pasang aplikasi ke Layar Utama dulu.':'Izinkan supaya notifikasi juga muncul saat aplikasi di latar belakang.')+'</p></div>'}
 async function brdLoad(quiet){if(!isMain()||BRD.busy)return;BRD.busy=true;let chg=!quiet||!BRD.data;if(!quiet){const b=document.querySelector('[data-act="brd-load"]');if(b)b.disabled=true}
   try{brStatPush(true);const r=await rpc('jk_br_list',{p_key:await devKey()},30000);if(r&&r.ok){const sig=JSON.stringify((r.items||[]).map(b=>[b.id,b.active,b.name,b.code,b.devices,b.inbox,b.lat,b.lng,b.address,b.max_devices,b.stats?Object.assign({},b.stats,{at:0}):null,(Date.now()-(Date.parse(b.last_seen||'')||0))<=6*6e4]))+'|'+JSON.stringify(r.pusat&&r.pusat.stats?Object.assign({},r.pusat.stats,{at:0}):null);if(sig!==BRD.sig){chg=true;BRD.sig=sig}BRD.data=r;BRD.err='';BRD.at=Date.now();try{ntCheck(r)}catch(e){}BRN=(r.items||[]).filter(b=>b.active).length;Store.set('jk_brn_'+SESS,BRN)}}
