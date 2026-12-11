@@ -1,5 +1,5 @@
 // Jaga Kasir: simpan aplikasi di perangkat supaya kasir tetap jalan tanpa internet.
-const VERSION = 'jaga-kasir-v103';
+const VERSION = 'jaga-kasir-v104';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing.min.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
@@ -42,4 +42,15 @@ self.addEventListener('notificationclick', e => {
     for (const c of cs) { if ('focus' in c) { try { c.postMessage({ type: 'jk-go', to: 'cabang' }); } catch (x) {} return c.focus(); } }
     return self.clients.openWindow(url);
   }));
+});
+// Web Push dari server (notifikasi transaksi cabang walaupun aplikasi tertutup)
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil((async () => {
+    const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    // aplikasi sedang dibuka: kartu dan nada sudah tampil dari aplikasi, jangan dobel
+    if (cs.some(c => c.visibilityState === 'visible')) return;
+    await self.registration.showNotification(d.title || 'Jaga Kasir', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'jk-tx', renotify: true, data: { url: './#cabang' } });
+  })());
 });

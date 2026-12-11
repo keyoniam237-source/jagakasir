@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v103';
+const APP_VER='jaga-kasir-v104';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3455,6 +3455,13 @@ function ntShow(list){const col=id=>{const s=brStores().find(x=>x.id===id);retur
     const title=one?'Transaksi baru · '+one.b.name:list.length+' transaksi baru di cabang',body=one?rp(one.t)+' · '+one.q+' barang · '+brM(one.m)+(one.by?' · '+one.by:''):'Total '+rp(tot)+' · '+[...new Set(list.map(t=>t.b.name))].join(', ');
     const opt={body,icon:'icon-192.png',badge:'icon-192.png',tag:'jk-tx-'+last.ts,renotify:true,silent:document.visibilityState==='visible',data:{url:location.pathname+'#cabang'}};
     if(document.visibilityState!=='visible'){try{navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.showNotification(title,opt)).catch(()=>{try{new Notification(title,opt)}catch(e){}})}catch(e){}}}}
+const VAPID_PUB='BMIY4C0_-pBkQBECojSK1N0UGINrIxwQ8HU7hdKvQtoNXXaHskvs4-0WdIbkK_ysrPY3WBp1p6_pZ0NQsv1y93E';
+function b64ToU8(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+// Langganan Web Push: dibuat saat izin notifikasi diberikan, lalu disimpan di server supaya notifikasi tetap masuk walaupun aplikasi tertutup
+async function ntPushSub(){try{if(!FX_SENNO()||!isMain())return;if(!('serviceWorker' in navigator)||!('PushManager' in window))return;if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUB)});
+  await rpc('jk_push_sub_put',{p_key:await devKey(),p_sub:sub.toJSON()},20000)}catch(e){}}
 function ntCard(){if(!(FX_SENNO()&&isMain()&&BRN))return '';const p=ntPref(),perm='Notification' in window?Notification.permission:'unsupported';
   return '<div class="card stack"><h3>'+ico('detak')+'Notifikasi transaksi cabang</h3><p class="muted small" style="margin:0">Setiap ada transaksi di cabang, HP ini menampilkan pemberitahuan dengan nada. Diperiksa tiap 20 detik selama aplikasi terbuka.</p>'+
     '<label class="row" style="gap:10px"><input type="checkbox" id="nt-on"'+(p.on?' checked':'')+' style="width:20px;height:20px"><span class="grow">Tampilkan notifikasi transaksi</span></label>'+
@@ -3765,7 +3772,7 @@ Object.assign(A,{
   'br-open':e=>{BRD.calFrom='';brOpen(e.dataset.id)},
   'br-new':()=>{const D=BRD.data;if(D&&D.limit<=0)return vCabangIntro(D);if(D&&(D.items||[]).filter(b=>b.active).length>=D.limit)return sheet('<div class="hd"><h2>Batas cabang tercapai</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">Paket Anda bisa memakai '+D.limit+' cabang aktif. Nonaktifkan cabang yang tidak dipakai, atau minta JAGA menambah jumlah cabang.</p><a class="btn pay block" href="'+contactUrlBr()+'" target="_blank" rel="noopener">'+ico('wa')+'Hubungi JAGA</a>');brForm(null)},
   'kv-ok':e=>kvAccept(e.dataset.id),
-  'nt-perm':async()=>{try{await Notification.requestPermission()}catch(e){}vAtur()}, 'nt-test':()=>{ntUnlock();const b=(BRD.data&&BRD.data.items||[])[0];ntShow([{b:b||{id:'',name:'Cabang contoh'},ts:Date.now(),t:25000,q:2,m:'qris',by:'Kasir'}]);if('Notification' in window&&Notification.permission==='granted'){try{navigator.serviceWorker.ready.then(r=>r.showNotification('Transaksi baru · '+(b?b.name:'Cabang contoh'),{body:'Rp25.000 · 2 barang · QRIS · contoh',icon:'icon-192.png',tag:'jk-test'}))}catch(e){}}},
+  'nt-perm':async()=>{try{await Notification.requestPermission()}catch(e){}ntPushSub();vAtur()}, 'nt-test':()=>{ntUnlock();const b=(BRD.data&&BRD.data.items||[])[0];ntShow([{b:b||{id:'',name:'Cabang contoh'},ts:Date.now(),t:25000,q:2,m:'qris',by:'Kasir'}]);if('Notification' in window&&Notification.permission==='granted'){try{navigator.serviceWorker.ready.then(r=>r.showNotification('Transaksi baru · '+(b?b.name:'Cabang contoh'),{body:'Rp25.000 · 2 barang · QRIS · contoh',icon:'icon-192.png',tag:'jk-test'}))}catch(e){}}},
   'no-struk':e=>{const s=S.sales.find(x=>x.id===e.dataset.id);if(s&&s.printed===null){s.printed=0;s.noStruk=Date.now();save()}closeSheet();render();if(isBr())setTimeout(()=>brStatPush(true),400);toast('Transaksi tersimpan'+(isAcc()?' dan tersinkron':'')+'. Tanpa struk.')},
   'pdf-close':async()=>{const c=PDFQ.c;if(!c)return;const nm=(isBr()&&BR?BR.name:pdfShopName());const r=await pdfSend(closePdf(c,nm),'Tutup-toko-'+nm.replace(/[^A-Za-z0-9]+/g,'-')+'-'+dayKey(c.ts)+'.pdf',closeMsg(c));if(r==='unduh')toast('PDF diunduh. WhatsApp pemilik terbuka, lampirkan PDF-nya.')},
   'pdf-att':async()=>{const a=PDFQ.a;if(!a)return;const nm=(isBr()&&BR?BR.name:pdfShopName());const r=await pdfSend(attPdf(a,nm),'Absen-'+a.n.replace(/[^A-Za-z0-9]+/g,'-')+'-'+dayKey(a.in)+'.pdf',attMsg(a));if(r==='unduh')toast('PDF diunduh. WhatsApp pemilik terbuka, lampirkan PDF-nya.')},
@@ -4128,6 +4135,7 @@ async function boot(){
   await loadWho();
   render();
   maybeAbsen();
+  setTimeout(()=>ntPushSub(),3000);
   if(REG_PLAN&&isAcc()){const pl=REG_PLAN;REG_PLAN='';setTimeout(async()=>{try{const r=await rpc('jk_pay_request',{p_key:await devKey(),p_plan:pl});if(r.ok){invoiceSheet(r);sheetClose=()=>{if(!S.products.length&&!S.onb){S.onb=1;save();setTimeout(()=>RESTO()?restoStart():wizard(),200)}}}}catch(e){}},300);return}
   if(!S.demo&&!S.products.length&&!S.onb&&!WHO&&(isAcc()||SESS==='local')){S.onb=1;save();setTimeout(()=>{if(!$('#sheet-root').firstChild&&!$('#login-root').firstChild)(RESTO()?restoStart():wizard())},400)}
 }
