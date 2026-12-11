@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v102';
+const APP_VER='jaga-kasir-v103';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3422,7 +3422,7 @@ const ntPref=()=>{try{return Object.assign({on:true,snd:true},JSON.parse(localSt
 const ntSet=p=>{try{localStorage.setItem('jk_ntp',JSON.stringify(Object.assign(ntPref(),p)))}catch(e){}};
 function ntUnlock(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;NT.ac=NT.ac||new A();if(NT.ac.state==='suspended')NT.ac.resume()}catch(e){}}
 document.addEventListener('pointerdown',()=>{if(FX_SENNO()&&isMain())ntUnlock()},{passive:true});
-function ntChime(){if(!ntPref().snd)return;if(FX_SENNO()&&isMain()){try{const a=new Audio('nada/notif-senno.mp3');a.play().catch(()=>ntChimeSynth())}catch(e){ntChimeSynth()}return}ntChimeSynth()}
+function ntChime(){if(!ntPref().snd)return;if(FX_SENNO()&&isMain()){try{const a=new Audio('nada/notif-app.mp3');a.play().catch(()=>ntChimeSynth())}catch(e){ntChimeSynth()}return}ntChimeSynth()}
 function ntChimeSynth(){if(!ntPref().snd)return;try{ntUnlock();const c=NT.ac;if(!c)return;const t0=c.currentTime+.02,g=c.createGain();g.connect(c.destination);g.gain.setValueAtTime(0,t0);
   [[880,0],[1318.5,.13],[1760,.26]].forEach(([f,d])=>{const o=c.createOscillator(),gg=c.createGain();o.type='sine';o.frequency.value=f;o.connect(gg);gg.connect(c.destination);
     gg.gain.setValueAtTime(0,t0+d);gg.gain.linearRampToValueAtTime(.22,t0+d+.015);gg.gain.exponentialRampToValueAtTime(.001,t0+d+.55);o.start(t0+d);o.stop(t0+d+.6)})}catch(e){}}
