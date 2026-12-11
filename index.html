@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v91';
+const APP_VER='jaga-kasir-v92';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1119,12 +1119,18 @@ function akunCalendar(){const now=new Date(),nowT=Date.now();if(!ACAL.y){ACAL.y=
     '<div class="acal-h">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="acal">'+cells+'</div>'+
     '<div class="kv"><span>Hari kerja bulan ini</span><b class="num">'+days+' hari</b></div><div class="kv"><span>Total jam kerja</span><b class="num">'+durTxt(msT)+'</b></div>'+
     (ACAL.sel?'<h3 style="margin:8px 0 0">'+esc(fmtDate(Date.parse(ACAL.sel+'T12:00:00')))+'</h3>'+(sel?'<div class="list">'+sel.rec.slice().sort((a,b)=>a.in-b.in).map(a=>'<div class="item"><div class="grow"><b>'+esc(a.n)+'</b><span class="muted small num">'+fmtTime(a.in)+' – '+(a.out?fmtTime(a.out):'masih kerja')+'</span></div><span class="num">'+durTxt(attEnd(a)-a.in)+'</span></div>').join('')+'</div>':'<div class="muted small">Tidak ada absen di tanggal ini.</div>'):'')+'</div>'}
+function petiCard(){const k=dayKey(Date.now()),today=(S.peti||[]).filter(x=>dayKey(x.ts)===k);
+  return '<div class="card stack"><div class="row"><h3 class="grow">'+ico('kalender')+'Catatan peti cash</h3></div>'+
+    '<label class="f">Isi peti (jumlah uang)<input type="text" inputmode="numeric" data-rp id="pt-amt" placeholder="0" autocomplete="off"></label>'+
+    '<button class="btn primary block" data-act="peti-add">Catat isi peti</button>'+
+    (today.length?'<div class="list">'+today.slice().reverse().map(x=>'<div class="item"><div class="grow"><b class="num">'+rp(x.amt)+'</b><span class="muted small num">'+fmtTime(x.ts)+' · '+esc(x.by||'')+'</span></div></div>').join('')+'</div>':'<div class="muted small">Belum ada isi peti hari ini.</div>')+
+    '<p class="muted small" style="margin:0">Isi terakhir jadi modal awal laci di tutup toko. Setelah tutup toko, jumlah yang dihitung jadi awal shift berikutnya kecuali ada isi peti baru.</p></div>'}
 function vAkun(){
   $('#view').innerHTML='<div class="wrap stack"><h2>Akun</h2>'+
     '<div class="card stack"><div class="row"><h3 class="grow">'+ico('jam')+'Absen staf</h3></div>'+
     ((S.staff||[]).length?akunStaffRows():'<div class="muted small">Belum ada staf. Tambahkan di menu Atur.</div>')+
     '<p class="muted small" style="margin:0">Hadir dan pulang memakai PIN staf. Absen langsung terkirim ke pemilik untuk penggajian. Tutup toko juga mencatat jam pulang.</p></div>'+
-    akunCalendar()+'</div>';
+    petiCard()+akunCalendar()+'</div>';
 }
 function vKasir(){
   $('#view').innerHTML='<div class="kasir">'+
@@ -1858,7 +1864,7 @@ let SKQ='';
 function exToday(){const k=dayKey(Date.now());return S.expenses.filter(e=>dayKey(e.ts)===k).sort((a,b)=>b.ts-a.ts)}
 /* Senno: reset semua angka untuk uji lapangan (harga katalog, menu, staf, dan pengaturan tetap) */
 function resetAngka(){
-  S.sales=[];S.closings=[];S.expenses=[];S.gudang=[];S.att=[];S.moves=[];S.pStart=0;S.modal={};S.stokCek=null;S.kirim=[];S.cart=[];S.orders=[];S.ctx={type:'',table:'',oid:''};
+  S.sales=[];S.closings=[];S.expenses=[];S.gudang=[];S.att=[];S.moves=[];S.pStart=0;S.modal={};S.peti=[];S.stokCek=null;S.kirim=[];S.cart=[];S.orders=[];S.ctx={type:'',table:'',oid:''};
   S.products.forEach(p=>{if(trk(p))p.stock=0});
   bahan().forEach(b=>{b.stock=0});
   Object.keys(S.gaji||{}).forEach(k=>{if(S.gaji[k])S.gaji[k].n=0});
@@ -2225,8 +2231,9 @@ function maybeAbsen(){if(WHO&&WHO.id==='_br'&&(S.staff||[]).length&&!attOpen().l
 async function lockAfterShift(){WHO=brWho();BRUNLOCK=false;await Store.set(whoKey(),'_br');view='kasir';render()}
 
 /* ---- tutup toko ---- */
+function petiStart(k,last){const pe=(S.peti||[]).filter(x=>dayKey(x.ts)===k).slice(-1)[0];if(pe&&(!last||pe.ts>last.ts))return pe.amt;return last?last.counted:(S.modal[k]||0)}
 function shiftNow(){const k=dayKey(Date.now()),cl=(S.closings||[]).filter(c=>dayKey(c.ts)===k),last=cl[cl.length-1];
-  const since=last?last.ts:new Date(new Date().setHours(0,0,0,0)).getTime(),start=last?last.counted:(S.modal[k]||0);
+  const since=last?last.ts:new Date(new Date().setHours(0,0,0,0)).getTime(),start=petiStart(k,last);
   const ss=S.sales.filter(s=>s.ts>since),live=ss.filter(s=>!s.void),sum=f=>live.filter(f).reduce((a,s)=>a+s.total,0);
   const tunai=sum(s=>s.method==='tunai'),qris=sum(s=>s.method==='qris'),transfer=sum(s=>s.method==='transfer'),kasbon=sum(s=>s.method==='kasbon'),grab=sum(s=>s.method==='grab'),shopee=sum(s=>s.method==='shopee');
   const onl={};[['grab',grab],['shopee',shopee]].forEach(([k,v])=>{if(!v)return;const L=live.filter(s=>s.method===k),kom=L.reduce((a,s)=>a+(s.kom!=null?s.kom:Math.round(s.total*onlKom(k)/100)),0);onl[k]={n:L.length,o:v,p:onlKom(k),k:kom,net:v-kom}});
@@ -2289,7 +2296,7 @@ function closePdf(c,shop){const dif=c.diff!=null?c.diff:c.d,col=dif===0?'#1E8E5A
     {h:'Uang laci',rows:[].concat(c.start!=null?[['Modal awal laci',rp(c.start)]]:[]).concat([['Seharusnya',rp(c.expected!=null?c.expected:c.e)],['Dihitung',rp(c.counted!=null?c.counted:c.c)],['Selisih',dif===0?'Pas':(dif<0?'Kurang ':'Lebih ')+rp(Math.abs(dif)),1,col]])}];
   if(FX_SENNO())sec.forEach(x=>{if(x.rows&&!x.cols)x.rows=x.rows.filter(r=>!(/^Kasbon/.test(r[0])&&/^Rp0$/.test(String(r[1]))))});
   if(c.ex&&c.ex.length)sec.push({h:'Rincian pengeluaran',rows:c.ex.map(e=>[e.n+(e.q?' ('+e.q+')':''),rp(e.a)]).concat([['Total pengeluaran',rp(c.ex.reduce((a,e)=>a+e.a,0)),1]])});
-  const stk=c.stock||c.st;if(stk&&stk.length){const hasA=stk.some(x=>x.a!=null);sec.push(hasA?{h:'Stok awal & akhir',cols:['Barang','Awal','Masuk','Terjual','Koreksi','Akhir'],cw:[.36,.12,.12,.13,.13,.14],rows:stk.map(x=>[x.n,fq(x.a!=null?x.a:x.s),x.i?fq(x.i):'-',x.j?fq(x.j):'-',x.k?(x.k>0?'+':'')+fq(x.k):'-',fq(x.s)+' '+x.u]),colr:stk.map(x=>x.s<=0?'#C0392B':x.s<=x.m?'#B7791F':'')}:{h:'Sisa stok saat tutup',rows:stk.map(x=>[x.n,fq(x.s)+' '+x.u,x.s<=x.m?1:0,x.s<=0?'#C0392B':x.s<=x.m?'#B7791F':''])})}
+  const stk=c.stock||c.st;if(stk&&stk.length){const hasA=stk.some(x=>x.a!=null);sec.push(hasA?{h:'Stok awal & akhir',cols:['Barang','Stok awal','Terjual','Sisa'],cw:[.46,.18,.18,.18],rows:stk.map(x=>[x.n,fq(x.a!=null?x.a:x.s),x.j?fq(x.j):'-',fq(x.s)+' '+x.u]),colr:stk.map(x=>x.s<=0?'#C0392B':x.s<=x.m?'#B7791F':'')}:{h:'Sisa stok saat tutup',rows:stk.map(x=>[x.n,fq(x.s)+' '+x.u,x.s<=x.m?1:0,x.s<=0?'#C0392B':x.s<=x.m?'#B7791F':''])})}
   if((c.att||[]).length)sec.push({h:'Jam kerja',rows:c.att.map(a=>[a.n,fmtTime(a.in)+' – '+fmtTime(a.out||c.ts)+' ('+durTxt((a.out||c.ts)-a.in)+')'])});
   if(c.note)sec.push({h:'Catatan',rows:[[c.note,'']]});
   return docPdf({title:'Laporan tutup toko',sub:(shop||pdfShopName())+' · '+fmtDate(c.ts)+' '+fmtTime(c.ts)+' · '+(c.by||''),sections:sec,foot:shop||pdfShopName()})}
@@ -2736,6 +2743,7 @@ const A={
     const id=uid();S.staff=S.staff||[];S.staff.push({id,name:n,h:await pinHash(id,pin)});save();vAtur();toast('Penjaga '+n+' ditambahkan.')},
   'staff-del':e=>{S.staff=(S.staff||[]).filter(x=>x.id!==e.dataset.id);save();vAtur()},
   'staff-mode':()=>needPlus(()=>staffPick()),
+  'peti-add':()=>{const raw=($('#pt-amt').value||'').trim();if(raw==='')return toast('Isi jumlah uang peti dulu.');const amt=num(raw);if(!(amt>=0))return toast('Jumlah uang tidak valid.');S.peti=(S.peti||[]).concat({id:uid(),ts:Date.now(),amt,by:WHO?WHO.name:'Kasir'}).slice(-200);save();toast('Isi peti dicatat: '+rp(amt));vAkun()},
   'att-out':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Pulang: '+st.name,'Masukkan PIN untuk mencatat jam pulang.',async pin=>{if(await pinHash(st.id,pin)!==st.h)return false;const a=attOpen(st.id)[0];if(a){a.out=Date.now();a.why='pulang';save();setTimeout(()=>brStatPush(true),300)}closeSheet();render();toast(st.name+' tercatat pulang.');return true})},
   'acal-nav':e=>{let m=ACAL.m+(+e.dataset.d);let y=ACAL.y;if(m<0){m=11;y--}if(m>11){m=0;y++}ACAL={y,m,sel:''};vAkun()},
   'acal-day':e=>{ACAL.sel=ACAL.sel===e.dataset.k?'':e.dataset.k;vAkun()},
@@ -2757,7 +2765,7 @@ const A={
   'close-save':()=>{const v=$('#cs-count').value.trim();if(!v)return toast('Hitung dan isi uang yang ada di laci.');const r=shiftNow(),counted=num(v);
     const now=Date.now(),shiftAtt=atts().filter(a=>!a.out||a.out>=r.since);attOutAll(now,'tutup');
     const c=Object.assign(r,{ts:now,by:WHO?WHO.name:'Pemilik',counted,diff:counted-r.expected,note:$('#cs-note').value.trim(),att:shiftAtt.map(a=>({n:a.n,in:a.in,out:a.out}))});if(FX_SENNO())c.ex=S.expenses.filter(e=>e.ts>r.since&&e.ts<=now).map(e=>({n:e.note,a:e.amount,q:e.qty||''}));if(FX_SENNO()){const mv={};S.moves.filter(m=>m.pid&&m.ts>r.since&&m.ts<=now).forEach(m=>{const x=mv[m.pid]=mv[m.pid]||{j:0,i:0,k:0};if(m.type==='jual'||m.type==='batal')x.j-=m.qty;else if(m.type==='masuk')x.i+=m.qty;else x.k+=m.qty});
-      c.stock=S.products.filter(trk).map(p=>{const x=mv[p.id]||{j:0,i:0,k:0},pc=pcsOf(p)>1,r2=v=>pc?Math.round(v):Math.round(v*100)/100,sN=r2(p.stock),j=r2(x.j),i=r2(x.i),k=r2(x.k);return {n:p.name,s:sN,u:su(p),m:p.min||0,a:sN+j-i-k,j,i,k}})}
+      c.stock=S.products.filter(trk).map(p=>{const x=mv[p.id]||{j:0,i:0,k:0},pc=pcsOf(p)>1,r2=v=>pc?Math.round(v):Math.round(v*100)/100,sN=r2(p.stock),j=r2(x.j),i=r2(x.i),k=r2(x.k);return {n:p.name,s:sN,u:su(p),m:p.min||0,a:r2(x.i+Math.max(x.k,0)),j,i,k}})}
     S.closings=(S.closings||[]).concat(c).slice(-120);S.pStart=c.ts;save();track('tutup_toko');setTimeout(()=>brStatPush(true),1500);const msg=closeMsg(c);
     sheet('<div class="hd"><h2>Toko ditutup</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
       '<div class="change'+(c.diff<0?' short':'')+'"><span>'+(c.diff===0?'Uang laci pas':c.diff<0?'Uang laci kurang':'Uang laci lebih')+'</span><b class="num">'+rp(Math.abs(c.diff))+'</b></div>'+
