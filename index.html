@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v97';
+const APP_VER='jaga-kasir-v98';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -986,16 +986,18 @@ function appIconSync(){
   const want=!!((FX_SENNO()||(isBr()&&S&&S.shop&&S.shop.senno))&&!FRAMED&&LOGO_IMG&&S&&S.shop&&S.shop.logo&&LOGO_SRC);
   if(want&&FX_SENNO()&&!isBr()&&!S.shop.iconId){S.shop.iconId=uid();save();try{brPushShopAll({iconId:S.shop.iconId},'Ikon toko ikut dikirim')}catch(e){}}
   const key=want?LOGO_SRC.length+':'+LOGO_SRC.slice(-60)+':'+(S.shop.name||''):'';
-  if(key===APPIC)return;APPIC=key;
+  if(key===APPIC&&(want||document.head.querySelector('link[data-jk-app]')))return;APPIC=key;
   if(want&&FX_SENNO()&&!isBr()&&S.shop.iconId&&S.shop.iconSig!==key){const sig=key,id=S.shop.iconId;setTimeout(()=>{try{iconUp(id,mkIconPng(256),sig)}catch(e){}},0)}
   const head=document.head,mk=sz=>{const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');x.fillStyle='#FFFFFF';x.fillRect(0,0,sz,sz);
     const box=sz*0.72,r=Math.min(box/LOGO_IMG.width,box/LOGO_IMG.height),w=LOGO_IMG.width*r,h=LOGO_IMG.height*r;x.imageSmoothingQuality='high';x.drawImage(LOGO_IMG,(sz-w)/2,(sz-h)/2,w,h);return c.toDataURL('image/png')};
   const clean=()=>head.querySelectorAll('link[data-jk-app]').forEach(l=>l.remove());
   clean();
   const ml=head.querySelector('link[rel="manifest"]');
-  if(!want){if(ml&&/^blob:/.test(ml.href))ml.href='manifest.webmanifest';return}
+  // iOS hanya menerima ikon berupa alamat gambar (bukan data:), jadi ikon statis dipakai bila logo belum siap
+  const appleStatic='icon-192.png';
+  if(!want){if(ml&&/^blob:/.test(ml.href))ml.href='manifest.webmanifest';const la=document.createElement('link');la.rel='apple-touch-icon';la.href=appleStatic;la.setAttribute('data-jk-app','1');head.appendChild(la);return}
   const d192=mk(192),d512=mk(512),name=(S.shop.name||'Jaga Kasir').slice(0,45),base=location.origin+location.pathname;
-  const appleHref=S.shop.iconId?ICON_BASE+S.shop.iconId:d192;
+  const appleHref=S.shop.iconId?ICON_BASE+S.shop.iconId:appleStatic;
   const man={name,short_name:name.slice(0,12),start_url:base,scope:base,display:'standalone',background_color:'#FFFFFF',theme_color:'#0F1B2D',
     icons:[{src:d192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:d512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
   const url=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));
