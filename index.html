@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v135';
+const APP_VER='jaga-kasir-v136';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2129,7 +2129,7 @@ function download(name,text,type){
 }
 
 /* ============ PENGATURAN ============ */
-function atrBrList(){const l=(typeof brStores==='function'?brStores():[]).filter(x=>!x.main);if(!l.length)return '';return '<div class="list">'+l.map(x=>'<div class="item"><span class="th">'+esc((x.name||'?').charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(x.name)+'</b><span class="muted small">Kode <b class="num">'+esc(x.code||'-')+'</b>'+(x.active?'':' · nonaktif')+'</span></div><button class="btn ghost sm" data-act="br-akses" data-id="'+x.id+'">Akses</button></div>').join('')+'</div><p class="muted small" style="margin:0">PIN lama tidak bisa dibaca. Tekan Akses, lalu Buat PIN baru sekali agar PIN tampil di sini.</p>'}
+function atrBrList(){const D=(typeof BRD!=='undefined'&&BRD.data&&BRD.data.items)||null;if(!D){if(typeof brdLoad==='function')brdLoad(true);return '<p class="muted small">Memuat daftar cabang…</p>'}const l=D;if(!l.length)return '';return '<div class="list">'+l.map(x=>'<div class="item"><span class="th">'+esc((x.name||'?').charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(x.name)+'</b><span class="muted small">Kode <b class="num">'+esc(x.code||'-')+'</b>'+(x.active?'':' · nonaktif')+'</span></div><button class="btn ghost sm" data-act="br-akses" data-id="'+x.id+'">Akses</button></div>').join('')+'</div><p class="muted small" style="margin:0">PIN lama tidak bisa dibaca. Tekan Akses, lalu Buat PIN baru sekali agar PIN tampil di sini.</p>'}
 function vAtur(){
   const sh=S.shop;
   $('#view').innerHTML='<div class="wrap stack"><h2>Pengaturan</h2>'+
