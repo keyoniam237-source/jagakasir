@@ -885,7 +885,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v111';
+const APP_VER='jaga-kasir-v112';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3642,12 +3642,11 @@ function brStockPick(){const st=brStores().filter(s=>s.active);
 const GDG=()=>FX_SENNO()&&isMain()&&BRN>0;
 function gdgItem(k,id,n){if(k==='b')return bhn(id)||bahan().find(x=>normN(x.name)===normN(n||''));const p=prod(id)||S.products.find(x=>normN(x.name)===normN(n||''));return p&&trk(p)?p:null}
 function brStockOpen(id,keep){const s=brStores().find(x=>x.id===id);if(!s)return;
-  if(!keep){BRK.id=id;BRK.val={};BRK.q='';BRK.k=(s.st&&s.st.resto&&!(s.st.stock||[]).length)?'b':'p';BRK.mode=(s.st&&s.st.resto?s.st.resto.nbo>=s.st.resto.nb:(s.st&&s.st.ntrk&&s.st.nout>=s.st.ntrk))?'set':'add'}
+  if(!keep){BRK.id=id;BRK.val={};BRK.q='';BRK.k=(s.st&&s.st.resto&&!(s.st.stock||[]).length)?'b':'p';BRK.mode='add'}
   const st=s.st||{},hasB=!FX_SENNO()&&!!(st.bstock&&st.bstock.length),hasP=!!(st.stock&&st.stock.length);if(FX_SENNO()){BRK.k='p';if(!keep&&!s.main)setTimeout(()=>brdLoad(true),50)}
   sheet('<div class="hd"><div class="grow"><h2>Stok '+esc(s.name)+'</h2><span class="muted small">'+(s.main?'HP ini, langsung berubah':(FX_SENNO()?'<span id="brk-at">Stok di HP '+esc(s.name)+' · data '+(s.stAt?brAgo(s.stAt):'-')+'</span>. Diperbarui otomatis.':'Per data masuk '+(s.stAt?brAgo(s.stAt):'-')+'. Perubahan dikirim ke HP cabang.'))+'</span></div><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     (hasB&&hasP?'<div class="seg"><button data-act="brk-k" data-k="p" aria-pressed="'+(BRK.k==='p')+'">Barang ('+st.stock.length+')</button><button data-act="brk-k" data-k="b" aria-pressed="'+(BRK.k==='b')+'">Bahan baku ('+st.bstock.length+')</button></div>':hasB?'<b class="small">Bahan baku</b>':'')+
-    '<div class="seg br-mode"><button data-act="brk-m" data-m="add" aria-pressed="'+(BRK.mode==='add')+'">'+ico('plus')+'Tambah stok masuk</button><button data-act="brk-m" data-m="set" aria-pressed="'+(BRK.mode==='set')+'">'+ico('check')+'Atur jadi (opname)</button></div>'+
-    '<input type="search" id="brk-q" placeholder="Cari '+(BRK.k==='b'?'bahan':'barang')+'" value="'+esc(BRK.q)+'" autocomplete="off">'+
+        '<input type="search" id="brk-q" placeholder="Cari '+(BRK.k==='b'?'bahan':'barang')+'" value="'+esc(BRK.q)+'" autocomplete="off">'+
     '<div class="list br-stk" id="brk-list"></div>'+
     '<label class="f">Catatan (opsional)<input type="text" id="brk-note" placeholder="Contoh: kiriman dari gudang" autocomplete="off"></label>'+
     '<button class="btn pay block" data-act="brk-send" id="brk-send"></button>');
@@ -3665,7 +3664,7 @@ function brStockBtn(){const b=$('#brk-send');if(!b)return;const s=brStores().fin
 async function brStockSend(){const id=BRK.id,s=brStores().find(x=>x.id===id);if(!s)return;
   const all=[...((s.st&&s.st.stock)||[]).map(x=>Object.assign({k:'p'},x)),...((s.st&&s.st.bstock)||[]).map(x=>Object.assign({k:'b'},x))];
   const ops=Object.keys(BRK.val).filter(k=>BRK.val[k]!==''&&isFinite(+BRK.val[k])).map(k=>{const [kk,iid]=[k.slice(0,1),k.slice(2)],x=all.find(y=>y.k===kk&&y.id===iid)||{};return {k:kk,id:iid,n:x.n||'',mode:BRK.mode,q:+BRK.val[k]}});
-  if(!ops.length)return toast('Isi jumlah di salah satu barang.');if(BRK.mode==='add'&&ops.some(o=>o.q<0))return toast('Untuk mengurangi stok, pilih "Atur jadi".');
+  if(!ops.length)return toast('Isi jumlah di salah satu barang.');if(ops.some(o=>o.q<0))return toast('Jumlah tambahan harus lebih dari 0.');
   const gd=GDG()&&!s.main&&BRK.mode==='add';if(gd){const kur=ops.map(o=>({o,g:gdgItem(o.k,o.id,o.n)})).filter(x=>x.g&&x.o.q>x.g.stock);if(kur.length)return toast('Stok gudang kurang: '+kur.slice(0,3).map(x=>x.g.name+' tinggal '+fq(x.g.stock)).join(', ')+'.')}
   const note=($('#brk-note').value||'').trim(),b=$('#brk-send');b.disabled=true;
   try{if(s.main){const m=brApplyStock(ops,note||'opname pemilik');BRSB.st=null;await save();render();closeSheet();toast(m?m.charAt(0).toUpperCase()+m.slice(1)+'.':'Tidak ada yang berubah.');brdLoad(true);return}
