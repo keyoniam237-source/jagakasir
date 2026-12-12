@@ -788,7 +788,7 @@ input[type=date]{min-height:44px}
 @media (min-width:700px){#kcats.kc-fx{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #kcats.kc-fx button[data-c*="shopee" i]:not([aria-pressed="true"]){color:#EE4D2D;border-color:#EE4D2D}#kcats.kc-fx button[data-c*="shopee" i][aria-pressed="true"]{background:#EE4D2D;border-color:#EE4D2D}
 #kcats.kc-fx button[data-c*="grab" i]:not([aria-pressed="true"]){color:#00B14F;border-color:#00B14F}#kcats.kc-fx button[data-c*="grab" i][aria-pressed="true"]{background:#00B14F;border-color:#00B14F}
-@media (max-width:560px){.hdr-row{flex-wrap:wrap;align-items:stretch;gap:10px}.hdr-row h2{flex:1 1 100%;line-height:1.25}.hdr-row .btn{flex:1 1 0;justify-content:center;min-width:0}.mx-item{flex-wrap:wrap;gap:10px 12px}.mx-item .grow{flex:1 1 150px;min-width:0}.mx-item .btn{flex:none}}
+@media (max-width:560px){.hdr-row{flex-wrap:wrap;align-items:stretch;gap:10px}.hdr-row h2{flex:1 1 100%;line-height:1.25}.hdr-row .btn{flex:1 1 0;justify-content:center;min-width:0}.mx-item{flex-wrap:wrap;gap:10px 12px}.mx-item .grow{flex:1 1 150px;min-width:0}.mx-item .btn{flex:none}.hdr-row .ic-btn{flex:0 0 48px;min-width:48px;padding:0}}
 </style>
 </head>
 <body>
@@ -886,7 +886,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v118';
+const APP_VER='jaga-kasir-v119';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1848,7 +1848,7 @@ function vLaporan(){
   const r=report(lp),max=Math.max(1,...r.series.map(x=>x.v));
   const debt=S.sales.filter(s=>s.method==='kasbon'&&!s.lunas&&!s.void).reduce((a,s)=>a+s.total,0);
   const step=lp>14?5:lp>7?2:1;
-  $('#view').innerHTML='<div class="wrap stack"><div class="row"><h2 class="grow">Laporan penjualan</h2><button class="btn" data-act="csv">Ekspor CSV</button></div>'+
+  $('#view').innerHTML='<div class="wrap stack"><div class="row hdr-row"><h2 class="grow">Laporan penjualan</h2><button class="btn" data-act="csv">Ekspor CSV</button></div>'+
     lapSeg()+'<div class="seg">'+[[1,'Hari ini'],[7,'7 hari'],[30,'30 hari']].map(p=>'<button data-act="lp" data-p="'+p[0]+'" aria-pressed="'+(lp===p[0])+'">'+p[1]+'</button>').join('')+'</div>'+
     '<div class="tiles"><div class="stat"><small>Omzet</small><b class="num">'+rp(r.omzet)+'</b></div><div class="stat"><small>Laba kotor</small><b class="num">'+rp(r.laba)+'</b></div>'+
     '<div class="stat"><small>Pengeluaran</small><b class="num">'+rp(r.keluar)+'</b></div><div class="stat"><small>Laba bersih</small><b class="num" style="color:'+(r.laba-r.keluar<0?'var(--bad)':'var(--ok)')+'">'+rp(r.laba-r.keluar)+'</b></div>'+
@@ -1879,7 +1879,7 @@ function lapAllData(){const R=brRange(lp),st=brStores().filter(x=>x.active&&!(x.
 function vLaporanAll(){
   if(!BRD.data){if(!BRD.busy)brdLoad(true);$('#view').innerHTML='<div class="wrap stack"><div class="row"><h2 class="grow">Laporan penjualan</h2></div>'+lapSeg()+(BRD.err?'<div class="card stack"><p class="muted" style="margin:0">'+esc(BRD.err)+'</p><div><button class="btn primary" data-act="brd-load">'+ico('ulang')+'Coba lagi</button></div></div>':'<div class="br-skel"><i></i><i></i><i></i></div>')+'</div>';return}
   const r=lapAllData(),max=Math.max(1,...r.series.map(x=>x.v)),step=lp>14?5:lp>7?2:1;
-  $('#view').innerHTML='<div class="wrap stack"><div class="row"><h2 class="grow">Laporan penjualan</h2><button class="btn ghost" data-act="brd-load" aria-label="Perbarui" title="Perbarui"'+(BRD.busy?' disabled':'')+'>'+ico('ulang')+'</button><button class="btn" data-act="csv">Ekspor CSV</button></div>'+lapSeg()+
+  $('#view').innerHTML='<div class="wrap stack"><div class="row hdr-row"><h2 class="grow">Laporan penjualan</h2><button class="btn ghost ic-btn" data-act="brd-load" aria-label="Perbarui" title="Perbarui"'+(BRD.busy?' disabled':'')+'>'+ico('ulang')+'</button><button class="btn" data-act="csv">Ekspor CSV</button></div>'+lapSeg()+
     '<div class="seg">'+[[1,'Hari ini'],[7,'7 hari'],[30,'30 hari']].map(p=>'<button data-act="lp" data-p="'+p[0]+'" aria-pressed="'+(lp===p[0])+'">'+p[1]+'</button>').join('')+'</div>'+
     '<p class="muted small" style="margin:0">Gabungan '+r.rows.length+' toko · diperbarui '+(BRD.at?fmtTime(BRD.at):'-')+'. Penjualan cabang masuk setelah HP cabang tersambung internet.</p>'+
     '<div class="tiles"><div class="stat"><small>Omzet</small><b class="num">'+rp(r.omzet)+'</b></div><div class="stat"><small>Laba kotor</small><b class="num">'+rp(r.laba)+'</b></div>'+
