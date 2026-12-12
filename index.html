@@ -885,7 +885,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v115';
+const APP_VER='jaga-kasir-v116';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1613,7 +1613,7 @@ function vBarang(){
   const low=S.products.filter(p=>(!trk(p)||p.stock>0)&&(trk(p)&&p.stock<=p.min)).length,out=S.products.filter(p=>(trk(p)&&p.stock<=0)).length;
   const val=S.products.reduce((a,p)=>a+Math.max(0,p.stock)*(p.buy||0),0);
   $('#view').innerHTML='<div class="wrap stack"><div class="row"><h2 class="grow">'+(GDG()?'Menu &amp; stok gudang':RESTO()?'Menu &amp; bahan':'Barang &amp; stok')+'</h2>'+(RESTO()?'<button class="btn" data-act="rs-start">Siapkan menu</button>':'')+'<button class="btn primary" data-act="p-new">'+ico('plus')+(RESTO()?'Tambah menu':'Tambah barang')+'</button></div>'+bmSeg()+
-    '<div class="row acts">'+(RESTO()?'<button class="btn primary-soft" data-act="mk">'+ico('dapur')+'Pilih dari Katalog Menu</button>'+(isAcc()&&!FX_SENNO()?'<button class="btn" data-act="wizard">'+ico('barang')+'Minuman & jajanan kemasan</button>':''):'<button class="btn primary-soft" data-act="wizard">'+ico('barang')+'Pilih dari Katalog JAGA</button>')+(FX_SENNO()&&RESTO()?'':'<button class="btn" data-act="sm-start">'+ico('scan')+'Stok masuk cepat</button>')+'<button class="btn" data-act="kulak">Daftar belanja'+(low+out?' · '+(low+out):'')+'</button><button class="btn" data-act="sup-list">Kontak supplier'+(sups().length?' · '+sups().length:'')+'</button></div>'+
+    '<div class="row acts">'+(RESTO()?(isMain()?'':'<button class="btn primary-soft" data-act="mk">'+ico('dapur')+'Pilih dari Katalog Menu</button>')+(isAcc()&&!FX_SENNO()?'<button class="btn" data-act="wizard">'+ico('barang')+'Minuman & jajanan kemasan</button>':''):'<button class="btn primary-soft" data-act="wizard">'+ico('barang')+'Pilih dari Katalog JAGA</button>')+(FX_SENNO()&&RESTO()?'':'<button class="btn" data-act="sm-start">'+ico('scan')+'Stok masuk cepat</button>')+'<button class="btn" data-act="kulak">Daftar belanja'+(low+out?' · '+(low+out):'')+'</button><button class="btn" data-act="sup-list">Kontak supplier'+(sups().length?' · '+sups().length:'')+'</button></div>'+
     mixRow()+
     '<div class="tiles"><div class="stat"><small>'+(RESTO()?'Jumlah menu':'Jenis barang')+'</small><b class="num">'+S.products.length+'</b></div><div class="stat"><small>Stok menipis</small><b class="num" style="color:'+(low?'var(--warn)':'inherit')+'">'+low+'</b></div>'+
     '<div class="stat"><small>Stok habis</small><b class="num" style="color:'+(out?'var(--bad)':'inherit')+'">'+out+'</b></div><div class="stat"><small>'+(GDG()?'Nilai stok menu':'Nilai stok (harga beli)')+'</small><b class="num">'+rp(val)+'</b></div></div>'+
