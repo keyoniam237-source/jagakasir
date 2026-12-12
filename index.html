@@ -885,7 +885,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v114';
+const APP_VER='jaga-kasir-v115';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3184,14 +3184,15 @@ function brStatsSafe(){const st=brStatsBuild();let n=JSON.stringify(st).length;
   if(n>850000){st.stock=st.stock.slice(0,600);st.bstock=(st.bstock||[]).slice(0,300);n=JSON.stringify(st).length}
   if(n>850000){const lim=Date.now()-31*BR_DAYMS;Object.keys(st.days).forEach(k=>{if(new Date(k+'T00:00:00').getTime()<lim)delete st.days[k].t})}
   return st}
-const BRS={at:0,busy:false,timer:0};
+const BRS={at:0,busy:false,timer:0,retry:0};
+window.addEventListener('online',()=>{if(isAcc()&&S&&!FRAMED)brStatPush(true)});
 async function brStatPush(force){
   if(!isAcc()||!S||FRAMED||SESS_LOST)return;if(BRS.busy){if(force)BRS.again=true;return}
   if(isMain()&&!BRN)return;               // pemilik tanpa cabang: tidak perlu kirim
   if(!force&&Date.now()-BRS.at<45e3){clearTimeout(BRS.timer);BRS.timer=setTimeout(()=>brStatPush(),45e3-(Date.now()-BRS.at)+500);return}
   BRS.busy=true;
   try{await rpc('jk_stat_put',{p_key:await devKey(),p_data:brStatsSafe()});BRS.at=Date.now()}
-  catch(e){if(e.expired)sessionEnded(e.message)}finally{BRS.busy=false;if(BRS.again){BRS.again=false;setTimeout(()=>brStatPush(true),200)}}
+  catch(e){if(e.expired)sessionEnded(e.message);else{clearTimeout(BRS.retry);BRS.retry=setTimeout(()=>brStatPush(true),20e3)}}finally{BRS.busy=false;if(BRS.again){BRS.again=false;setTimeout(()=>brStatPush(true),200)}}
 }
 // detak: perangkat yang terbuka mengabari pemilik tiap 3 menit (status "aktif sekarang")
 setInterval(()=>{if(isAcc()&&S&&document.visibilityState==='visible'&&navigator.onLine!==false){brStatPush(true);if(isBr())brInbox()}},180e3);
@@ -3783,10 +3784,12 @@ async function brPushGo(){const ids=[...document.querySelectorAll('.bp-id:checke
   catch(e){err.textContent=e.message}finally{const bb=document.querySelector('[data-act="br-push-go"]');if(bb)bb.disabled=false}}
 
 /* penjaga per cabang */
-function brStaffSheet(id){const s=brStores().find(x=>x.id===id);if(!s)return;const l=(s.st&&s.st.staff)||[];
+const BRPEND={};
+function brPendFix(id,l){const ids=new Set(l.map(x=>x.id));BRPEND[id]=(BRPEND[id]||[]).filter(x=>x.del?ids.has(x.id):!ids.has(x.id));return BRPEND[id]}
+function brStaffSheet(id){const s=brStores().find(x=>x.id===id);if(!s)return;const l0=(s.st&&s.st.staff)||[];const pend=brPendFix(id,l0);const l=l0.filter(x=>!pend.some(p=>p.del&&p.id===x.id)).map(x=>Object.assign({},x,{wait:false})).concat(pend.filter(p=>!p.del).map(p=>({id:p.id,n:p.name,wait:true})));
   sheet('<div class="hd"><h2>Penjaga '+esc(s.name)+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     '<p class="muted" style="margin:0">Penjaga masuk di HP cabang dengan PIN masing-masing, jadi setiap transaksi dan tutup toko tercatat atas namanya.</p>'+
-    '<div class="list">'+(l.length?l.map(x=>'<div class="item"><span class="th">'+esc(x.n.charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(x.n)+'</b></div><button class="btn ghost danger" data-act="br-staff-del" data-id="'+id+'" data-sid="'+esc(x.id)+'">Hapus</button></div>').join(''):'<div class="muted small">Belum ada penjaga di cabang ini.</div>')+'</div>'+
+    '<div class="list">'+(l.length?l.map(x=>'<div class="item"><span class="th">'+esc(x.n.charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(x.n)+'</b>'+(x.wait?'<div class="muted small">Tersimpan · menunggu HP cabang</div>':'')+'</div>'+(x.wait?'':'<button class="btn ghost danger" data-act="br-staff-del" data-id="'+id+'" data-sid="'+esc(x.id)+'">Hapus</button>')+'</div>').join(''):'<div class="muted small">Belum ada penjaga di cabang ini.</div>')+'</div>'+
     '<div class="row" style="flex-wrap:nowrap"><input type="text" id="bs-name" class="grow" placeholder="Nama penjaga" autocomplete="off" style="width:auto"><input type="password" inputmode="numeric" maxlength="6" id="bs-pin" placeholder="PIN" autocomplete="off" style="width:96px"><button class="btn" data-act="br-staff-add" data-id="'+id+'">Tambah</button></div>'+
     '<div class="lg-err" id="bs-err"></div><p class="muted small" style="margin:0">Perubahan sampai ke HP cabang saat aplikasinya dibuka. Daftar di atas diperbarui setelah HP cabang menerimanya.</p>')}
 async function brStaffPush(id,data,okMsg){try{const r=await rpc('jk_br_push',{p_key:await devKey(),p_ids:[id],p_kind:'staff',p_data:data});if(r&&r.ok){toast(okMsg);return true}toast((r&&r.error)||'Gagal.')}catch(e){toast(e.message)}return false}
@@ -3832,8 +3835,8 @@ Object.assign(A,{
   'br-push-go':()=>brPushGo(),
   'br-staff':e=>brStaffSheet(e.dataset.id),
   'br-staff-add':async e=>{const n=$('#bs-name').value.trim(),pin=$('#bs-pin').value.trim(),er=$('#bs-err');if(n.length<2)return er.textContent='Isi nama penjaga.';if(!/^\d{4,6}$/.test(pin))return er.textContent='PIN penjaga 4 sampai 6 angka.';
-    const id='s'+uid();if(await brStaffPush(e.dataset.id,{add:[{id,name:n,h:await pinHash(id,pin)}]},n+' ditambahkan. Aktif saat HP cabang dibuka.')){$('#bs-name').value='';$('#bs-pin').value=''}},
-  'br-staff-del':async e=>{if(await brStaffPush(e.dataset.id,{del:[e.dataset.sid]},'Penjaga dihapus dari cabang.')){const it=e.target.closest('.item');if(it)it.remove()}},
+    const id='s'+uid();if(await brStaffPush(e.dataset.id,{add:[{id,name:n,h:await pinHash(id,pin)}]},n+' ditambahkan. Aktif saat HP cabang dibuka.')){(BRPEND[e.dataset.id]=BRPEND[e.dataset.id]||[]).push({id,name:n});brStaffSheet(e.dataset.id)}},
+  'br-staff-del':async e=>{if(await brStaffPush(e.dataset.id,{del:[e.dataset.sid]},'Penjaga dihapus dari cabang.')){(BRPEND[e.dataset.id]=BRPEND[e.dataset.id]||[]).push({id:e.dataset.sid,del:true});brStaffSheet(e.dataset.id)}},
   'br-dev-del':e=>confirmSheet('Lepas perangkat ini?','HP ini keluar dari cabang. Penjualan yang belum tersimpan online di HP itu bisa hilang.','Lepas',async()=>{try{await rpc('jk_br_device_del',{p_key:await devKey(),p_id:e.dataset.id,p_dev:e.dataset.dev});toast('Perangkat dilepas.');brdLoad(true)}catch(x){toast(x.message)}},true),
   'br-csv':()=>brCsv(),
   'br-upgrade':()=>upgradeSheet('Fitur banyak cabang ada di Lifetime Plus + Pendampingan.'),
