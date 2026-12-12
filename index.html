@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v142';
+const APP_VER='jaga-kasir-v144';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1881,7 +1881,6 @@ function lapAllData(){const R=brRange(lp),st=brStores().filter(x=>x.active&&!(x.
   r.topList=Object.values(r.top).sort((a,b)=>b.qty-a.qty).slice(0,5);return r}
 let CMP=[];
 function lapHistHtml(r){
-  if(lp<7)return '<div class="card"><h3>Riwayat per hari</h3><p class="muted small" style="margin:0">Pilih periode 7 hari atau 30 hari untuk melihat riwayat dan membandingkan hari.</p></div>';
   const days=r.series.slice().reverse(),max=Math.max(1,...days.map(x=>x.v)),best=days.reduce((a,b)=>b.v>a.v?b:a,days[0]);
   const sel=CMP.map(t=>days.find(x=>x.d.getTime()===t)).filter(Boolean);
   let cmp='';
@@ -1892,6 +1891,7 @@ function lapHistHtml(r){
 function vLaporanAll(){
   if(!BRD.data){if(!BRD.busy)brdLoad(true);$('#view').innerHTML='<div class="wrap stack"><div class="row"><h2 class="grow">Laporan penjualan</h2></div>'+lapSeg()+(BRD.err?'<div class="card stack"><p class="muted" style="margin:0">'+esc(BRD.err)+'</p><div><button class="btn primary" data-act="brd-load">'+ico('ulang')+'Coba lagi</button></div></div>':'<div class="br-skel"><i></i><i></i><i></i></div>')+'</div>';return}
   const r=lapAllData(),max=Math.max(1,...r.series.map(x=>x.v)),step=lp>14?5:lp>7?2:1;
+  const hist=(()=>{const sv=lp;lp=30;try{return lapAllData()}finally{lp=sv}})();
   $('#view').innerHTML='<div class="wrap stack"><div class="row hdr-row"><h2 class="grow">Laporan penjualan</h2><button class="btn ghost ic-btn" data-act="brd-load" aria-label="Perbarui" title="Perbarui"'+(BRD.busy?' disabled':'')+'>'+ico('ulang')+'</button><button class="btn" data-act="csv">Ekspor CSV</button></div>'+lapSeg()+
     '<div class="seg">'+[[1,'Hari ini'],[7,'7 hari'],[30,'30 hari']].map(p=>'<button data-act="lp" data-p="'+p[0]+'" aria-pressed="'+(lp===p[0])+'">'+p[1]+'</button>').join('')+'</div>'+
     '<p class="muted small" style="margin:0">Gabungan '+r.rows.length+' toko · diperbarui '+(BRD.at?fmtTime(BRD.at):'-')+'. Penjualan cabang masuk setelah HP cabang tersambung internet.</p>'+
@@ -1905,7 +1905,7 @@ function vLaporanAll(){
     (lp>1?'<div class="card"><div class="row" style="margin-bottom:10px"><h3 class="grow">Omzet per hari</h3><span class="muted small num">tertinggi '+rp(max)+'</span></div><div class="chart">'+
       r.series.map((x,i)=>'<div class="'+(i===r.series.length-1?'now':'')+'" style="height:'+Math.round(x.v/max*100)+'%" title="'+fmtDate(x.d)+': '+rp(x.v)+'"></div>').join('')+'</div><div class="axis">'+
       r.series.map((x,i)=>'<span>'+((r.series.length-1-i)%step===0?x.d.getDate():'')+'</span>').join('')+'</div></div>':'')+
-    lapHistHtml(r)+
+    lapHistHtml(hist)+
     '<div class="card stack"><h3>Cara bayar</h3>'+(r.n?METHODS.map(m=>{const v=r.by[m[0]]||0;return '<div><div class="row small"><span class="grow">'+m[1]+'</span><b class="num">'+rp(v)+'</b></div><div class="bar"><i style="width:'+(r.omzet?Math.round(v/r.omzet*100):0)+'%"></i></div></div>'}).join(''):'<div class="muted">Belum ada penjualan di periode ini.</div>')+'</div>'+
     '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div></div>';
 }
@@ -3563,7 +3563,7 @@ function brOpen(id){const s=brStores().find(x=>x.id===id);if(!s)return;BRD.sel=i
     (st.resto&&!FX_SENNO()?brSec('Bahan baku menipis'+(st.resto.nbl?' ('+st.resto.nbl+')':''),st.resto.blow.map(b=>'<div class="item"><div class="grow"><b>'+esc(b.n)+'</b><span class="muted small">batas '+fq(b.m)+' '+esc(b.u)+'</span></div><span class="pill '+(b.s<=0?'bad':'warn')+' num">'+(b.s<=0?'Habis':'Sisa '+fq(b.s)+' '+esc(b.u))+'</span></div>').join(''),'Bahan baku aman.'):'')+
     (st.resto&&!st.nlow?'':brSec('Stok menipis'+(st.nlow?' ('+st.nlow+')':''),(st.low||[]).map(p=>'<div class="item"><div class="grow"><b>'+esc(p.n)+'</b><span class="muted small">batas '+p.m+(p.u?' '+esc(p.u):'')+'</span></div><span class="pill '+(p.s<=0?'bad':'warn')+' num">'+(p.s<=0?'Habis':'Sisa '+p.s)+'</span></div>').join(''),'Stok semua barang aman.'))+
     brSec('Absen kerja '+esc(R.label),(st.att||[]).filter(a=>!a.out||a.in>=R.from&&a.in<R.to).slice().reverse().slice(0,20).map(a=>brAttRow(a,null)).join(''),'Belum ada yang absen di periode ini.')+
-    (FX_SENNO()?brSec('Pengeluaran belanja '+esc(R.label),(st.exp||[]).filter(e=>e.ts>=R.from&&e.ts<R.to).map(e=>'<div class="item"><div class="grow"><b>'+esc(e.n)+'</b><span class="muted small">'+fmtDate(e.ts)+' '+fmtTime(e.ts)+(e.q?' · '+esc(e.q):'')+(e.by?' · '+esc(e.by):'')+'</span></div><b class="num">'+rp(e.a)+'</b></div>').join(''),'Tidak ada pengeluaran di periode ini.'):'')+
+    (FX_SENNO()?brSec('Pengeluaran belanja '+esc(R.label),(st.exp||[]).filter(e=>e.ts>=R.from&&e.ts<R.to&&!isGajiEx(e)).map(e=>'<div class="item"><div class="grow"><b>'+esc(e.n)+'</b><span class="muted small">'+fmtDate(e.ts)+' '+fmtTime(e.ts)+(e.q?' · '+esc(e.q):'')+(e.by?' · '+esc(e.by):'')+'</span></div><b class="num">'+rp(e.a)+'</b></div>').join(''),'Tidak ada pengeluaran di periode ini.'):'')+
     brSec('Tutup toko',(st.closings||[]).map((x,ci)=>'<div class="item">'+(FX_SENNO()?'<button class="btn ghost sm" data-act="pdf-brc" data-id="'+s.id+'" data-i="'+ci+'" style="order:3">PDF</button>':'')+'<div class="grow"><b>'+fmtDate(x.ts)+' '+fmtTime(x.ts)+(x.by?' · '+esc(x.by):'')+'</b><span class="muted small num">Omzet '+rp(x.o)+(x.on?' (online '+rp(onlTot(x.on).o)+')':'')+' · laci '+rp(x.c)+(x.note?' · '+esc(x.note):'')+'</span></div><span class="pill '+(x.d===0?'ok':x.d<0?'bad':'warn')+' num">'+(x.d===0?'Pas':(x.d<0?'Kurang ':'Lebih ')+rp(Math.abs(x.d)))+'</span></div>').join(''),'Belum pernah tutup toko.')+
     (FX_SENNO()?(()=>{const x=brBkSum(st,R);return x.q?'<div class="kv"><span>Bukti bayar QRIS & transfer</span><b class="num" style="color:var(--'+(x.b>=x.q?'ok':'warn')+')">'+x.b+' dari '+x.q+' ada bukti</b></div>':''})():'')+
     brSec('Transaksi terbaru',(st.recent||[]).slice(0,10).map(t=>'<div class="item"><div class="grow" style="display:flex;flex-direction:column;gap:2px"><b class="num">'+rp(t.t)+'</b><span class="muted small">'+esc(t.no||'')+' · '+t.q+' barang · '+esc(brM(t.m))+(t.by?' · '+esc(t.by):'')+'</span>'+brBkTag(t)+'</div><span class="muted small num">'+(dayKey(t.ts)===dayKey(Date.now())?fmtTime(t.ts):fmtDate(t.ts)+' '+fmtTime(t.ts))+'</span></div>').join(''),'Belum ada transaksi.')+
