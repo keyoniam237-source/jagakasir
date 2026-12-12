@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v120';
+const APP_VER='jaga-kasir-v121';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1593,7 +1593,7 @@ function onCartScan(code){
 let bq='',bf='semua';
 /* Senno: pengaturan menu Mix di halaman Menu pemilik */
 function mixRow(){if(!(FX_SENNO()&&RESTO()&&!isBr()))return '';const m=MIX(),c=mixCat();
-  return '<div class="card"><div class="item mx-item"><span class="th big mix-th">'+(m.img?'<img src="'+esc(m.img)+'" alt="">':ico('plus'))+'</span><div class="grow"><b>'+esc(m.name||('Menu Mix isi '+m.isi))+'</b><span class="muted small">'+'Pilihan '+mixItems().length+' menu · isi '+m.isi+'</span></div><b class="num">'+rp(m.price)+'</b><button class="btn sm" data-act="mix-edit">Ubah</button></div></div>'}
+  return '<div class="cat-h"><span>Menu Mix</span><small>Mix</small></div><div class="item mx-item"><span class="th big mix-th">'+(m.img?'<img src="'+esc(m.img)+'" alt="">':ico('plus'))+'</span><div class="grow"><b>'+esc(m.name||('Menu Mix isi '+m.isi))+'</b><span class="muted small">'+'Pilihan '+mixItems().length+' menu · isi '+m.isi+'</span></div><b class="num">'+rp(m.price)+'</b><button class="btn sm" data-act="mix-edit">Ubah</button></div>'}
 function mixDraft(keep){return {name:($('#mx-name')?$('#mx-name').value.trim().slice(0,40):''),price:num($('#mx-price')?$('#mx-price').value:'')||MIX().price,isi:Math.round(num($('#mx-isi')?$('#mx-isi').value:''))||MIX().isi,cat:$('#mx-cat')?$('#mx-cat').value:MIX().cat,excl:keep?[...document.querySelectorAll('.mx-pk-c')].filter(x=>!x.checked).map(x=>x.dataset.id):[],off:$('#mx-on')?!$('#mx-on').checked:!!MIX().off}}
 function mixEdit(d){const m=Object.assign(MIX(),d||{});
   const exSet=d&&'excl' in d?d.excl:(Array.isArray(m.excl)?m.excl:[]);
@@ -1616,7 +1616,6 @@ function vBarang(){
   const val=S.products.reduce((a,p)=>a+Math.max(0,p.stock)*(p.buy||0),0);
   $('#view').innerHTML='<div class="wrap stack"><div class="row hdr-row"><h2 class="grow">'+(GDG()?'Menu &amp; stok gudang':RESTO()?'Menu &amp; bahan':'Barang &amp; stok')+'</h2>'+(RESTO()?'<button class="btn" data-act="rs-start">Siapkan menu</button>':'')+'<button class="btn primary" data-act="p-new">'+ico('plus')+(RESTO()?'Tambah menu':'Tambah barang')+'</button></div>'+bmSeg()+
     '<div class="row acts">'+(RESTO()?(isMain()?'':'<button class="btn primary-soft" data-act="mk">'+ico('dapur')+'Pilih dari Katalog Menu</button>')+(isAcc()&&!FX_SENNO()?'<button class="btn" data-act="wizard">'+ico('barang')+'Minuman & jajanan kemasan</button>':''):'<button class="btn primary-soft" data-act="wizard">'+ico('barang')+'Pilih dari Katalog JAGA</button>')+(FX_SENNO()&&RESTO()?'':'<button class="btn" data-act="sm-start">'+ico('scan')+'Stok masuk cepat</button>')+'<button class="btn" data-act="kulak">Daftar belanja'+(low+out?' · '+(low+out):'')+'</button><button class="btn" data-act="sup-list">Kontak supplier'+(sups().length?' · '+sups().length:'')+'</button></div>'+
-    mixRow()+
     '<div class="tiles"><div class="stat"><small>'+(RESTO()?'Jumlah menu':'Jenis barang')+'</small><b class="num">'+S.products.length+'</b></div><div class="stat"><small>Stok menipis</small><b class="num" style="color:'+(low?'var(--warn)':'inherit')+'">'+low+'</b></div>'+
     '<div class="stat"><small>Stok habis</small><b class="num" style="color:'+(out?'var(--bad)':'inherit')+'">'+out+'</b></div><div class="stat"><small>'+(GDG()?'Nilai stok menu':'Nilai stok (harga beli)')+'</small><b class="num">'+rp(val)+'</b></div></div>'+
     catPhNote('barang')+(!RESTO()&&!S.demo&&!WHO&&noPhoto().length&&!catPhMatches().length?'<button class="catbtn" data-act="cph-open">'+ico('barang')+'<span><b>Cari foto barang dari Katalog JAGA</b><span class="muted small">'+noPhoto().length+' barang belum berfoto</span></span></button>':'')+
@@ -1629,8 +1628,8 @@ function refreshBarang(){
   const k=bq.trim().toLowerCase();
   const l=S.products.filter(p=>(!k||p.name.toLowerCase().includes(k)||(p.code||'').includes(k))&&(bf==='semua'||(bf==='habis'?(trk(p)&&p.stock<=0):(!trk(p)||p.stock>0)&&(trk(p)&&p.stock<=p.min)))).sort((a,b)=>a.name.localeCompare(b.name));
   const grp=cats().map(c=>[c,l.filter(p=>catOf(p)===c)]).filter(g=>g[1].length);
-  $('#blist').innerHTML=l.length?grp.map(g=>'<div class="cat-h"><span>'+esc(g[0])+'</span><small>'+g[1].length+' barang</small></div>'+g[1].map(p=>'<button class="item" data-act="p-edit" data-id="'+p.id+'"><span class="th">'+pict(p)+'</span><div class="grow"><b>'+esc(p.name)+'</b><span class="muted small num">'+(p.code?esc(p.code):'tanpa barcode')+'</span></div>'+
-    '<div class="r"><div class="num" style="font-weight:700">'+rp(p.sell)+' <span class="muted small" style="font-weight:500">/ '+esc(ul(p))+'</span></div><div class="small num">'+(trk(p)?(pcsOf(p)>1?fq(p.stock)+' pcs <span class="muted">(≈'+Math.floor(p.stock/pcsOf(p))+' porsi)</span> ':p.stock+' '+(p.uq&&p.uq!==1?'× '+esc(ul(p)):esc(p.unit||'pcs'))+' '):(hasOpt(p)?'ada pilihan ':''))+stockPill(p)+'</div></div></button>').join('')).join(''):'<div class="empty">Tidak ada barang di daftar ini.</div>';
+  $('#blist').innerHTML=((!k&&bf==='semua')?mixRow():'')+(l.length?grp.map(g=>'<div class="cat-h"><span>'+esc(g[0])+'</span><small>'+g[1].length+' barang</small></div>'+g[1].map(p=>'<button class="item" data-act="p-edit" data-id="'+p.id+'"><span class="th">'+pict(p)+'</span><div class="grow"><b>'+esc(p.name)+'</b><span class="muted small num">'+(p.code?esc(p.code):'tanpa barcode')+'</span></div>'+
+    '<div class="r"><div class="num" style="font-weight:700">'+rp(p.sell)+' <span class="muted small" style="font-weight:500">/ '+esc(ul(p))+'</span></div><div class="small num">'+(trk(p)?(pcsOf(p)>1?fq(p.stock)+' pcs <span class="muted">(≈'+Math.floor(p.stock/pcsOf(p))+' porsi)</span> ':p.stock+' '+(p.uq&&p.uq!==1?'× '+esc(ul(p)):esc(p.unit||'pcs'))+' '):(hasOpt(p)?'ada pilihan ':''))+stockPill(p)+'</div></div></button>').join('')).join(''):'<div class="empty">Tidak ada barang di daftar ini.</div>');
 }
 /* ---- Katalog JAGA (warung) ---- */
 const CAT={cache:{}};
