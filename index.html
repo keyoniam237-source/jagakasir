@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v139';
+const APP_VER='jaga-kasir-v140';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3774,7 +3774,7 @@ function brAksesSheet(id){const s=brStores().find(x=>x.id===id);if(!s)return;con
     '<div class="kv"><span>Alamat</span><span class="small">'+esc(host)+'</span></div><div class="kv"><span>Kode cabang</span><b class="num">'+esc(s.code||'-')+'</b></div>'+
     '<div class="kv"><span>PIN</span>'+(ak&&ak.pin?'<span class="row" style="gap:6px;flex-wrap:nowrap"><b class="num">'+(show?esc(ak.pin):'••••')+'</b><button class="btn ghost sm" data-act="brpv" data-id="'+s.id+'">'+(show?'Sembunyikan':'Lihat')+'</button></span>':'<button class="btn sm" data-act="br-edit" data-id="'+s.id+'">Buat PIN baru</button>')+'</div>'+
     (ak&&ak.pin?'':'<p class="muted small" style="margin:0">PIN lama tersimpan terkunci dan tidak bisa dibaca. Buat PIN baru sekali, setelah itu PIN selalu tampil di sini.</p>')+
-    '<a class="btn primary block" href="'+esc(brLink(s.code||''))+'" target="_blank" rel="noopener">'+ico('masuk')+'Buka akun cabang</a><button class="btn block" data-act="brcp" data-id="'+s.id+'">Salin akses</button>')}
+    '<a class="btn primary block" href="'+esc(brLink(s.code||''))+'" target="_blank" rel="noopener">'+ico('masuk')+'Buka akun cabang</a><button class="btn block" data-act="brcp" data-id="'+s.id+'">Salin akses</button>'+(isMain()?'<button class="btn block" data-act="br-edit" data-id="'+s.id+'">'+ico('pengaturan')+'Ubah nama, kode & PIN</button>':''))}
 function brCreated(b,pin){
   sheet('<div class="hd"><h2>Cabang siap dipakai</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     '<div class="br-code"><small>Kode cabang '+esc(b.name)+'</small><b class="num">'+esc(b.code)+'</b><span class="muted small">PIN: yang baru Anda buat</span></div>'+
