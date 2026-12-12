@@ -154,7 +154,13 @@ label.f input,label.f select{color:var(--ink);font-weight:500;font-size:15px}
 .cal-d{height:46px;border:1.5px solid transparent;border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:16px;cursor:pointer;padding:0}
 .cal-d.now{border-color:var(--gold)}.cal-d[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:700}
 .cal-d:disabled{opacity:.3;cursor:default}
-.dg-range{width:100%;height:36px;accent-color:var(--gold);margin:0}
+.dh{min-width:0}.dh-scroll{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.dh-col{flex:0 0 44px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:6px 0;border-radius:10px;cursor:pointer;color:var(--ink);font:inherit}
+.dh-col[aria-pressed="true"]{background:var(--line)}
+.dh-v{font-size:11px;font-weight:700}.dh-d{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.dh-a{height:140px;width:28px;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)}
+.dh-a i{display:block;width:100%;min-height:2px;border-radius:5px 5px 0 0;background:var(--muted)}
+.dh-col.up i{background:var(--ok)}.dh-col.dn i{background:var(--bad)}.dh-t.up{color:var(--ok)}.dh-t.dn{color:var(--bad)}
 .total-big{font-family:var(--display);font-size:34px;font-weight:800;line-height:1.1}
 .change{display:flex;justify-content:space-between;align-items:baseline;border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok);font-weight:700}
 .change.short{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
@@ -894,7 +900,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v149';
+const APP_VER='jaga-kasir-v150';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1864,22 +1870,30 @@ function lpCalSheet(t){
   sheet('<div class="hd"><h2>Pilih tanggal</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     '<div class="cal-nav">'+nav(-1,'cal-prev','Bulan sebelumnya')+'<b>'+head+'</b>'+nav(1,'','Bulan berikutnya',new Date(y,m+1,1)>now)+'</div><div class="cal">'+g+'</div>');
 }
-/* diagram menu terbanyak / paling sedikit, rentang digeser 1-30 hari */
-let DGN=7,DGLOW=false;
-function dgList(){
-  const to=brD0()+BR_DAYMS,from=to-DGN*BR_DAYMS,m={},add=(n,q)=>{m[n]=(m[n]||0)+q};
-  if(lapAll())brStores().filter(x=>x.active).forEach(x=>{const d=(x.st&&x.st.days)||{};Object.keys(d).forEach(k=>{const t=new Date(k+'T00:00:00').getTime();if(t>=from&&t<to)(d[k].t||[]).forEach(i=>add(i[0],i[1]))})});
-  else liveSales().filter(x=>x.ts>=from&&x.ts<to).forEach(x=>x.items.forEach(i=>add(i.name,i.qty)));
-  return Object.entries(m).sort((a,b)=>(DGLOW?a[1]-b[1]:b[1]-a[1])||a[0].localeCompare(b[0])).slice(0,10);
+/* diagram balok omzet per hari, 30 hari, bisa digeser; hijau = naik, merah = turun dari hari sebelumnya */
+let DHS=null;
+function dhData(){
+  const out=[],at={};
+  for(let i=30;i>=0;i--){const d=new Date(brD0());d.setDate(d.getDate()-i);const x={t:d.getTime(),o:0,n:0};out.push(x);at[dayKey(x.t)]=x}
+  const add=(k,o,n)=>{const x=at[k];if(x){x.o+=o;x.n+=n}};
+  if(lapAll())brStores().filter(x=>x.active&&!(x.main&&OWNV()&&!Object.keys((x.st&&x.st.days)||{}).length)).forEach(x=>{const d=(x.st&&x.st.days)||{};Object.keys(d).forEach(k=>add(k,d[k].o||0,d[k].n||0))});
+  else liveSales().forEach(x=>add(dayKey(x.ts),x.total,1));
+  reselIn(out[0].t,Infinity).forEach(x=>add(dayKey(x.ts),x.total,1));
+  out.forEach((x,i)=>x.d=i?x.o-out[i-1].o:0);return out.slice(1);
 }
-function dgBody(){
-  const l=dgList(),max=Math.max(1,...l.map(x=>x[1])),f=brD0()-(DGN-1)*BR_DAYMS;
-  return '<div class="row small"><b class="grow">'+(DGN===1?'Hari ini':DGN+' hari terakhir')+'</b><span class="muted num">'+(DGN===1?fmtDate(new Date(f)):fmtD(f)+' – '+fmtDate(new Date()))+'</span></div>'+
-    (l.length?l.map(x=>'<div><div class="row small" style="flex-wrap:nowrap"><span class="grow">'+esc(x[0])+'</span><b class="num">'+x[1]+'</b></div><div class="bar dg-bar"><i style="width:'+Math.round(x[1]/max*100)+'%"></i></div></div>').join(''):'<div class="muted">Belum ada penjualan di periode ini.</div>');
+const dhShort=v=>v>=1e6?(Math.round(v/1e5)/10+'jt').replace('.',','):v>=1e3?Math.round(v/1e3)+'rb':''+v;
+const dhCls=x=>x.d>0?'up':x.d<0?'dn':'';
+function dhInfo(x){
+  return '<div class="row small"><b class="grow">'+fmtDate(new Date(x.t))+(x.t===brD0()?' (hari ini, belum selesai)':'')+'</b><span class="muted num">'+x.n+' transaksi</span></div>'+
+    '<div class="row"><b class="grow num" style="font-size:20px">'+rp(x.o)+'</b><b class="num small dh-t '+dhCls(x)+'">'+(x.d?(x.d>0?'▲ Naik ':'▼ Turun ')+rp(Math.abs(x.d)):'Sama dengan kemarinnya')+'</b></div>';
 }
-const dgCard=()=>'<div class="card stack"><h3>Diagram penjualan</h3><div class="seg">'+[[0,'Terbanyak'],[1,'Paling sedikit']].map(x=>'<button data-act="dg-mode" data-v="'+x[0]+'" aria-pressed="'+(+DGLOW===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
-  '<div><input type="range" class="dg-range" id="dg-range" min="1" max="30" value="'+DGN+'" aria-label="Jumlah hari"><div class="row small muted"><span class="grow">1 hari</span><span>1 bulan</span></div></div><div class="stack" id="dg-body">'+dgBody()+'</div></div>';
-document.addEventListener('input',e=>{if(e.target.id==='dg-range'){DGN=+e.target.value;$('#dg-body').innerHTML=dgBody()}});
+function dhCard(){
+  const l=dhData(),max=Math.max(1,...l.map(x=>x.o)),sel=l.find(x=>x.t===DHS)||l[l.length-1];
+  return '<div class="card stack dh"><h3>Naik turun penjualan</h3><div id="dh-info">'+dhInfo(sel)+'</div><div class="dh-scroll" id="dh-scroll">'+
+    l.map(x=>'<button class="dh-col '+dhCls(x)+'" data-act="dh-pick" data-t="'+x.t+'" aria-pressed="'+(x===sel)+'" aria-label="'+fmtDate(new Date(x.t))+': '+rp(x.o)+'"><span class="dh-v">'+(x.o?dhShort(x.o):'0')+'</span><span class="dh-a"><i style="height:'+Math.round(x.o/max*100)+'%"></i></span><span class="dh-d">'+fmtD(x.t)+'</span></button>').join('')+
+    '</div><p class="muted small" style="margin:0"><span class="dh-t up">Hijau naik</span>, <span class="dh-t dn">merah turun</span> dari hari sebelumnya. Geser untuk melihat 30 hari.</p></div>';
+}
+const dhEnd=()=>{const e=$('#dh-scroll');if(e)e.scrollLeft=e.scrollWidth};
 function vLaporan(){
   if(lapAll())return vLaporanAll();
   const r=report(lp),max=Math.max(1,...r.series.map(x=>x.v));
@@ -1889,13 +1903,13 @@ function vLaporan(){
     lapSeg()+'<div class="seg">'+[[1,'Hari ini']].map(p=>'<button data-act="lp" data-p="'+p[0]+'" aria-pressed="'+(LPD==null&&lp===p[0])+'">'+p[1]+'</button>').join('')+'<button data-act="lp-cal" class="seg-cal" aria-pressed="'+(LPD!=null)+'">'+ico('kalender')+(LPD?fmtDate(new Date(LPD)):'Pilih tanggal')+'</button></div>'+
     '<div class="tiles"><div class="stat"><small>Omzet</small><b class="num">'+rp(r.omzet)+'</b></div><div class="stat"><small>Laba kotor</small><b class="num">'+rp(r.laba)+'</b></div>'+
     '<div class="stat"><small>Pengeluaran</small><b class="num">'+rp(r.keluar)+'</b></div>'+(r.gaji?'<div class="stat"><small>Gaji staff (terpisah)</small><b class="num">'+rp(r.gaji)+'</b></div>':'')+'<div class="stat"><small>Laba bersih</small><b class="num" style="color:'+(r.laba-r.keluar<0?'var(--bad)':'var(--ok)')+'">'+rp(r.laba-r.keluar)+'</b></div>'+
-    '<div class="stat"><small>Transaksi</small><b class="num">'+r.n+'</b></div><div class="stat"><small>Kasbon belum lunas</small><b class="num" style="color:'+(debt?'var(--warn)':'inherit')+'">'+rp(debt)+'</b></div></div>'+
+    '<div class="stat"><small>Transaksi</small><b class="num">'+r.n+'</b></div><div class="stat"><small>Kasbon belum lunas</small><b class="num" style="color:'+(debt?'var(--warn)':'inherit')+'">'+rp(debt)+'</b></div></div>'+dhCard()+
     (S.products.some(p=>!p.buy)?'<p class="muted small" style="margin:0">Sebagian barang belum punya harga beli, jadi labanya terhitung terlalu besar. Lengkapi di menu Barang.</p>':'')+kasCard()+
     (lp>1?'<div class="card"><div class="row" style="margin-bottom:10px"><h3 class="grow">Omzet per hari</h3><span class="muted small num">tertinggi '+rp(max)+'</span></div><div class="chart">'+
       r.series.map((x,i)=>'<div class="'+(i===r.series.length-1?'now':'')+'" style="height:'+Math.round(x.v/max*100)+'%" title="'+fmtDate(x.d)+': '+rp(x.v)+'"></div>').join('')+'</div><div class="axis">'+
       r.series.map((x,i)=>'<span>'+((r.series.length-1-i)%step===0?x.d.getDate():'')+'</span>').join('')+'</div></div>':'')+
     '<div class="card stack"><h3>Cara bayar</h3>'+(r.n?METHODS.map(m=>{const v=r.by[m[0]]||0;return '<div><div class="row small"><span class="grow">'+m[1]+'</span><b class="num">'+rp(v)+'</b></div><div class="bar"><i style="width:'+(r.omzet?Math.round(v/r.omzet*100):0)+'%"></i></div></div>'}).join(''):'<div class="muted">Belum ada penjualan di periode ini.</div>')+'</div>'+
-    '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div>'+dgCard()+'</div>';
+    '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div></div>';dhEnd();
 }
 /* Senno: laporan gabungan semua toko (pusat + cabang) */
 let LAPW='all';
@@ -1931,7 +1945,7 @@ function vLaporanAll(){
     '<p class="muted small" style="margin:0">Gabungan '+r.rows.length+' toko · diperbarui '+(BRD.at?fmtTime(BRD.at):'-')+'. Penjualan cabang masuk setelah HP cabang tersambung internet.</p>'+
     '<div class="tiles"><div class="stat"><small>Omzet</small><b class="num">'+rp(r.omzet)+'</b></div><div class="stat"><small>Laba kotor</small><b class="num">'+rp(r.laba)+'</b></div>'+
     '<div class="stat"><small>Pengeluaran</small><b class="num">'+rp(r.keluar)+'</b></div>'+(r.gaji?'<div class="stat"><small>Gaji staff (terpisah)</small><b class="num">'+rp(r.gaji)+'</b></div>':'')+'<div class="stat"><small>Laba bersih</small><b class="num" style="color:'+(r.laba-r.keluar<0?'var(--bad)':'var(--ok)')+'">'+rp(r.laba-r.keluar)+'</b></div>'+
-    '<div class="stat"><small>Transaksi</small><b class="num">'+r.n+'</b></div><div class="stat"><small>Kasbon belum lunas</small><b class="num" style="color:'+(r.debt?'var(--warn)':'inherit')+'">'+rp(r.debt)+'</b></div></div>'+
+    '<div class="stat"><small>Transaksi</small><b class="num">'+r.n+'</b></div><div class="stat"><small>Kasbon belum lunas</small><b class="num" style="color:'+(r.debt?'var(--warn)':'inherit')+'">'+rp(r.debt)+'</b></div></div>'+dhCard()+
     '<div class="card"><h3 style="margin-bottom:4px">Per toko</h3><div class="list">'+r.rows.map(x=>'<button class="item" data-act="br-open" data-id="'+x.s.id+'"><span class="br-ic" style="color:'+x.s.col+'">'+ico(x.s.main?'rumah':'cabang')+'</span><div class="grow"><b>'+esc(x.s.name)+'</b><div class="muted small">'+x.c.n+' transaksi · '+(x.s.main?'HP ini':x.stAt?'data '+brAgo(x.stAt):'belum ada data')+'</div>'+(()=>{const k=brBkSum(x.s.st,brRange(lp));return k.q?'<div class="small" style="color:var(--'+(k.b>=k.q?'ok':'warn')+')">Bukti QRIS/transfer '+k.b+' dari '+k.q+'</div>':''})()+(x.s.main?'':(x.s.st&&x.s.st.ck&&dayKey(x.s.st.ck.ts)===dayKey(Date.now())?'<div class="small" style="color:var(--ok)">Stok dicek '+fmtTime(x.s.st.ck.ts)+(x.s.st.ck.by?' · '+esc(x.s.st.ck.by):'')+'</div>':'<div class="small" style="color:var(--warn)">Stok belum dicek hari ini</div>'))+'</div><div class="r num"><b>'+rp(x.c.o)+'</b><div class="muted small">laba '+rp(x.c.l)+'</div></div></button>').join('')+'</div></div>'+
     '<div class="card"><h3 style="margin-bottom:6px">Kas hari ini per toko</h3>'+r.rows.map(x=>'<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><b class="grow">'+esc(x.s.name)+'</b><b class="num">'+rp(x.td.o)+'</b></div><div class="muted small num">Tunai '+rp(x.td.m.tunai||0)+' · QRIS '+rp(x.td.m.qris||0)+' · Transfer '+rp(x.td.m.transfer||0)+(x.td.m.kasbon?' · Kasbon '+rp(x.td.m.kasbon):'')+'</div></div>'+
       (x.cl?'<div class="kv small muted" style="padding-left:14px"><span>Tutup toko '+fmtTime(x.cl.ts)+(x.cl.by?' · '+esc(x.cl.by):'')+'</span><span class="num" style="color:'+(x.cl.d?'var(--warn)':'var(--ok)')+'">'+(x.cl.d?'selisih '+rp(x.cl.d):'pas')+'</span></div>':'')).join('')+
@@ -1940,7 +1954,7 @@ function vLaporanAll(){
       r.series.map((x,i)=>'<div class="'+(i===r.series.length-1?'now':'')+'" style="height:'+Math.round(x.v/max*100)+'%" title="'+fmtDate(x.d)+': '+rp(x.v)+'"></div>').join('')+'</div><div class="axis">'+
       r.series.map((x,i)=>'<span>'+((r.series.length-1-i)%step===0?x.d.getDate():'')+'</span>').join('')+'</div></div>':'')+
     '<div class="card stack"><h3>Cara bayar</h3>'+(r.n?METHODS.map(m=>{const v=r.by[m[0]]||0;return '<div><div class="row small"><span class="grow">'+m[1]+'</span><b class="num">'+rp(v)+'</b></div><div class="bar"><i style="width:'+(r.omzet?Math.round(v/r.omzet*100):0)+'%"></i></div></div>'}).join(''):'<div class="muted">Belum ada penjualan di periode ini.</div>')+'</div>'+
-    '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div>'+dgCard()+'</div>';
+    '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div></div>';dhEnd();
 }
 function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengeluaran','Transaksi','Tunai','QRIS','Transfer','Kasbon','Batal']],R=brRange(lp);
   brStores().filter(x=>x.active).forEach(x=>{const d=(x.st&&x.st.days)||{};Object.keys(d).sort().forEach(k=>{const t=new Date(k+'T00:00:00').getTime();if(t<R.from||t>=R.to)return;const y=d[k],m=y.m||{};
@@ -3085,7 +3099,7 @@ const A={
   chn:e=>{const c=ctx(),v=e.dataset.c;c.chn=c.chn===v?'':v;save();refreshPick();toast(c.chn?'Pesanan '+(v==='grab'?'GrabFood':'ShopeeFood')+': bayar otomatis lewat '+(v==='grab'?'GrabFood':'ShopeeFood')+'.':'Pesanan biasa (bayar di kasir).')},
   kc:e=>{kc=e.dataset.c;KCU=true;q='';const i=$('#q');if(i)i.value='';refreshPick()},
   bf:e=>{bf=e.dataset.f;vBarang()}, rf:e=>{rf=e.dataset.f;vRiwayat()}, lp:e=>{LPD=null;lp=+e.dataset.p;vLaporan()},
-  'dg-mode':e=>{DGLOW=e.dataset.v==='1';e.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e));$('#dg-body').innerHTML=dgBody()},
+  'dh-pick':e=>{DHS=+e.dataset.t;const x=dhData().find(y=>y.t===DHS);if(!x)return;e.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e));$('#dh-info').innerHTML=dhInfo(x)},
   'lp-cal':()=>lpCalSheet(LPD||Date.now()),
   'lp-cal-m':e=>lpCalSheet(+e.dataset.t),
   'lp-cal-go':e=>{LPD=+e.dataset.t;closeSheet();vLaporan()}, 'lap-w':e=>{LAPW=e.dataset.w;vLaporan()},
@@ -3210,7 +3224,7 @@ function brStatsBuild(){
     if(s.method==='qris'||s.method==='transfer'){d.bq=(d.bq||0)+1;if(s.bukti)d.bb=(d.bb||0)+1}d.o+=s.total;d.l+=laba;d.n++;d.q+=s.items.reduce((a,i)=>a+i.qty,0);d.m[s.method]=(d.m[s.method]||0)+s.total;
     const dt=dtop[k]=dtop[k]||{};s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,x=dt[tk]=dt[tk]||[i.name,0,0];x[1]+=i.qty;x[2]+=i.qty*i.price});
     [[1,t1],[7,t7],[30,t30]].forEach(([p,t])=>{if(s.ts<t)return;s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,x=top[p][tk]=top[p][tk]||{n:i.name,q:0,o:0};x.q+=i.qty;x.o+=i.qty*i.price})})});
-  Object.keys(dtop).forEach(k=>{if(days[k])days[k].t=Object.values(dtop[k]).sort((a,b)=>b[2]-a[2]).slice(0,60)});
+  Object.keys(dtop).forEach(k=>{if(days[k])days[k].t=Object.values(dtop[k]).sort((a,b)=>b[2]-a[2]).slice(0,10)});
   S.expenses.forEach(e=>{if(e.demo||e.ts<from)return;const k=dayKey(e.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};if(isGajiEx(e))d.kg=(d.kg||0)+e.amount;else d.k=(d.k||0)+e.amount});
   const tops={};Object.keys(top).forEach(p=>tops[p]=Object.values(top[p]).sort((a,b)=>b.o-a.o).slice(0,8));
   const lowAll=S.products.filter(p=>trk(p)&&p.stock<=p.min).sort((a,b)=>a.stock-b.stock),ntrk=S.products.filter(trk).length;
