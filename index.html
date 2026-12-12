@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v133';
+const APP_VER='jaga-kasir-v135';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2129,6 +2129,7 @@ function download(name,text,type){
 }
 
 /* ============ PENGATURAN ============ */
+function atrBrList(){const l=(typeof brStores==='function'?brStores():[]).filter(x=>!x.main);if(!l.length)return '';return '<div class="list">'+l.map(x=>'<div class="item"><span class="th">'+esc((x.name||'?').charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(x.name)+'</b><span class="muted small">Kode <b class="num">'+esc(x.code||'-')+'</b>'+(x.active?'':' · nonaktif')+'</span></div><button class="btn ghost sm" data-act="br-akses" data-id="'+x.id+'">Akses</button></div>').join('')+'</div><p class="muted small" style="margin:0">PIN lama tidak bisa dibaca. Tekan Akses, lalu Buat PIN baru sekali agar PIN tampil di sini.</p>'}
 function vAtur(){
   const sh=S.shop;
   $('#view').innerHTML='<div class="wrap stack"><h2>Pengaturan</h2>'+
@@ -2138,7 +2139,7 @@ function vAtur(){
     '<div class="card stack"><h3>Akun</h3>'+(isAcc()&&ACC?'<p class="muted" style="margin:0">Masuk sebagai <b>'+esc(ACC.username)+'</b> · '+esc(ACC.shop_name)+'</p><div id="sync-line">'+Sync.html()+'</div>':
       '<p class="muted" style="margin:0">Tanpa akun. Data tersimpan di perangkat ini.</p>')+
       '<div class="row">'+(isAcc()?'<button class="btn primary" data-act="sync-now">Simpan online sekarang</button><button class="btn" data-act="pass-change">Ganti kata sandi</button>':'')+'<button class="btn" data-act="logout">Keluar</button></div></div>')+
-    (isMain()?'<div class="card stack"><h3>'+ico('cabang')+'Cabang</h3><p class="muted" style="margin:0">'+(BRN?BRN+' cabang aktif. Pantau omzet, stok, dan tutup toko semua cabang dari HP ini.':'Punya lebih dari satu toko? Staf tiap cabang masuk dengan kode + PIN, Anda memantau semuanya dari HP ini.')+'</p><div><button class="btn primary" data-act="go" data-to="cabang">'+ico('cabang')+(BRN?'Buka dasbor cabang':'Kelola cabang')+'</button></div></div>':'')+
+    (isMain()?'<div class="card stack"><h3>'+ico('cabang')+'Cabang</h3><p class="muted" style="margin:0">'+(BRN?BRN+' cabang aktif. Pantau omzet, stok, dan tutup toko semua cabang dari HP ini.':'Punya lebih dari satu toko? Staf tiap cabang masuk dengan kode + PIN, Anda memantau semuanya dari HP ini.')+'</p><div><button class="btn primary" data-act="go" data-to="cabang">'+ico('cabang')+(BRN?'Buka dasbor cabang':'Kelola cabang')+'</button></div>'+atrBrList()+'</div>':'')+
     '<div class="card stack"><h3>Profil warung (tampil di struk)</h3><label class="f">Nama warung<input type="text" id="st-name" value="'+esc(sh.name)+'" autocomplete="off"></label>'+
       '<label class="f">Alamat<input type="text" id="st-address" value="'+esc(sh.address)+'" autocomplete="off"></label>'+
       '<div class="two"><label class="f">Nomor telepon / WA<input type="tel" id="st-phone" value="'+esc(sh.phone)+'" autocomplete="off"></label>'+
