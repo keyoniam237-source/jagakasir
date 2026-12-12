@@ -148,6 +148,12 @@ label.f input,label.f select{color:var(--ink);font-weight:500;font-size:15px}
 .veil{position:fixed;inset:0;background:rgba(15,27,45,.5);display:flex;align-items:flex-end;justify-content:center;z-index:90}
 .sheet{background:var(--surface);width:100%;max-width:520px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.cal-nav .btn{min-width:48px;padding:0}.cal-nav .cal-prev svg{transform:scaleX(-1)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal-h{font-size:12px;font-weight:700;color:var(--muted);padding:4px 0}
+.cal-d{height:46px;border:1.5px solid transparent;border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:16px;cursor:pointer;padding:0}
+.cal-d.now{border-color:var(--gold)}.cal-d[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:700}
+.cal-d:disabled{opacity:.3;cursor:default}
 .total-big{font-family:var(--display);font-size:34px;font-weight:800;line-height:1.1}
 .change{display:flex;justify-content:space-between;align-items:baseline;border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok);font-weight:700}
 .change.short{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
@@ -887,7 +893,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v147';
+const APP_VER='jaga-kasir-v148';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1846,6 +1852,16 @@ function report(days){
   r.gaji=S.expenses.filter(e=>e.ts>=start.getTime()&&isGajiEx(e)).reduce((a,e)=>a+e.amount,0);
   r.topList=Object.values(r.top).sort((a,b)=>b.qty-a.qty).slice(0,5);
   return r;
+}
+/* kalender laporan: ketuk tanggal, laporan langsung tampil */
+function lpCalSheet(t){
+  const v=new Date(t),y=v.getFullYear(),m=v.getMonth(),now=new Date(),today=dayKey(now),sel=LPD?dayKey(LPD):today;
+  const head=new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric'}).format(v),last=new Date(y,m+1,0).getDate();
+  let g=['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(h=>'<span class="cal-h">'+h+'</span>').join('')+'<span></span>'.repeat((new Date(y,m,1).getDay()+6)%7);
+  for(let d=1;d<=last;d++){const x=new Date(y,m,d),k=dayKey(x);g+='<button class="cal-d'+(k===today?' now':'')+'" data-act="lp-cal-go" data-t="'+x.getTime()+'" aria-pressed="'+(k===sel)+'"'+(x>now?' disabled':'')+'>'+d+'</button>'}
+  const nav=(off,cls,lbl,dis)=>'<button class="btn ghost '+cls+'" data-act="lp-cal-m" data-t="'+new Date(y,m+off,1).getTime()+'" aria-label="'+lbl+'"'+(dis?' disabled':'')+'>'+ico('kanan')+'</button>';
+  sheet('<div class="hd"><h2>Pilih tanggal</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
+    '<div class="cal-nav">'+nav(-1,'cal-prev','Bulan sebelumnya')+'<b>'+head+'</b>'+nav(1,'','Bulan berikutnya',new Date(y,m+1,1)>now)+'</div><div class="cal">'+g+'</div>');
 }
 function vLaporan(){
   if(lapAll())return vLaporanAll();
@@ -3052,8 +3068,9 @@ const A={
   chn:e=>{const c=ctx(),v=e.dataset.c;c.chn=c.chn===v?'':v;save();refreshPick();toast(c.chn?'Pesanan '+(v==='grab'?'GrabFood':'ShopeeFood')+': bayar otomatis lewat '+(v==='grab'?'GrabFood':'ShopeeFood')+'.':'Pesanan biasa (bayar di kasir).')},
   kc:e=>{kc=e.dataset.c;KCU=true;q='';const i=$('#q');if(i)i.value='';refreshPick()},
   bf:e=>{bf=e.dataset.f;vBarang()}, rf:e=>{rf=e.dataset.f;vRiwayat()}, lp:e=>{LPD=null;lp=+e.dataset.p;vLaporan()},
-  'lp-cal':()=>{const t=LPD||Date.now();sheet('<div class="hd"><h2>Pilih tanggal laporan</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><label class="f">Tanggal<input type="date" id="lp-date" value="'+dayKey(t).split('/').reverse().join('-')+'" max="'+(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,"0")+'-'+String(d.getDate()).padStart(2,"0")})()+'"></label><button class="btn primary block" data-act="lp-cal-go">Lihat laporan</button>')},
-  'lp-cal-go':()=>{const v=($('#lp-date')||{}).value;if(!v)return toast('Pilih tanggal dulu.');const [y,m,d]=v.split('-').map(Number);LPD=new Date(y,m-1,d).getTime();closeSheet();vLaporan()}, 'lap-w':e=>{LAPW=e.dataset.w;vLaporan()},
+  'lp-cal':()=>lpCalSheet(LPD||Date.now()),
+  'lp-cal-m':e=>lpCalSheet(+e.dataset.t),
+  'lp-cal-go':e=>{LPD=+e.dataset.t;closeSheet();vLaporan()}, 'lap-w':e=>{LAPW=e.dataset.w;vLaporan()},
   csv:()=>view==='laporan'&&lapAll()?download('laporan-semua-toko-'+dayKey(Date.now())+'.csv',lapAllCsv(),'text/csv'):download('penjualan-jaga-kasir-'+dayKey(Date.now())+'.csv',salesCsv(),'text/csv'),
   'st-save':()=>{Object.assign(S.shop,{name:$('#st-name').value.trim(),address:$('#st-address').value.trim(),phone:$('#st-phone').value.trim(),footer:$('#st-footer').value.trim(),paper:+$('#st-paper').value});save();render();toast('Profil warung tersimpan.')},
   'bt-connect':async()=>{try{await btConnect();render();toast('Printer '+PR.name+' tersambung.');offerQueue()}catch(e){if(e&&e.name!=='NotFoundError')toast('Gagal menyambung: '+(e.message||'coba lagi')+'.')}},
