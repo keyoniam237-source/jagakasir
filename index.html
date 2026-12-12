@@ -154,6 +154,7 @@ label.f input,label.f select{color:var(--ink);font-weight:500;font-size:15px}
 .cal-d{height:46px;border:1.5px solid transparent;border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:16px;cursor:pointer;padding:0}
 .cal-d.now{border-color:var(--gold)}.cal-d[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:700}
 .cal-d:disabled{opacity:.3;cursor:default}
+.dg-range{width:100%;height:36px;accent-color:var(--gold);margin:0}
 .total-big{font-family:var(--display);font-size:34px;font-weight:800;line-height:1.1}
 .change{display:flex;justify-content:space-between;align-items:baseline;border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok);font-weight:700}
 .change.short{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
@@ -893,7 +894,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v148';
+const APP_VER='jaga-kasir-v149';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1863,6 +1864,22 @@ function lpCalSheet(t){
   sheet('<div class="hd"><h2>Pilih tanggal</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     '<div class="cal-nav">'+nav(-1,'cal-prev','Bulan sebelumnya')+'<b>'+head+'</b>'+nav(1,'','Bulan berikutnya',new Date(y,m+1,1)>now)+'</div><div class="cal">'+g+'</div>');
 }
+/* diagram menu terbanyak / paling sedikit, rentang digeser 1-30 hari */
+let DGN=7,DGLOW=false;
+function dgList(){
+  const to=brD0()+BR_DAYMS,from=to-DGN*BR_DAYMS,m={},add=(n,q)=>{m[n]=(m[n]||0)+q};
+  if(lapAll())brStores().filter(x=>x.active).forEach(x=>{const d=(x.st&&x.st.days)||{};Object.keys(d).forEach(k=>{const t=new Date(k+'T00:00:00').getTime();if(t>=from&&t<to)(d[k].t||[]).forEach(i=>add(i[0],i[1]))})});
+  else liveSales().filter(x=>x.ts>=from&&x.ts<to).forEach(x=>x.items.forEach(i=>add(i.name,i.qty)));
+  return Object.entries(m).sort((a,b)=>(DGLOW?a[1]-b[1]:b[1]-a[1])||a[0].localeCompare(b[0])).slice(0,10);
+}
+function dgBody(){
+  const l=dgList(),max=Math.max(1,...l.map(x=>x[1])),f=brD0()-(DGN-1)*BR_DAYMS;
+  return '<div class="row small"><b class="grow">'+(DGN===1?'Hari ini':DGN+' hari terakhir')+'</b><span class="muted num">'+(DGN===1?fmtDate(new Date(f)):fmtD(f)+' – '+fmtDate(new Date()))+'</span></div>'+
+    (l.length?l.map(x=>'<div><div class="row small" style="flex-wrap:nowrap"><span class="grow">'+esc(x[0])+'</span><b class="num">'+x[1]+'</b></div><div class="bar dg-bar"><i style="width:'+Math.round(x[1]/max*100)+'%"></i></div></div>').join(''):'<div class="muted">Belum ada penjualan di periode ini.</div>');
+}
+const dgCard=()=>'<div class="card stack"><h3>Diagram penjualan</h3><div class="seg">'+[[0,'Terbanyak'],[1,'Paling sedikit']].map(x=>'<button data-act="dg-mode" data-v="'+x[0]+'" aria-pressed="'+(+DGLOW===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+
+  '<div><input type="range" class="dg-range" id="dg-range" min="1" max="30" value="'+DGN+'" aria-label="Jumlah hari"><div class="row small muted"><span class="grow">1 hari</span><span>1 bulan</span></div></div><div class="stack" id="dg-body">'+dgBody()+'</div></div>';
+document.addEventListener('input',e=>{if(e.target.id==='dg-range'){DGN=+e.target.value;$('#dg-body').innerHTML=dgBody()}});
 function vLaporan(){
   if(lapAll())return vLaporanAll();
   const r=report(lp),max=Math.max(1,...r.series.map(x=>x.v));
@@ -1878,7 +1895,7 @@ function vLaporan(){
       r.series.map((x,i)=>'<div class="'+(i===r.series.length-1?'now':'')+'" style="height:'+Math.round(x.v/max*100)+'%" title="'+fmtDate(x.d)+': '+rp(x.v)+'"></div>').join('')+'</div><div class="axis">'+
       r.series.map((x,i)=>'<span>'+((r.series.length-1-i)%step===0?x.d.getDate():'')+'</span>').join('')+'</div></div>':'')+
     '<div class="card stack"><h3>Cara bayar</h3>'+(r.n?METHODS.map(m=>{const v=r.by[m[0]]||0;return '<div><div class="row small"><span class="grow">'+m[1]+'</span><b class="num">'+rp(v)+'</b></div><div class="bar"><i style="width:'+(r.omzet?Math.round(v/r.omzet*100):0)+'%"></i></div></div>'}).join(''):'<div class="muted">Belum ada penjualan di periode ini.</div>')+'</div>'+
-    '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div></div>';
+    '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div>'+dgCard()+'</div>';
 }
 /* Senno: laporan gabungan semua toko (pusat + cabang) */
 let LAPW='all';
@@ -1923,7 +1940,7 @@ function vLaporanAll(){
       r.series.map((x,i)=>'<div class="'+(i===r.series.length-1?'now':'')+'" style="height:'+Math.round(x.v/max*100)+'%" title="'+fmtDate(x.d)+': '+rp(x.v)+'"></div>').join('')+'</div><div class="axis">'+
       r.series.map((x,i)=>'<span>'+((r.series.length-1-i)%step===0?x.d.getDate():'')+'</span>').join('')+'</div></div>':'')+
     '<div class="card stack"><h3>Cara bayar</h3>'+(r.n?METHODS.map(m=>{const v=r.by[m[0]]||0;return '<div><div class="row small"><span class="grow">'+m[1]+'</span><b class="num">'+rp(v)+'</b></div><div class="bar"><i style="width:'+(r.omzet?Math.round(v/r.omzet*100):0)+'%"></i></div></div>'}).join(''):'<div class="muted">Belum ada penjualan di periode ini.</div>')+'</div>'+
-    '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div></div>';
+    '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div>'+dgCard()+'</div>';
 }
 function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengeluaran','Transaksi','Tunai','QRIS','Transfer','Kasbon','Batal']],R=brRange(lp);
   brStores().filter(x=>x.active).forEach(x=>{const d=(x.st&&x.st.days)||{};Object.keys(d).sort().forEach(k=>{const t=new Date(k+'T00:00:00').getTime();if(t<R.from||t>=R.to)return;const y=d[k],m=y.m||{};
@@ -3068,6 +3085,7 @@ const A={
   chn:e=>{const c=ctx(),v=e.dataset.c;c.chn=c.chn===v?'':v;save();refreshPick();toast(c.chn?'Pesanan '+(v==='grab'?'GrabFood':'ShopeeFood')+': bayar otomatis lewat '+(v==='grab'?'GrabFood':'ShopeeFood')+'.':'Pesanan biasa (bayar di kasir).')},
   kc:e=>{kc=e.dataset.c;KCU=true;q='';const i=$('#q');if(i)i.value='';refreshPick()},
   bf:e=>{bf=e.dataset.f;vBarang()}, rf:e=>{rf=e.dataset.f;vRiwayat()}, lp:e=>{LPD=null;lp=+e.dataset.p;vLaporan()},
+  'dg-mode':e=>{DGLOW=e.dataset.v==='1';e.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e));$('#dg-body').innerHTML=dgBody()},
   'lp-cal':()=>lpCalSheet(LPD||Date.now()),
   'lp-cal-m':e=>lpCalSheet(+e.dataset.t),
   'lp-cal-go':e=>{LPD=+e.dataset.t;closeSheet();vLaporan()}, 'lap-w':e=>{LAPW=e.dataset.w;vLaporan()},
@@ -3192,7 +3210,7 @@ function brStatsBuild(){
     if(s.method==='qris'||s.method==='transfer'){d.bq=(d.bq||0)+1;if(s.bukti)d.bb=(d.bb||0)+1}d.o+=s.total;d.l+=laba;d.n++;d.q+=s.items.reduce((a,i)=>a+i.qty,0);d.m[s.method]=(d.m[s.method]||0)+s.total;
     const dt=dtop[k]=dtop[k]||{};s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,x=dt[tk]=dt[tk]||[i.name,0,0];x[1]+=i.qty;x[2]+=i.qty*i.price});
     [[1,t1],[7,t7],[30,t30]].forEach(([p,t])=>{if(s.ts<t)return;s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,x=top[p][tk]=top[p][tk]||{n:i.name,q:0,o:0};x.q+=i.qty;x.o+=i.qty*i.price})})});
-  Object.keys(dtop).forEach(k=>{if(days[k])days[k].t=Object.values(dtop[k]).sort((a,b)=>b[2]-a[2]).slice(0,10)});
+  Object.keys(dtop).forEach(k=>{if(days[k])days[k].t=Object.values(dtop[k]).sort((a,b)=>b[2]-a[2]).slice(0,60)});
   S.expenses.forEach(e=>{if(e.demo||e.ts<from)return;const k=dayKey(e.ts),d=days[k]=days[k]||{o:0,l:0,n:0,v:0,q:0,m:{}};if(isGajiEx(e))d.kg=(d.kg||0)+e.amount;else d.k=(d.k||0)+e.amount});
   const tops={};Object.keys(top).forEach(p=>tops[p]=Object.values(top[p]).sort((a,b)=>b.o-a.o).slice(0,8));
   const lowAll=S.products.filter(p=>trk(p)&&p.stock<=p.min).sort((a,b)=>a.stock-b.stock),ntrk=S.products.filter(trk).length;
