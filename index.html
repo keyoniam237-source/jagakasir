@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v109';
+const APP_VER='jaga-kasir-v110';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2322,7 +2322,7 @@ function closeShopSheet(){const r=shiftNow();
     '<div><div class="kv"><span>Omzet</span><b class="num">'+rp(r.omzet)+'</b></div><div class="kv"><span>Tunai</span><b class="num">'+rp(r.tunai)+'</b></div><div class="kv"><span>QRIS</span><b class="num">'+rp(r.qris)+'</b></div><div class="kv"><span>Transfer</span><b class="num">'+rp(r.transfer)+'</b></div>'+(FX_SENNO()&&!r.kasbon?'':'<div class="kv"><span>Kasbon baru</span><b class="num">'+rp(r.kasbon)+'</b></div>')+(FX_SENNO()?'<div class="kv"><span>GrabFood (tidak masuk laci)</span><b class="num">'+rp(r.grab)+'</b></div><div class="kv"><span>ShopeeFood (tidak masuk laci)</span><b class="num">'+rp(r.shopee)+'</b></div>':'')+
     '<div class="kv"><span>Modal / uang awal laci</span><b class="num">'+rp(r.start)+'</b></div>'+(FX_SENNO()&&!r.lunas?'':'<div class="kv"><span>Kasbon dibayar</span><b class="num">'+rp(r.lunas)+'</b></div>')+'<div class="kv"><span>Pengeluaran</span><b class="num">'+rp(-r.keluar)+'</b></div>'+
     '<div class="kv sum"><span>Uang di laci seharusnya</span><span class="num" id="cs-exp" data-v="'+r.expected+'">'+rp(r.expected)+'</span></div></div>'+
-    '<label class="f">Uang di laci sekarang (hitung)<input type="text" inputmode="numeric" data-rp id="cs-count" placeholder="0" autocomplete="off" autofocus></label><div class="change" id="cs-diff" hidden></div>'+
+    (FX_SENNO()&&isBr()&&kirims().some(k=>!k.done)?'<p class="note" style="margin:0 0 10px"><b>Ada kiriman dari pemilik yang belum diterima.</b> Stok kiriman itu belum masuk ke hitungan tutup toko ini. Terima dulu di menu Cabang bila barangnya sudah datang.</p>':'')+'<label class="f">Uang di laci sekarang (hitung)<input type="text" inputmode="numeric" data-rp id="cs-count" placeholder="0" autocomplete="off" autofocus></label><div class="change" id="cs-diff" hidden></div>'+
     '<label class="f">Catatan (opsional)<input type="text" id="cs-note" placeholder="Contoh: uang kembalian kurang" autocomplete="off"></label>'+
     '<button class="btn pay block" data-act="close-save">Simpan tutup toko</button>')}
 function closeDiff(){const e=$('#cs-diff');if(!e)return;const exp=+$('#cs-exp').dataset.v,v=$('#cs-count').value.trim();if(!v){e.hidden=true;return}const d=num(v)-exp;e.hidden=false;
@@ -3266,8 +3266,12 @@ function kvCard(){const L=kirims().filter(k=>!k.done);if(!L.length)return '';
     '<p class="muted small" style="margin:0">Cocokkan barang yang datang. Isi jumlah yang benar-benar diterima, lalu tekan Terima. Stok baru bertambah setelah diverifikasi.'+(k.note?' Catatan pemilik: <b>'+esc(k.note)+'</b>':'')+'</p>'+
     '<div class="list">'+k.ops.map((o,i)=>{const [n,u]=kvItemName(o);return '<div class="item"><div class="grow"><b>'+esc(n)+'</b><div class="muted small num">Dikirim '+o.q+' '+esc(u)+'</div></div><label class="f" style="width:96px;margin:0"><small>Diterima</small><input type="text" inputmode="decimal" data-kvq="'+k.id+':'+i+'" value="'+o.q+'"></label></div>'}).join('')+'</div>'+
     '<button class="btn primary block" data-act="kv-ok" data-id="'+k.id+'">'+ico('check')+'Terima & masukkan ke stok</button></div>').join('')}
-function kvAccept(id){const k=kirims().find(x=>x.id===id);if(!k||k.done)return;const by=WHO?WHO.name:'Kepala cabang',ts=Date.now();let dif=[];
+function kvAccept(id,ok){const k=kirims().find(x=>x.id===id);if(!k||k.done)return;const by=WHO?WHO.name:'Kepala cabang',ts=Date.now();let dif=[];
   const ops=k.ops.map((o,i)=>{const el=document.querySelector('[data-kvq="'+id+':'+i+'"]');const r=el?pnum(el.value):o.q;const got=isFinite(r)&&r>=0?r:o.q;if(got!==o.q)dif.push({n:kvItemName(o)[0],s:o.q,r:got});return Object.assign({},o,{q:got,mode:'add'})});
+  if(dif.length&&!ok){const sg=v=>(v>0?'+':'')+fq(v);sheet('<div class="hd"><h2>Konfirmasi selisih kiriman</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
+    '<p class="muted" style="margin:0 0 10px">Jumlah yang diterima berbeda dengan yang dikirim pemilik. Stok akan bertambah sesuai angka <b>Diterima</b>.</p>'+
+    '<div class="list">'+dif.map(d=>'<div class="item"><div class="grow"><b>'+esc(d.n)+'</b><div class="muted small num">Dikirim '+fq(d.s)+' · Diterima '+fq(d.r)+'</div></div><b class="num">'+sg(d.r-d.s)+'</b></div>').join('')+'</div>'+
+    '<div class="two" style="margin-top:10px"><button class="btn" data-act="close">Batal, periksa lagi</button><button class="btn primary" data-act="kv-ok-yes" data-id="'+id+'">Terima dengan selisih</button></div>');return}
   brApplyStock(ops.filter(o=>o.q>0),'kiriman pemilik · diterima '+by);Object.assign(k,{done:ts,by,dif});save();BRSB.st=null;brStatPush(true);render();
   toast(dif.length?'Kiriman diterima dengan '+dif.length+' selisih. Pemilik langsung melihatnya.':'Kiriman diterima sesuai. Stok sudah bertambah.')}
 /* ---- masuk sebagai staf cabang ---- */
@@ -3802,7 +3806,7 @@ Object.assign(A,{
   'brd-cal-go':()=>brCalGo(),
   'br-open':e=>{BRD.calFrom='';brOpen(e.dataset.id)},
   'br-new':()=>{const D=BRD.data;if(D&&D.limit<=0)return vCabangIntro(D);if(D&&(D.items||[]).filter(b=>b.active).length>=D.limit)return sheet('<div class="hd"><h2>Batas cabang tercapai</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted" style="margin:0">Paket Anda bisa memakai '+D.limit+' cabang aktif. Nonaktifkan cabang yang tidak dipakai, atau minta JAGA menambah jumlah cabang.</p><a class="btn pay block" href="'+contactUrlBr()+'" target="_blank" rel="noopener">'+ico('wa')+'Hubungi JAGA</a>');brForm(null)},
-  'kv-ok':e=>kvAccept(e.dataset.id),
+  'kv-ok':e=>kvAccept(e.dataset.id),'kv-ok-yes':e=>kvAccept(e.dataset.id,true),
   'nt-perm':async()=>{try{await Notification.requestPermission()}catch(e){}ntPushSub();vAtur()}, 'nt-test':()=>{ntUnlock();const b=(BRD.data&&BRD.data.items||[])[0];ntShow([{b:b||{id:'',name:'Cabang contoh'},ts:Date.now(),t:25000,q:2,m:'qris',by:'Kasir'}]);if('Notification' in window&&Notification.permission==='granted'){try{navigator.serviceWorker.ready.then(r=>r.showNotification('Transaksi baru · '+(b?b.name:'Cabang contoh'),{body:'Rp25.000 · 2 barang · QRIS · contoh',icon:'icon-192.png',tag:'jk-test'}))}catch(e){}}},
   'no-struk':e=>{const s=S.sales.find(x=>x.id===e.dataset.id);if(s&&s.printed===null){s.printed=0;s.noStruk=Date.now();save()}closeSheet();render();if(isBr())setTimeout(()=>brStatPush(true),400);toast('Transaksi tersimpan'+(isAcc()?' dan tersinkron':'')+'. Tanpa struk.')},
   'pdf-close':async()=>{const c=PDFQ.c;if(!c)return;const nm=(isBr()&&BR?BR.name:pdfShopName());const r=await pdfSend(closePdf(c,nm),'Tutup-toko-'+nm.replace(/[^A-Za-z0-9]+/g,'-')+'-'+dayKey(c.ts)+'.pdf',closeMsg(c));if(r==='unduh')toast('PDF diunduh. WhatsApp pemilik terbuka, lampirkan PDF-nya.')},
