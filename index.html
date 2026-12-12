@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v137';
+const APP_VER='jaga-kasir-v138';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3706,6 +3706,7 @@ function brForm(b){const ed=!!b;
   sheet('<div class="hd"><h2>'+(ed?'Ubah cabang':'Tambah cabang')+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     '<label class="f">Nama cabang<input type="text" id="bf-name" maxlength="40" value="'+esc(ed?b.name:'')+'" placeholder="Contoh: Cabang Pasar Baru" autocomplete="off" autofocus></label>'+
     '<label class="f">Alamat cabang (tampil di struk)<input type="text" id="bf-addr" maxlength="120" value="'+esc(ed?b.address||'':'')+'" autocomplete="off"></label>'+
+    (ed&&isMain()?'<label class="f">Kode cabang (6 huruf/angka)<input type="text" id="bf-code" maxlength="6" value="'+esc(b.code||'')+'" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"><span class="muted small">Kode lama langsung tidak berlaku setelah diganti.</span></label>':'')+
     '<div class="two"><label class="f">'+(ed?'Sandi cabang baru (kosongkan bila tetap)':'Sandi cabang (4–12 huruf/angka)')+'<input type="password" id="bf-pin" maxlength="12" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>'+
     '<label class="f">HP yang boleh masuk<select id="bf-dev">'+[1,2,3,4,5,6,8,10].map(n=>'<option value="'+n+'"'+((ed?b.max_devices:2)===n?' selected':'')+'>'+n+' perangkat</option>').join('')+'</select></label></div>'+
     '<p class="muted small" style="margin:0">PIN cabang dipakai staf untuk masuk, dan juga menjadi <b>PIN kepala cabang</b> untuk membuka stok & harga di HP cabang.</p>'+
@@ -3716,11 +3717,13 @@ function brForm(b){const ed=!!b;
     '<button class="btn pay block" data-act="br-save"'+(ed?' data-id="'+b.id+'"':'')+'>'+(ed?'Simpan perubahan':'Buat cabang')+'</button>'+
     (ed?'<button class="btn ghost danger block" data-act="br-del" data-id="'+b.id+'">'+ico('trash')+'Hapus cabang & datanya</button>':''))}
 async function brSave(id){const err=$('#bf-err');err.textContent='';
+  const newCode=(($('#bf-code')&&$('#bf-code').value)||'').trim().toUpperCase();
   const name=$('#bf-name').value.trim(),addr=$('#bf-addr').value.trim(),pin=$('#bf-pin').value.trim(),dev=+$('#bf-dev').value,act=id?$('#bf-act').checked:true;
   if(name.length<2)return err.textContent='Isi nama cabang.';if(!id&&!/^[A-Za-z0-9]{4,12}$/.test(pin))return err.textContent='Buat sandi cabang 4 sampai 12 huruf atau angka, tanpa spasi.';if(id&&pin&&!/^[A-Za-z0-9]{4,12}$/.test(pin))return err.textContent='Sandi cabang 4 sampai 12 huruf atau angka, tanpa spasi.';
   const copy=!id&&$('#bf-copy').checked,shop=!id&&$('#bf-shop').checked,btn=document.querySelector('[data-act="br-save"]');btn.disabled=true;
   try{const r=await rpc('jk_br_save',{p_key:await devKey(),p_id:id||null,p_name:name,p_address:addr,p_pin:pin||null,p_active:act,p_max_devices:dev});
     if(!r||!r.ok){err.textContent=(r&&r.error)||'Gagal menyimpan.';if(r&&r.limit)err.innerHTML+=' <a href="'+contactUrlBr()+'" target="_blank" rel="noopener">Hubungi JAGA</a>';return}
+    if(id&&newCode&&newCode!==(r.branch.code||'')){const cr=await rpc('jk_br_set_code',{p_key:await devKey(),p_id:id,p_code:newCode});if(!cr||!cr.ok){err.textContent=(cr&&cr.error)||'Kode gagal diganti.';btn.disabled=false;return}r.branch.code=cr.code}
     const b=r.branch,dk=await devKey(),jobs=[];if(pin&&FX_SENNO()){brAkses()[b.id]={pin,at:Date.now()};save()}
     if(shop)jobs.push(rpc('jk_br_push',{p_key:dk,p_ids:[b.id],p_kind:'shop',p_data:brShopData(b)}));
     if(pin)jobs.push(rpc('jk_br_push',{p_key:dk,p_ids:[b.id],p_kind:'pin',p_data:{mgr:await pinHash('br:'+b.id,pin)}}));
