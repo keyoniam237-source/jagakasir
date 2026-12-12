@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v131';
+const APP_VER='jaga-kasir-v132';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2271,6 +2271,8 @@ function pinSheet(title,text,fn){sheet('<div class="hd"><h2>'+esc(title)+'</h2><
   '<label class="f">'+(isBr()?'PIN / sandi':'PIN')+'<input type="password"'+(isBr()?' autocapitalize="off" spellcheck="false"':' inputmode="numeric"')+' id="pin-in" maxlength="12" autocomplete="off" autofocus></label><div class="lg-err" id="pin-err"></div><button class="btn primary block" data-act="pin-ok">Lanjut</button>');PINFN=fn}
 let PINFN=null;
 async function ownerPinOk(pin){return (!!S.shop.ownerPin&&await pinHash('owner',pin)===S.shop.ownerPin)||await brMgrOk(pin)}
+async function ownerOnlyOk(pin){return !!S.shop.ownerPin&&await pinHash('owner',pin)===S.shop.ownerPin}
+function needOwnerOnly(fn){if(!WHO)return fn();if(!S.shop.ownerPin)return toast('Buat PIN pemilik dulu. Penghapusan struk harus diverifikasi pemilik.');pinSheet('PIN pemilik','Hapus struk hanya bisa diverifikasi pemilik toko.',async pin=>{if(await ownerOnlyOk(pin)){closeSheet();fn();return true}return false})}
 function needOwner(fn){if(!WHO)return fn();pinSheet(isBr()?'PIN kepala cabang':'PIN pemilik',isBr()?'Langkah ini butuh PIN kepala cabang atau PIN pemilik.':'Langkah ini butuh izin pemilik warung.',async pin=>{if(await ownerPinOk(pin)){closeSheet();fn();return true}return false})}
 function staffMenu(){if(!WHO)return;sheet('<div class="hd"><h2>'+(WHO.id==='_br'?esc(WHO.name):'Penjaga: '+esc(WHO.name))+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
   '<button class="btn primary block" data-act="close-shop">'+ico('jam')+'Tutup toko & absen pulang</button>'+((S.staff||[]).length?'<button class="btn block" data-act="who-switch">'+(WHO.id==='_br'?'Pilih penjaga':'Ganti penjaga')+'</button>':'')+'<button class="btn block" data-act="who-owner">'+ico('kunci')+(isBr()?'Buka menu kepala cabang':'Masuk sebagai pemilik')+'</button>'+
@@ -3013,7 +3015,7 @@ const A={
   'copy-struk':()=>copyText(receiptText(curSale,width()),'Struk disalin.'),
   struk:e=>openReceipt(e.dataset.id),
   lunas:()=>{curSale.lunas=Date.now();save();closeSheet();render();toast('Kasbon '+(curSale.cust||'')+' ditandai lunas dan masuk kas hari ini.')},
-  void:()=>needOwner(()=>{const s=curSale;confirmSheet('Batalkan transaksi '+s.no+'?','Stok barang dikembalikan dan struk ini tidak dihitung di laporan.','Batalkan transaksi',()=>{
+  void:()=>needOwnerOnly(()=>{const s=curSale;confirmSheet('Batalkan transaksi '+s.no+'?','Stok barang dikembalikan dan struk ini tidak dihitung di laporan.','Batalkan transaksi',()=>{
     s.void=Date.now();s.items.forEach(i=>{const p=i.pid&&prod(i.pid),n=i.qty*(i.f||1)*pcsOf(p);if(i.mix)Object.keys(i.mix).forEach(id=>{const q=prod(id);if(q&&trk(q)){const m=pcsOf(q)>1?i.mix[id]*i.qty:i.mix[id]*i.qty/isiOf(q);q.stock=Math.round((q.stock+m)*10000)/10000}});if(p){p.stock+=n;S.moves.push({ts:Date.now(),pid:p.id,qty:n,type:'batal',ref:s.no})}});save();render();toast('Transaksi dibatalkan, stok dikembalikan.')},true)}),
   'p-new':e=>{MXRET=null;const o={code:e.dataset.code||'',name:e.dataset.name||'',tocart:!!e.dataset.tocart};productForm(null,o);productFormAfter(o)},
   'p-edit':e=>needOwner(()=>productForm(prod(e.dataset.id))),
