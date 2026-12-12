@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v124';
+const APP_VER='jaga-kasir-v125';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3139,7 +3139,7 @@ let BR=null,BRN=0;                       // BR: cabang perangkat ini; BRN: jumla
 const isBr=()=>isAcc()&&!!BR;
 const isMain=()=>isAcc()&&!BR;
 const brKey=()=>'jk_branch_'+SESS;
-const BR_COL=['#0F1B2D','#B08D4F','#3F6B52','#5B6E9C','#9A6639','#A8483F','#2E7D7A','#7A5C2A','#6B4E8C','#8A8F98'];
+const BR_COL=[['#0d9488','#ccfbf1'],['#ea580c','#ffedd5'],['#7c3aed','#ede9fe'],['#db2777','#fce7f3'],['#2563eb','#dbeafe'],['#d97706','#fef3c7'],['#16a34a','#dcfce7'],['#dc2626','#fee2e2'],['#0891b2','#cffafe'],['#65a30d','#ecfccb']];
 const BR_DAYMS=864e5;
 const brAgo=ts=>{if(!ts)return '';const m=Math.max(0,Math.round((Date.now()-ts)/6e4));return m<1?'baru saja':m<60?m+' menit lalu':m<1440?Math.round(m/60)+' jam lalu':Math.round(m/1440)+' hari lalu'};
 const brShort=n=>{n=+n||0;const a=Math.abs(n);return (n<0?'-':'')+(a>=1e9?(a/1e9).toFixed(a>=1e10?0:1).replace('.',',')+' M':a>=1e6?(a/1e6).toFixed(a>=1e7?0:1).replace('.',',')+' jt':a>=1e3?Math.round(a/1e3)+' rb':String(a))};
@@ -3353,7 +3353,7 @@ function brStores(){const D=BRD.data;if(!D)return [];
   const l=[];if(hasP||(ACC&&ACC.lat!=null))l.push({id:'pusat',name:'Toko utama',main:true,st:pst,stAt:me?Date.now():Date.parse((D.pusat&&D.pusat.stats_at)||'')||0,seen:Date.now(),active:true,dev:1,lat:ACC&&ACC.lat,lng:ACC&&ACC.lng,address:ACC&&ACC.address||'',locSrc:'owner'});
   (D.items||[]).forEach(b=>l.push({id:b.id,name:b.name,address:b.address,code:b.code,active:b.active,st:b.stats||null,stAt:Date.parse(b.stats_at||'')||0,
     seen:Math.max(Date.parse(b.last_seen||'')||0,Date.parse(b.stats_at||'')||0),dev:b.devices||0,maxdev:b.max_devices,inbox:b.inbox||0,lat:b.lat,lng:b.lng,locSrc:b.loc_src,locAt:Date.parse(b.loc_at||'')||0,raw:b}));
-  l.forEach((s,i)=>{s.col=BR_COL[i%BR_COL.length];if(!s.main&&S&&S.shop&&S.shop.rstAt&&(s.stAt||0)<S.shop.rstAt)s.st=null});return l}
+  l.forEach((s,i)=>{s.bp=BR_COL[i%BR_COL.length];s.col=s.bp[0];if(!s.main&&S&&S.shop&&S.shop.rstAt&&(s.stAt||0)<S.shop.rstAt)s.st=null});return l}
 function brStatus(s){if(s.main)return {c:'on',t:'HP ini'};if(!s.active)return {c:'off',t:'Nonaktif'};if(!s.seen)return {c:'off',t:'Belum dipakai'};
   const m=(Date.now()-s.seen)/6e4;return m<=6?{c:'on',t:'Aktif sekarang'}:m<=180?{c:'idle',t:'Aktif '+brAgo(s.seen)}:{c:'off',t:'Terakhir '+brAgo(s.seen)}}
 let BR_PL='',BR_NOPREV=false;function brDelta(cur,prev){if(BR_NOPREV)return '';if(!prev&&!cur)return '';if(!prev)return '<span class="br-d up">'+ico('naik')+'baru</span>';const p=Math.round((cur-prev)/Math.abs(prev)*100);
@@ -3749,7 +3749,7 @@ function vCabangSimple(){const R=brRange(1),all=brStores().filter(x=>x.active&&!
     '<div class="row"><div class="grow"><h2>Cabang</h2><span class="muted small">'+rows.length+' cabang · '+on+' sedang buka · diperbarui '+(BRD.at?fmtTime(BRD.at):'-')+'</span></div><button class="btn ghost" data-act="brd-load" aria-label="Perbarui" title="Perbarui"'+(BRD.busy?' disabled':'')+'>'+ico('ulang')+'</button>'+(FX_SENNO()?'<button class="btn" data-act="gj-open">'+ico('barang')+'<span class="hide-s">Gaji staff</span></button>':'')+'<button class="btn primary" data-act="br-new">'+ico('plus')+'<span class="hide-s">Tambah cabang</span></button></div>'+
     '<div class="bc-kpi"><div><small>Omzet hari ini</small><b class="num">'+rp(T.o)+'</b></div><div><small>Transaksi</small><b class="num">'+T.n+'</b></div><div><small>Laba kotor</small><b class="num">'+rp(T.l)+'</b></div></div>'+
     (rows.length>4?'<input type="search" id="brq" placeholder="Cari cabang" value="'+esc(BRQ)+'" autocomplete="off">':'')+
-    '<div class="bc-grid">'+(vis.length?vis.map(x=>{const bp=BCP[rows.indexOf(x)%BCP.length],s=x.s,st=s.st||{},ck=st.ck,ckOk=ck&&dayKey(ck.ts)===dayKey(Date.now()),bk=brBkSum(st,R);
+    '<div class="bc-grid">'+(vis.length?vis.map(x=>{const s=x.s,bp=s.bp||BCP[0],st=s.st||{},ck=st.ck,ckOk=ck&&dayKey(ck.ts)===dayKey(Date.now()),bk=brBkSum(st,R);
       return '<div class="bc" style="--ac:'+bp[0]+';--ab:'+bp[1]+'">'+
         '<button class="bc-hd" data-act="br-open" data-id="'+s.id+'"><span class="bc-ic" style="background:'+s.col+'">'+esc((s.name||'?').replace(/^cabang\s+/i,'').slice(0,2).toUpperCase())+'</span><span class="grow"><b>'+esc(s.name)+'</b><span class="br-st '+x.ss.c+'"><i></i>'+esc(x.ss.t)+'</span></span>'+ico('kanan')+'</button>'+
         '<div class="bc-num"><div><small>Omzet</small><b class="num">'+rp(x.c.o)+'</b></div><div><small>Transaksi</small><b class="num">'+x.c.n+'</b></div><div><small>Laba</small><b class="num">'+rp(x.c.l)+'</b></div></div>'+
