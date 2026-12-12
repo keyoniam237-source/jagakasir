@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v129';
+const APP_VER='jaga-kasir-v130';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2284,7 +2284,7 @@ function staffCard(){const l=S.staff||[];
     '<div class="list">'+(l.length?l.map(s=>'<div class="item"><span class="th">'+esc(s.name.charAt(0).toUpperCase())+'</span><div class="grow"><b>'+esc(s.name)+'</b><span class="muted small">PIN tersimpan</span></div><button class="btn ghost danger" data-act="staff-del" data-id="'+s.id+'">Hapus</button></div>').join(''):'<div class="muted small">Belum ada penjaga.</div>')+'</div>'+
     '<div class="row" style="flex-wrap:nowrap"><input type="text" id="sf-name" class="grow" placeholder="Nama penjaga" autocomplete="off" style="width:auto"><input type="password" inputmode="numeric" maxlength="6" id="sf-pin" placeholder="PIN" autocomplete="off" style="width:96px"><button class="btn" data-act="staff-add">Tambah</button></div>'+
     (l.length?'<button class="btn primary block" data-act="staff-mode">Mulai mode penjaga di HP ini</button>':'')+
-    '<button class="btn block" data-act="close-shop">Tutup toko sekarang</button>'+
+    ((isMain()&&BRN>0)?'':'<button class="btn block" data-act="close-shop">Tutup toko sekarang</button>')+
     ((S.closings||[]).length?'<div class="list">'+S.closings.slice(-5).reverse().map(c=>'<div class="item"><div class="grow"><b>'+fmtDate(c.ts)+' '+fmtTime(c.ts)+' · '+esc(c.by)+'</b><span class="muted small num">Omzet '+rp(c.omzet)+' · laci '+rp(c.counted)+'</span></div><span class="pill '+(c.diff===0?'ok':c.diff<0?'bad':'warn')+' num">'+(c.diff===0?'Pas':(c.diff<0?'Kurang ':'Lebih ')+rp(Math.abs(c.diff)))+'</span></div>').join('')+'</div>':'')+'</div>'}
 
 /* ---- absen kerja: masuk dengan PIN = mulai kerja, tutup toko = selesai kerja ---- */
