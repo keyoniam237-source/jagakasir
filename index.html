@@ -887,7 +887,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v121';
+const APP_VER='jaga-kasir-v122';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1994,7 +1994,7 @@ const gdDayLabel=ts=>new Date(ts).toLocaleDateString('id-ID',{weekday:'long',day
 function gdStores(){const L=brStores().slice();if(isMain()&&S&&!L.some(x=>x.main))L.push({main:true,name:S.shop.name||'Toko utama',st:brStatsBuild()});return L}
 function gdEntries(){return gdList().map(x=>({ts:x.ts,n:x.n,a:x.a,q:x.q||'',cab:'Gudang',id:x.id,gd:1}))}
 function gdAgg(from,to){let o=0,l=0;gdStores().forEach(x=>{const r=brSum(x.st,from,to);o+=r.o;l+=r.l});let g=0;gdList().forEach(x=>{if(x.ts>=from&&x.ts<to)g+=x.a});return {o,l,g,b:l-g}}
-function gdSeg(a){return '<div class="seg" style="margin-bottom:10px">'+[['barang','Menu'],['laporan','Laporan'],['gudang','Stok Gudang']].map(x=>'<button data-act="'+(x[0]==='gudang'?'gd-open':'go')+'" data-to="'+x[0]+'" aria-pressed="'+(a===x[0])+'">'+x[1]+'</button>').join('')+'</div>'}
+function gdSeg(a){return '<div class="seg" style="margin-bottom:10px">'+[['barang','Menu'],...(a==='barang'?[]:[['laporan','Laporan']]),['gudang','Stok Gudang']].map(x=>'<button data-act="'+(x[0]==='gudang'?'gd-open':'go')+'" data-to="'+x[0]+'" aria-pressed="'+(a===x[0])+'">'+x[1]+'</button>').join('')+'</div>'}
 /* daftar nama barang gudang: bisa ditambah, diubah, dihapus (tersimpan di S.gdItems) */
 let gdSel='',gdDraft=null;
 const gdItemList=()=>Array.isArray(S.gdItems)?S.gdItems:GD_ITEMS.slice();
