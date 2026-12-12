@@ -883,7 +883,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v108';
+const APP_VER='jaga-kasir-v109';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1990,14 +1990,38 @@ function gdStores(){const L=brStores().slice();if(isMain()&&S&&!L.some(x=>x.main
 function gdEntries(){return gdList().map(x=>({ts:x.ts,n:x.n,a:x.a,q:x.q||'',cab:'Gudang',id:x.id,gd:1}))}
 function gdAgg(from,to){let o=0,l=0;gdStores().forEach(x=>{const r=brSum(x.st,from,to);o+=r.o;l+=r.l});let g=0;gdList().forEach(x=>{if(x.ts>=from&&x.ts<to)g+=x.a});return {o,l,g,b:l-g}}
 function gdSeg(a){return '<div class="seg" style="margin-bottom:10px">'+[['barang','Menu'],['laporan','Laporan'],['gudang','Stok Gudang']].map(x=>'<button data-act="'+(x[0]==='gudang'?'gd-open':'go')+'" data-to="'+x[0]+'" aria-pressed="'+(a===x[0])+'">'+x[1]+'</button>').join('')+'</div>'}
-function gdForm(){const d=new Date(),v=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+/* daftar nama barang gudang: bisa ditambah, diubah, dihapus (tersimpan di S.gdItems) */
+let gdSel='',gdDraft=null;
+const gdItemList=()=>Array.isArray(S.gdItems)?S.gdItems:GD_ITEMS.slice();
+function gdFormVals(){const g=id=>{const el=$('#'+id);return el?el.value:''};return {d:g('gd-date'),item:gdSel,qty:g('gd-qty'),amt:g('gd-amt'),nw:g('gd-item-new')}}
+function gdForm(){const dr=gdDraft||{};gdDraft=null;const d=new Date(),v=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const list=gdItemList();if(dr.item&&list.includes(dr.item))gdSel=dr.item;if(!list.includes(gdSel))gdSel=list[0]||'';
+  const rows=list.length?list.map(x=>{const on=x===gdSel;return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">'+
+    '<button type="button" class="btn '+(on?'primary':'ghost')+' block" style="flex:1;justify-content:flex-start;text-align:left" data-act="gd-pick" data-n="'+esc(x)+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+esc(x)+'</button>'+
+    '<button type="button" class="btn ghost sm" data-act="gd-item-edit" data-n="'+esc(x)+'" aria-label="Edit '+esc(x)+'">'+ico('pensil')+'</button>'+
+    '<button type="button" class="btn ghost sm" data-act="gd-item-del" data-n="'+esc(x)+'" aria-label="Hapus '+esc(x)+'">'+ico('x')+'</button></div>'}).join(''):'<p class="muted" style="margin:0 0 8px">Belum ada nama barang. Tambah dulu di bawah.</p>';
   sheet('<div class="hd"><h2>Catat belanja gudang</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
-    '<label class="f">Tanggal belanja<input type="date" id="gd-date" value="'+v+'"></label>'+
-    '<label class="f">Nama barang<select id="gd-item">'+GD_ITEMS.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></label>'+
-    '<div class="two"><label class="f">Jumlah<input type="text" id="gd-qty" placeholder="Contoh: 2 kg" autocomplete="off"></label>'+
-    '<label class="f">Harga total<input type="text" inputmode="numeric" data-rp id="gd-amt" placeholder="0" autocomplete="off"></label></div>'+
+    '<label class="f">Tanggal belanja<input type="date" id="gd-date" value="'+esc(dr.d||v)+'"></label>'+
+    '<div class="f"><span>Nama barang</span><div style="max-height:260px;overflow:auto;margin-top:6px;padding-right:2px">'+rows+'</div>'+
+    '<div class="two" style="margin-top:6px"><input type="text" id="gd-item-new" placeholder="Nama barang baru" value="'+esc(dr.nw||'')+'" autocomplete="off"><button class="btn ghost" data-act="gd-item-add">'+ico('plus')+'Tambah</button></div></div>'+
+    '<div class="two"><label class="f">Jumlah<input type="text" id="gd-qty" value="'+esc(dr.qty||'')+'" placeholder="Contoh: 2 kg" autocomplete="off"></label>'+
+    '<label class="f">Harga total<input type="text" inputmode="numeric" data-rp id="gd-amt" value="'+esc(dr.amt||'')+'" placeholder="0" autocomplete="off"></label></div>'+
     '<button class="btn primary block" data-act="gd-save">Simpan belanja</button>')}
-function gdSave(){const d=($('#gd-date')||{}).value||'',item=$('#gd-item').value,qty=$('#gd-qty').value.trim().slice(0,40),amount=num($('#gd-amt').value);
+function gdItemEdit(n){gdDraft=gdFormVals();
+  sheet('<div class="hd"><h2>Ubah nama barang</h2><button class="btn ghost" data-act="gd-new" aria-label="Kembali">'+ico('x')+'</button></div>'+
+    '<label class="f">Nama barang<input type="text" id="gd-ren" value="'+esc(n)+'" autocomplete="off" autofocus></label>'+
+    '<p class="muted" style="margin:0 0 10px">Catatan belanja yang sudah ada tidak ikut berubah.</p>'+
+    '<div class="two"><button class="btn" data-act="gd-new">Batal</button><button class="btn primary" data-act="gd-item-save" data-n="'+esc(n)+'">Simpan</button></div>')}
+function gdItemSave(old){const nn=(($('#gd-ren')||{}).value||'').trim().toUpperCase().slice(0,40),list=gdItemList();
+  if(!nn)return toast('Isi nama barang.');if(nn!==old&&list.includes(nn))return toast('Nama barang sudah ada.');
+  S.gdItems=list.map(x=>x===old?nn:x);if(gdSel===old)gdSel=nn;gdDraft={...(gdDraft||{}),item:nn};save();gdForm()}
+function gdItemAdd(){const dr=gdFormVals(),nn=(dr.nw||'').trim().toUpperCase().slice(0,40),list=gdItemList();
+  if(!nn)return toast('Isi nama barang baru.');if(list.includes(nn))return toast('Nama barang sudah ada.');
+  S.gdItems=list.concat(nn);gdSel=nn;gdDraft={...dr,item:nn,nw:''};save();gdForm();toast('Nama barang ditambah.')}
+function gdItemDel(n){gdDraft=gdFormVals();
+  confirmSheet('Hapus nama barang?','"'+n+'" dihapus dari daftar. Catatan belanja lama tetap ada di rekap.','Hapus',()=>{S.gdItems=gdItemList().filter(x=>x!==n);if(gdSel===n)gdSel='';save();gdForm()},true)}
+function gdSave(){const d=($('#gd-date')||{}).value||'',item=gdSel,qty=$('#gd-qty').value.trim().slice(0,40),amount=num($('#gd-amt').value);
+  if(!item)return toast('Pilih nama barang dulu.');
   if(!d)return toast('Isi tanggal belanja.');if(!amount)return toast('Isi harga belanja.');
   const [y,m,dd]=d.split('-').map(Number),now=new Date();const ts=(y===now.getFullYear()&&m===now.getMonth()+1&&dd===now.getDate())?Date.now():new Date(y,m-1,dd,12).getTime();
   S.gudang=(S.gudang||[]).concat({id:uid(),ts,n:item,q:qty,a:amount,by:WHO?WHO.name:'Pemilik'});save();closeSheet();render();toast('Belanja gudang tersimpan.')}
@@ -2714,7 +2738,7 @@ function jenisCard(){if(WHO||(FX_SENNO()&&RESTO()))return '';const sh=S.shop;con
 
 const A={
   go:e=>go(e.dataset.to), close:()=>closeSheet(),
-  'gd-open':()=>{view='gudang';GDM=0;render()}, 'gd-new':()=>gdForm(), 'gd-save':()=>gdSave(), 'gd-pdf':e=>gdPdf(+e.dataset.d||0),
+  'gd-open':()=>{view='gudang';GDM=0;render()}, 'gd-new':()=>gdForm(), 'gd-save':()=>gdSave(), 'gd-pick':e=>{gdDraft=gdFormVals();gdDraft.item=e.dataset.n;gdForm()}, 'gd-item-add':()=>gdItemAdd(), 'gd-item-edit':e=>gdItemEdit(e.dataset.n), 'gd-item-save':e=>gdItemSave(e.dataset.n), 'gd-item-del':e=>gdItemDel(e.dataset.n), 'gd-pdf':e=>gdPdf(+e.dataset.d||0),
   'gj-open':()=>{view='gaji';GJM=0;render()}, 'gj-m':e=>{GJM=Math.min(0,GJM+(+e.dataset.d));render()},
   'gj-set':e=>gjForm(e.dataset.n), 'gj-save':e=>{const n=e.dataset.n,t=$('#gj-t').value==='bulan'?'bulan':'hari',v=num($('#gj-n').value);S.gaji=S.gaji||{};S.gaji[n]={t,n:v};save();closeSheet();render();toast('Gaji '+n+' tersimpan.')},
   'gj-pdf':e=>{const r=gjSlip(e.dataset.n,+e.dataset.c);if(r)download(r.file,r.pdf,'application/pdf')},
