@@ -900,7 +900,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v150';
+const APP_VER='jaga-kasir-v151';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1845,18 +1845,19 @@ const reselIn=(f,e)=>(S.resel||[]).filter(x=>x.ts>=f&&x.ts<e);
 function tokoOmzet(f,e){const sts=brStores().filter(x=>x.active&&!(x.main&&OWNV()&&!Object.keys((x.st&&x.st.days)||{}).length));
   if(BRD.data&&sts.length)return sts.reduce((a,x)=>a+brSum(x.st,f,e).o,0);
   return S.sales.filter(s=>!s.void&&s.ts>=f&&s.ts<e).reduce((a,s)=>a+s.total,0)}
-function report(days){
-  const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-(days-1));
-  const ss=liveSales().filter(s=>s.ts>=start.getTime());
+function report(days,from,to){
+  const start=new Date(from||Date.now());start.setHours(0,0,0,0);start.setDate(start.getDate()-(days-1));
+  const end=to||Infinity;
+  const ss=liveSales().filter(s=>s.ts>=start.getTime()&&s.ts<end);
   const r={omzet:0,laba:0,n:ss.length,by:{},top:{},series:[]};
   const perDay={};
   ss.forEach(s=>{r.omzet+=s.total;r.laba+=s.items.reduce((a,i)=>a+(i.price-(i.buy||0))*i.qty,0)-s.disc;r.by[s.method]=(r.by[s.method]||0)+s.total;
     perDay[dayKey(s.ts)]=(perDay[dayKey(s.ts)]||0)+s.total;
     s.items.forEach(i=>{const tk=i.pid||'m:'+i.name,t=r.top[tk]=r.top[tk]||{name:i.name,qty:0,total:0};t.qty+=i.qty;t.total+=i.qty*i.price})});
-  reselIn(start.getTime(),Infinity).forEach(x=>{r.omzet+=x.total;r.n+=1;const k=dayKey(x.ts);perDay[k]=(perDay[k]||0)+x.total});
+  reselIn(start.getTime(),end).forEach(x=>{r.omzet+=x.total;r.n+=1;const k=dayKey(x.ts);perDay[k]=(perDay[k]||0)+x.total});
   for(let d=0;d<days;d++){const x=new Date(start);x.setDate(start.getDate()+d);r.series.push({d:x,v:perDay[dayKey(x.getTime())]||0})}
-  r.keluar=S.expenses.filter(e=>e.ts>=start.getTime()&&!isGajiEx(e)).reduce((a,e)=>a+e.amount,0);
-  r.gaji=S.expenses.filter(e=>e.ts>=start.getTime()&&isGajiEx(e)).reduce((a,e)=>a+e.amount,0);
+  r.keluar=S.expenses.filter(e=>e.ts>=start.getTime()&&e.ts<end&&!isGajiEx(e)).reduce((a,e)=>a+e.amount,0);
+  r.gaji=S.expenses.filter(e=>e.ts>=start.getTime()&&e.ts<end&&isGajiEx(e)).reduce((a,e)=>a+e.amount,0);
   r.topList=Object.values(r.top).sort((a,b)=>b.qty-a.qty).slice(0,5);
   return r;
 }
@@ -1896,7 +1897,7 @@ function dhCard(){
 const dhEnd=()=>{const e=$('#dh-scroll');if(e)e.scrollLeft=e.scrollWidth};
 function vLaporan(){
   if(lapAll())return vLaporanAll();
-  const r=report(lp),max=Math.max(1,...r.series.map(x=>x.v));
+  const r=LPD?report(1,LPD,LPD+BR_DAYMS):report(lp),max=Math.max(1,...r.series.map(x=>x.v));
   const debt=S.sales.filter(s=>s.method==='kasbon'&&!s.lunas&&!s.void).reduce((a,s)=>a+s.total,0);
   const step=lp>14?5:lp>7?2:1;
   $('#view').innerHTML='<div class="wrap stack"><div class="row hdr-row"><h2 class="grow">Laporan penjualan</h2><button class="btn" data-act="csv">Ekspor CSV</button></div>'+
@@ -1918,7 +1919,7 @@ const lapAll=()=>lapCan()&&(LAPW==='all'||OWNV());
 const lapSeg=()=>lapCan()&&!OWNV()?'<div class="seg">'+[['all','Semua toko'],['me','HP ini saja']].map(x=>'<button data-act="lap-w" data-w="'+x[0]+'" aria-pressed="'+(LAPW===x[0])+'">'+x[1]+'</button>').join('')+'</div>':'';
 function isGajiEx(e){return /gaji/i.test(e.note||'')}
 function lapAllData(){const R=LPD?lpDayR(LPD):brRange(lp),st=brStores().filter(x=>x.active&&!(x.main&&OWNV()&&!Object.keys((x.st&&x.st.days)||{}).length));
-  const r={omzet:0,laba:0,n:0,keluar:0,gaji:0,by:{},debt:0,series:[],top:{},rows:[]};
+  const r={omzet:0,laba:0,n:0,keluar:0,gaji:0,by:{},debt:0,series:[],top:{},rows:[],R};
   const d0=brD0();if(LPD)r.series.push({d:new Date(LPD),v:0});else for(let i=lp-1;i>=0;i--){const t=d0-i*BR_DAYMS;r.series.push({d:new Date(t),v:0})}
   st.forEach(x=>{const c=brSum(x.st,R.from,R.to);r.omzet+=c.o;r.laba+=c.l;r.n+=c.n;r.keluar+=c.k;r.gaji+=c.kg||0;r.debt+=(x.st&&x.st.debt)||0;
     Object.keys(c.m).forEach(m=>r.by[m]=(r.by[m]||0)+c.m[m]);
@@ -1946,7 +1947,7 @@ function vLaporanAll(){
     '<div class="tiles"><div class="stat"><small>Omzet</small><b class="num">'+rp(r.omzet)+'</b></div><div class="stat"><small>Laba kotor</small><b class="num">'+rp(r.laba)+'</b></div>'+
     '<div class="stat"><small>Pengeluaran</small><b class="num">'+rp(r.keluar)+'</b></div>'+(r.gaji?'<div class="stat"><small>Gaji staff (terpisah)</small><b class="num">'+rp(r.gaji)+'</b></div>':'')+'<div class="stat"><small>Laba bersih</small><b class="num" style="color:'+(r.laba-r.keluar<0?'var(--bad)':'var(--ok)')+'">'+rp(r.laba-r.keluar)+'</b></div>'+
     '<div class="stat"><small>Transaksi</small><b class="num">'+r.n+'</b></div><div class="stat"><small>Kasbon belum lunas</small><b class="num" style="color:'+(r.debt?'var(--warn)':'inherit')+'">'+rp(r.debt)+'</b></div></div>'+dhCard()+
-    '<div class="card"><h3 style="margin-bottom:4px">Per toko</h3><div class="list">'+r.rows.map(x=>'<button class="item" data-act="br-open" data-id="'+x.s.id+'"><span class="br-ic" style="color:'+x.s.col+'">'+ico(x.s.main?'rumah':'cabang')+'</span><div class="grow"><b>'+esc(x.s.name)+'</b><div class="muted small">'+x.c.n+' transaksi · '+(x.s.main?'HP ini':x.stAt?'data '+brAgo(x.stAt):'belum ada data')+'</div>'+(()=>{const k=brBkSum(x.s.st,brRange(lp));return k.q?'<div class="small" style="color:var(--'+(k.b>=k.q?'ok':'warn')+')">Bukti QRIS/transfer '+k.b+' dari '+k.q+'</div>':''})()+(x.s.main?'':(x.s.st&&x.s.st.ck&&dayKey(x.s.st.ck.ts)===dayKey(Date.now())?'<div class="small" style="color:var(--ok)">Stok dicek '+fmtTime(x.s.st.ck.ts)+(x.s.st.ck.by?' · '+esc(x.s.st.ck.by):'')+'</div>':'<div class="small" style="color:var(--warn)">Stok belum dicek hari ini</div>'))+'</div><div class="r num"><b>'+rp(x.c.o)+'</b><div class="muted small">laba '+rp(x.c.l)+'</div></div></button>').join('')+'</div></div>'+
+    '<div class="card"><h3 style="margin-bottom:4px">Per toko</h3><div class="list">'+r.rows.map(x=>'<button class="item" data-act="br-open" data-id="'+x.s.id+'"><span class="br-ic" style="color:'+x.s.col+'">'+ico(x.s.main?'rumah':'cabang')+'</span><div class="grow"><b>'+esc(x.s.name)+'</b><div class="muted small">'+x.c.n+' transaksi · '+(x.s.main?'HP ini':x.stAt?'data '+brAgo(x.stAt):'belum ada data')+'</div>'+(()=>{const k=brBkSum(x.s.st,r.R);return k.q?'<div class="small" style="color:var(--'+(k.b>=k.q?'ok':'warn')+')">Bukti QRIS/transfer '+k.b+' dari '+k.q+'</div>':''})()+(x.s.main?'':(x.s.st&&x.s.st.ck&&dayKey(x.s.st.ck.ts)===dayKey(Date.now())?'<div class="small" style="color:var(--ok)">Stok dicek '+fmtTime(x.s.st.ck.ts)+(x.s.st.ck.by?' · '+esc(x.s.st.ck.by):'')+'</div>':'<div class="small" style="color:var(--warn)">Stok belum dicek hari ini</div>'))+'</div><div class="r num"><b>'+rp(x.c.o)+'</b><div class="muted small">laba '+rp(x.c.l)+'</div></div></button>').join('')+'</div></div>'+
     '<div class="card"><h3 style="margin-bottom:6px">Kas hari ini per toko</h3>'+r.rows.map(x=>'<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><b class="grow">'+esc(x.s.name)+'</b><b class="num">'+rp(x.td.o)+'</b></div><div class="muted small num">Tunai '+rp(x.td.m.tunai||0)+' · QRIS '+rp(x.td.m.qris||0)+' · Transfer '+rp(x.td.m.transfer||0)+(x.td.m.kasbon?' · Kasbon '+rp(x.td.m.kasbon):'')+'</div></div>'+
       (x.cl?'<div class="kv small muted" style="padding-left:14px"><span>Tutup toko '+fmtTime(x.cl.ts)+(x.cl.by?' · '+esc(x.cl.by):'')+'</span><span class="num" style="color:'+(x.cl.d?'var(--warn)':'var(--ok)')+'">'+(x.cl.d?'selisih '+rp(x.cl.d):'pas')+'</span></div>':'')).join('')+
       '<p class="muted small" style="margin:8px 0 0">Modal laci dan pengeluaran dicatat di HP masing-masing toko. Pilih "HP ini saja" untuk kas toko utama.</p></div>'+
@@ -1956,7 +1957,7 @@ function vLaporanAll(){
     '<div class="card stack"><h3>Cara bayar</h3>'+(r.n?METHODS.map(m=>{const v=r.by[m[0]]||0;return '<div><div class="row small"><span class="grow">'+m[1]+'</span><b class="num">'+rp(v)+'</b></div><div class="bar"><i style="width:'+(r.omzet?Math.round(v/r.omzet*100):0)+'%"></i></div></div>'}).join(''):'<div class="muted">Belum ada penjualan di periode ini.</div>')+'</div>'+
     '<div class="card"><h3 style="margin-bottom:4px">Barang terlaris</h3><div class="list">'+(r.topList.length?r.topList.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.name)+'</b></div><div class="r num"><b>'+t.qty+' terjual</b><div class="muted small">'+rp(t.total)+'</div></div></div>').join(''):'<div class="empty">Belum ada penjualan di periode ini.</div>')+'</div></div></div>';dhEnd();
 }
-function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengeluaran','Transaksi','Tunai','QRIS','Transfer','Kasbon','Batal']],R=brRange(lp);
+function lapAllCsv(){const rows=[['Tanggal','Toko','Omzet','Laba kotor','Pengeluaran','Transaksi','Tunai','QRIS','Transfer','Kasbon','Batal']],R=LPD?lpDayR(LPD):brRange(lp);
   brStores().filter(x=>x.active).forEach(x=>{const d=(x.st&&x.st.days)||{};Object.keys(d).sort().forEach(k=>{const t=new Date(k+'T00:00:00').getTime();if(t<R.from||t>=R.to)return;const y=d[k],m=y.m||{};
     rows.push([k,x.name,y.o||0,y.l||0,y.k||0,y.n||0,m.tunai||0,m.qris||0,m.transfer||0,m.kasbon||0,y.v||0])})});
   const RS={};reselIn(R.from,R.to).forEach(x=>{const k=dayKey(x.ts);RS[k]=RS[k]||{o:0,n:0};RS[k].o+=x.total;RS[k].n+=1});
@@ -3597,7 +3598,7 @@ function brdAuto(){clearTimeout(BRD.timer);BRD.timer=setTimeout(()=>{if(view==='
 /* detail satu toko */
 function brTop(st,R){if(!st||!st.days)return [];const m={};let any=false;
   Object.keys(st.days).forEach(k=>{const t=new Date(k+'T00:00:00').getTime();if(t<R.from||t>=R.to)return;const d=st.days[k];if(!d.t)return;any=true;d.t.forEach(x=>{const y=m[x[0]]=m[x[0]]||{n:x[0],q:0,o:0};y.q+=x[1];y.o+=x[2]})});
-  if(any)return Object.values(m).sort((a,b)=>b.o-a.o).slice(0,8);return (st.top||{})[R.len>=30?'30':R.len>=7?'7':'1']||[]}
+  if(any)return Object.values(m).sort((a,b)=>b.o-a.o).slice(0,8);if(R.to<brD0()+BR_DAYMS)return [];return (st.top||{})[R.len>=30?'30':R.len>=7?'7':'1']||[]}
 function brOpen(id){const s=brStores().find(x=>x.id===id);if(!s)return;BRD.sel=id;const st=s.st||{},R=brRange(BRD.p),c=brSum(st,R.from,R.to),ss=brStatus(s);
   const days=brTrendLen(R),ser=brSeries(st,days,R.end),mx=Math.max(1,...ser.map(x=>x.v)),top=brTop(st,R);
   sheet('<div class="hd"><div class="grow"><h2>'+esc(s.name)+'</h2><span class="br-st '+ss.c+'"><i></i>'+esc(ss.t)+(s.code?' · kode <b class="num">'+esc(s.code)+'</b>':'')+'</span></div><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
