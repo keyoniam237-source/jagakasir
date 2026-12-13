@@ -900,7 +900,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v151';
+const APP_VER='jaga-kasir-v152';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2151,7 +2151,7 @@ const supNeed=(s,m)=>Math.max(1,Math.ceil((+m||0)*2-Math.max(0,+s||0)));
 function supLowLocal(){const out=[];S.products.forEach(p=>{if(trk(p)&&p.stock<=p.min)out.push({sup:p.sup||'',n:p.name,q:supNeed(p.stock,p.min),u:p.unit||'pcs',s:p.stock})});
   bahan().forEach(b=>{if(b.stock<=b.min&&(b.min>0||b.stock<=0))out.push({sup:b.sup||'',n:b.name,q:supNeed(b.stock,b.min),u:b.unit||'',s:b.stock})});return out}
 function supLowBranch(st){const out=[],byId={},byN={};S.products.forEach(p=>{byId[p.id]=p;byN[normN(p.name)]=p});const bb={},bbn={};bahan().forEach(b=>{bb[b.id]=b;bbn[normN(b.name)]=b});
-  ((st&&st.stock)||[]).forEach(x=>{if(x.s>x.m)return;const p=byId[x.id]||byN[normN(x.n)];out.push({sup:(p&&p.sup)||'',n:x.n,q:supNeed(x.s,x.m),u:x.u||'pcs',s:x.s})});
+  ((st&&st.stock)||[]).forEach(x=>{if(x.nk||x.s>x.m)return;const p=byId[x.id]||byN[normN(x.n)];out.push({sup:(p&&p.sup)||'',n:x.n,q:supNeed(x.s,x.m),u:x.u||'pcs',s:x.s})});
   ((st&&st.bstock)||[]).forEach(x=>{if(x.s>x.m||(!(x.m>0)&&x.s>0))return;const b=bb[x.id]||bbn[normN(x.n)];out.push({sup:(b&&b.sup)||'',n:x.n,q:supNeed(x.s,x.m),u:x.u||'',s:x.s})});return out}
 function supGroups(list){const g={};list.forEach(r=>{const k=supById(r.sup)?r.sup:'';(g[k]=g[k]||[]).push(r)});return g}
 function supMsg(sx,rows,where){const nm=S.shop.name||(ACC&&ACC.shop_name)||'pemilik toko';return 'Halo'+(sx&&sx.sales?' '+sx.sales:'')+', saya '+nm+(where&&!nm.includes(where)?' ('+where+')':'')+' mau pesan:\n'+rows.map((r,i)=>(i+1)+'. '+r.n+' — '+r.q+' '+r.u).join('\n')+'\n\nMohon info total dan kapan bisa diantar. Terima kasih.'}
@@ -3237,7 +3237,7 @@ function brStatsBuild(){
     nb:bahan().length,nbl:bAll.length,nbo:bAll.filter(b=>b.stock<=0).length,blow:bAll.slice(0,20).map(b=>({n:b.name,s:Math.round(b.stock*100)/100,m:b.min,u:b.unit||''}))}:null;
   const t35=from;
   const att=atts().filter(a=>a.in>=t35||!a.out).slice(-300).map(a=>({n:a.n,in:a.in,out:a.out||0}));
-  const stock=S.products.filter(trk).slice(0,1500).map(p=>({id:p.id,n:p.name,s:p.stock,m:p.min,u:pcsOf(p)>1?'pcs':(p.unit||''),c:p.cat||''}));
+  const stock=S.products.slice(0,1500).map(p=>trk(p)?({id:p.id,n:p.name,s:p.stock,m:p.min,u:pcsOf(p)>1?'pcs':(p.unit||''),c:p.cat||''}):({id:p.id,n:p.name,s:0,m:0,u:p.unit||'',c:p.cat||'',nk:1}));
   const bstock=rs?bahan().slice(0,600).map(b=>({id:b.id,n:b.name,s:Math.round(b.stock*100)/100,m:b.min,u:b.unit||''})):[];
   return {v:1,resto,att,stock,bstock,exp:FX_SENNO()?S.expenses.filter(e=>Date.now()-e.ts<35*864e5).slice(-80).reverse().map(e=>({ts:e.ts,n:e.note,a:e.amount,q:e.qty||'',by:e.by||''})):undefined,at:Date.now(),name:S.shop.name||'',type:S.shop.type||'toko',days,top:tops,
     low:lowAll.slice(0,25).map(p=>({n:p.name,s:p.stock,m:p.min,u:p.unit||''})),nlow:lowAll.length,nout:lowAll.filter(p=>p.stock<=0).length,ntrk,
@@ -3738,16 +3738,16 @@ function brStockOpen(id,keep){const s=brStores().find(x=>x.id===id);if(!s)return
     '<button class="btn pay block" data-act="brk-send" id="brk-send"></button>');
   brStockList();const q=$('#brk-q');if(q)q.oninput=()=>{BRK.q=q.value;brStockList()}}
 function brStockList(){const s=brStores().find(x=>x.id===BRK.id),el=$('#brk-list');if(!s||!el)return;const st=s.st||{};
-  const src=(BRK.k==='b'?st.bstock:st.stock)||[],k=normN(BRK.q||''),l=src.filter(x=>!k||normN(x.n).includes(k)||normN(x.c||'').includes(k)).sort((a,b)=>(a.s>a.m)-(b.s>b.m)||a.n.localeCompare(b.n));
+  const src=(BRK.k==='b'?st.bstock:st.stock)||[],k=normN(BRK.q||''),l=src.filter(x=>!k||normN(x.n).includes(k)||normN(x.c||'').includes(k)).sort((a,b)=>(!!a.nk)-(!!b.nk)||(a.s>a.m)-(b.s>b.m)||a.n.localeCompare(b.n));
   el.innerHTML=l.length?'<div class="stk-h"><span>Barang</span><span>Sisa</span><span>Gudang</span><span>'+(BRK.mode==="set"?'Stok baru':'Tambah')+'</span></div>'+l.slice(0,300).map(x=>{const key=BRK.k+':'+x.id,v=BRK.val[key]==null?'':BRK.val[key];
-      return '<div class="stk-row'+(x.s<=0?' habis':x.s<=x.m?' menipis':'')+'"><div class="stk-nm"><b>'+esc(x.n)+'</b><small class="muted">'+esc(x.u)+'</small></div>'+'<div class="stk-c num"><span class="pill '+(x.s<=0?'bad':x.s<=x.m?'warn':'ok')+' num">'+(x.s<=0?'Habis':fq(x.s))+'</span></div>'+'<div class="stk-c num">'+(()=>{const g=(GDG()&&!s.main&&BRK.mode==='add')?gdgItem(BRK.k,x.id,x.n):null;return g?fq(g.stock):'<span class="muted">–</span>'})()+'</div>'+'<div class="stk-in"><input class="br-q num" type="text" inputmode="decimal" data-k="'+esc(key)+'" value="'+esc(v)+'" placeholder="'+(BRK.mode==='set'?'jadi':'+ jml')+'" aria-label="'+(BRK.mode==='set'?'Stok baru ':'Tambah stok ')+esc(x.n)+'"><span class="br-after num" data-for="'+esc(key)+'" data-s="'+x.s+'"></span></div></div>'}).join(''):'<div class="muted small" style="padding:8px 0">'+(src.length?'Tidak ditemukan.':'Belum ada data stok. Data muncul setelah HP '+(s.main?'ini':'cabang')+' tersambung.')+'</div>';
+      if(x.nk)return '<div class="stk-row"><div class="stk-nm"><b>'+esc(x.n)+'</b><small class="muted">'+esc(x.u)+'</small></div><div class="stk-c"><span class="pill info">Siap</span></div><div class="stk-c muted">–</div><div class="stk-in muted small">tanpa stok</div></div>';return '<div class="stk-row'+(x.s<=0?' habis':x.s<=x.m?' menipis':'')+'"><div class="stk-nm"><b>'+esc(x.n)+'</b><small class="muted">'+esc(x.u)+'</small></div>'+'<div class="stk-c num"><span class="pill '+(x.s<=0?'bad':x.s<=x.m?'warn':'ok')+' num">'+(x.s<=0?'Habis':fq(x.s))+'</span></div>'+'<div class="stk-c num">'+(()=>{const g=(GDG()&&!s.main&&BRK.mode==='add')?gdgItem(BRK.k,x.id,x.n):null;return g?fq(g.stock):'<span class="muted">–</span>'})()+'</div>'+'<div class="stk-in"><input class="br-q num" type="text" inputmode="decimal" data-k="'+esc(key)+'" value="'+esc(v)+'" placeholder="'+(BRK.mode==='set'?'jadi':'+ jml')+'" aria-label="'+(BRK.mode==='set'?'Stok baru ':'Tambah stok ')+esc(x.n)+'"><span class="br-after num" data-for="'+esc(key)+'" data-s="'+x.s+'"></span></div></div>'}).join(''):'<div class="muted small" style="padding:8px 0">'+(src.length?'Tidak ditemukan.':'Belum ada data stok. Data muncul setelah HP '+(s.main?'ini':'cabang')+' tersambung.')+'</div>';
   el.querySelectorAll('.br-q').forEach(inp=>{inp.oninput=()=>{BRK.val[inp.dataset.k]=inp.value.trim().replace(',','.');brStockAfter(inp.dataset.k)};brStockAfter(inp.dataset.k)});brStockBtn()}
 function brStockAfter(key){const sp=document.querySelector('.br-after[data-for="'+CSS.escape(key)+'"]');if(sp){const v=BRK.val[key],ok=v!=null&&v!==''&&isFinite(+v),cur=+sp.dataset.s;
   sp.innerHTML=ok?'→ <b style="color:var(--ink)">'+fq(BRK.mode==='set'?+v:Math.round((cur+ +v)*100)/100)+'</b>':''}brStockBtn()}
 function brStockBtn(){const b=$('#brk-send');if(!b)return;const s=brStores().find(x=>x.id===BRK.id),nv=Object.keys(BRK.val).filter(x=>BRK.val[x]!==''&&isFinite(+BRK.val[x])).length;
   b.disabled=!nv;b.innerHTML=ico(s&&s.main?'check':'kirim')+(s&&s.main?'Simpan':'Kirim ke HP cabang')+(nv?' · '+nv+' perubahan':'')}
 async function brStockSend(){const id=BRK.id,s=brStores().find(x=>x.id===id);if(!s)return;
-  const all=[...((s.st&&s.st.stock)||[]).map(x=>Object.assign({k:'p'},x)),...((s.st&&s.st.bstock)||[]).map(x=>Object.assign({k:'b'},x))];
+  const all=[...((s.st&&s.st.stock)||[]).filter(x=>!x.nk).map(x=>Object.assign({k:'p'},x)),...((s.st&&s.st.bstock)||[]).map(x=>Object.assign({k:'b'},x))];
   const ops=Object.keys(BRK.val).filter(k=>BRK.val[k]!==''&&isFinite(+BRK.val[k])).map(k=>{const [kk,iid]=[k.slice(0,1),k.slice(2)],x=all.find(y=>y.k===kk&&y.id===iid)||{};return {k:kk,id:iid,n:x.n||'',mode:BRK.mode,q:+BRK.val[k]}});
   if(!ops.length)return toast('Isi jumlah di salah satu barang.');if(ops.some(o=>o.q<0))return toast('Jumlah tambahan harus lebih dari 0.');
   const gd=GDG()&&!s.main&&BRK.mode==='add';if(gd){const kur=ops.map(o=>({o,g:gdgItem(o.k,o.id,o.n)})).filter(x=>x.g&&x.o.q>x.g.stock);if(kur.length)return toast('Stok gudang kurang: '+kur.slice(0,3).map(x=>x.g.name+' tinggal '+fq(x.g.stock)).join(', ')+'.')}
