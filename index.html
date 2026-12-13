@@ -787,6 +787,8 @@ input[type=date]{min-height:44px}
 @keyframes ntin{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
 @media (max-width:560px){.nt-box{left:12px;right:12px;width:auto}}
 .kar-wrap{position:absolute;top:10px;right:10px;width:72px;height:72px;display:none;pointer-events:none;z-index:5}
+.kar-row{display:flex;align-items:center;gap:6px;min-width:0}
+.kar-row .kar-wrap{position:relative;top:auto;right:auto;width:44px;height:44px;flex:none;z-index:auto;margin-top:-4px;margin-bottom:-4px}
 .kar-wrap.on{display:block}
 .kar{position:relative;width:100%;height:100%;overflow:visible;background:transparent;animation:karIn .3s ease-out,karBob 1.2s ease-in-out .3s infinite}
 .kar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;animation:karF 3s linear infinite}
@@ -3609,12 +3611,15 @@ var KAR_W=null;
 /* karakter menempel pada kartu cabang yang mengirim notifikasi, ikut bergerak saat halaman digulir */
 var KAR_BID=null,KAR_MO=null;
 function karCard(bid){const hd=bid?document.querySelector('.bc-hd[data-id="'+CSS.escape(bid)+'"]'):null;return hd?hd.closest('.bc'):null}
-function karAttach(card){card.style.position='relative';if(KAR_W.parentNode!==card)card.appendChild(KAR_W)}
+/* karakter diletakkan sejajar sesudah nama cabang di kartu itu */
+function karAttach(card){card.style.position='relative';const b=card.querySelector('.bc-hd b');if(!b)return;
+  let row=b.parentNode;if(!row.classList.contains('kar-row')){const r=document.createElement('div');r.className='kar-row';row.insertBefore(r,b);r.appendChild(b);row=r}
+  if(KAR_W.parentNode!==row)row.appendChild(KAR_W)}
 function karShow(bid){if(view!=='cabang')return;const card=karCard(bid);if(!card)return;
   if(!KAR_W){KAR_W=document.createElement('div');KAR_W.className='kar-wrap';KAR_W.setAttribute('aria-hidden','true');
     KAR_W.innerHTML='<div class="kar">'+['a','b','c'].map((f,j)=>'<img src="karakter/'+f+'.webp" alt="" style="animation-delay:-'+((3-j)%3)+'s">').join('')+'</div>'}
   KAR_BID=bid;karAttach(card);KAR_W.classList.add('on');clearTimeout(KAR_T);KAR_T=setTimeout(()=>{if(KAR_W)KAR_W.classList.remove('on')},20000);
-  if(!KAR_MO){KAR_MO=new MutationObserver(()=>{if(!KAR_W||!KAR_W.classList.contains('on'))return;const c=karCard(KAR_BID);if(c&&KAR_W.parentNode!==c)karAttach(c)});KAR_MO.observe($('#view'),{childList:true,subtree:true})}}
+  if(!KAR_MO){KAR_MO=new MutationObserver(()=>{if(!KAR_W||!KAR_W.classList.contains('on'))return;const c=karCard(KAR_BID);if(c&&!c.contains(KAR_W))karAttach(c)});KAR_MO.observe($('#view'),{childList:true,subtree:true})}}
 function ntShow(list){const col=id=>{const s=brStores().find(x=>x.id===id);return s?s.col:'var(--gold)'};
   let box=$('#nt-box');if(!box){box=document.createElement('div');box.id='nt-box';box.className='nt-box';box.setAttribute('aria-live','polite');document.body.appendChild(box);box.addEventListener('click',ev=>{if(ntJust){ev.stopPropagation();ev.preventDefault()}},true)}
   ntFlashBr(list);karShow(last.b.id);
