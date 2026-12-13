@@ -902,7 +902,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v157';
+const APP_VER='jaga-kasir-v158';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1072,7 +1072,8 @@ function pickList(){
 }
 /* Senno: menu Mix (ambil satu-satu dari beberapa menu dalam satu kategori, harga tetap) */
 /* Senno: stok snack dihitung pcs, dijual per porsi */
-const pcsOf=p=>FX_SENNO()&&p&&p.pcs>1?p.pcs:1;
+const isiNama=p=>{const m=/isi\s*(\d+)/i.exec((p&&p.name)||'');return m?+m[1]:0};
+const pcsOf=p=>FX_SENNO()&&p?(isiNama(p)>1?isiNama(p):(p.pcs>1?p.pcs:1)):1;
 /* Senno: menu ShopeeFood/GrabFood bisa mengambil stok dari menu asli (mis. snack) */
 const PLATF=p=>FX_SENNO()&&/^(shopeefood|grabfood)$/i.test(((p&&p.cat)||'').trim());
 const stkP=p=>{const s=p&&p.link&&prod(p.link);return s&&s.id!==p.id&&!PLATF(s)?s:p};
