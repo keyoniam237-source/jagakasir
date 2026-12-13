@@ -786,6 +786,13 @@ input[type=date]{min-height:44px}
 .nt-tx b{font-size:19px}.nt-sub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes ntin{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
 @media (max-width:560px){.nt-box{left:12px;right:12px;width:auto}}
+.kar{position:fixed;right:6px;bottom:calc(76px + env(safe-area-inset-bottom));width:120px;height:120px;overflow:visible;background:transparent;z-index:139;pointer-events:none;display:none;animation:karBob 1.2s ease-in-out infinite}
+.kar.on{display:block;animation:karIn .3s ease-out,karBob 1.2s ease-in-out .3s infinite}
+.kar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;animation:karF 3s linear infinite}
+@keyframes karF{0%,32.9%{opacity:1}33.4%,100%{opacity:0}}
+@keyframes karBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes karIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kar,.kar img{animation:none}.kar img:first-child{opacity:1}}
 .cbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:12px 14px}.cbar-t{display:flex;gap:10px;align-items:center;min-width:0;flex:1 1 220px}.cbar-t b{font-size:18px}.cbar-t small{display:block;font-size:12px}
 @media (max-width:560px){.cbar>.btn{flex:1 1 100%}}
 .onl-row{display:grid;grid-template-columns:96px minmax(0,.7fr) minmax(0,1.3fr);gap:8px;align-items:end}.onl-tag{color:#fff;font-weight:800;font-size:12px;border-radius:9px;padding:9px 6px;text-align:center;align-self:end}
@@ -903,7 +910,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v160';
+const APP_VER='jaga-kasir-v161';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -995,7 +1002,7 @@ let confirmFn=null;
 /* ============ navigasi ============ */
 const TABS=[['kasir','Kasir'],['barang','Barang'],['riwayat','Struk'],['laporan','Laporan'],['pengaturan','Atur']];
 let view='kasir';
-function go(v){if(v==='cabang'&&typeof BRD!=='undefined')BRD.full=false;view=staffTabs().some(t=>t[0]===v)?v:'kasir';try{if(location.hash!=='#'+view)location.hash=view}catch(e){}const vv=$('#view');if(vv){vv.classList.remove('vin');void vv.offsetWidth;vv.classList.add('vin')}render()}
+function go(v){if(v==='cabang'&&typeof BRD!=='undefined')BRD.full=false;view=staffTabs().some(t=>t[0]===v)?v:'kasir';if(view!=='cabang'){const k=$('#kar');if(k)k.classList.remove('on')}try{if(location.hash!=='#'+view)location.hash=view}catch(e){}const vv=$('#view');if(vv){vv.classList.remove('vin');void vv.offsetWidth;vv.classList.add('vin')}render()}
 /* Senno: logo toko dipakai sebagai ikon aplikasi di HP/perangkat (layar utama) */
 let APPIC='';
 const ICON_BASE='https://flwajaadllviewenerya.supabase.co/functions/v1/icon?id=';
@@ -3555,16 +3562,21 @@ function ntEvent(x){const b=x.b,s=brStores().find(y=>y.id===b.id),col=s?s.col:'v
   else{const a=x.a;ic='users';hd='Absen masuk · '+b.name;big=a.n;sub='Mulai kerja '+fmtTime(a.in)}
   let box=$('#nt-box');if(!box){box=document.createElement('div');box.id='nt-box';box.className='nt-box';document.body.appendChild(box)}
   const el=document.createElement('button');el.className='nt';el.dataset.act='br-open';el.dataset.id=b.id;el.innerHTML='<span class="nt-ic" style="background:'+col+'">'+ico(ic)+'</span><span class="nt-tx"><span class="nt-hd">'+esc(hd)+'<i>'+fmtTime(x.k==='c'?x.c.ts:x.a.in)+'</i></span><b class="'+(x.k==='c'?'num':'')+'">'+esc(big)+'</b><span class="nt-sub">'+esc(sub)+'</span></span>';
-  box.prepend(el);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},12000);ntChime();
+  box.prepend(el);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},12000);ntChime();karShow();
   if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible'){try{navigator.serviceWorker.ready.then(r=>r.showNotification(hd,{body:big+' · '+sub,icon:'icon-192.png',tag:'jk-'+x.k+'-'+b.id,renotify:true,data:{url:location.pathname+'#cabang'}}))}catch(e){}}}
 let ntJust=false;
 const NT_FLASH=new Map();
 function ntFlashApply(){const now=Date.now();NT_FLASH.forEach((until,id)=>{if(until<now){NT_FLASH.delete(id);return}const hd=document.querySelector('.bc-hd[data-id="'+CSS.escape(id)+'"]');const el=hd&&hd.closest('.bc');if(el&&!el.classList.contains('flash-b'))el.classList.add('flash-b')});document.querySelectorAll('.bc.flash-b').forEach(el=>{const hd=el.querySelector('.bc-hd');if(!hd||!NT_FLASH.has(hd.dataset.id))el.classList.remove('flash-b')});if(!NT_FLASH.size)clearInterval(NT_FLASH_T);}
 let NT_FLASH_T=null;
 function ntFlashBr(list){try{const ids=[...new Set((list||[]).map(x=>x.b&&x.b.id).filter(Boolean))];if(!ids.length)return;ids.forEach(id=>NT_FLASH.set(id,Date.now()+4000));ntFlashApply();clearInterval(NT_FLASH_T);NT_FLASH_T=setInterval(ntFlashApply,300);try{if(navigator.vibrate)navigator.vibrate([150,90,150,90,300])}catch(e){}}catch(e){}}
+// karakter animasi di pojok kanan halaman cabang: muncul saat ada notifikasi, hilang setelah 9 detik
+let KAR_T=null;
+function karShow(){if(view!=='cabang')return;let el=$('#kar');if(!el){el=document.createElement('div');el.id='kar';el.className='kar';el.setAttribute('aria-hidden','true');
+  el.innerHTML=['a','b','c'].map((f,j)=>'<img src="karakter/'+f+'.jpg" alt="" style="animation-delay:-'+((3-j)%3)+'s">').join('');document.body.appendChild(el)}
+  el.classList.add('on');clearTimeout(KAR_T);KAR_T=setTimeout(()=>el.classList.remove('on'),9000)}
 function ntShow(list){const col=id=>{const s=brStores().find(x=>x.id===id);return s?s.col:'var(--gold)'};
   let box=$('#nt-box');if(!box){box=document.createElement('div');box.id='nt-box';box.className='nt-box';box.setAttribute('aria-live','polite');document.body.appendChild(box);box.addEventListener('click',ev=>{if(ntJust){ev.stopPropagation();ev.preventDefault()}},true)}
-  ntFlashBr(list);
+  ntFlashBr(list);karShow();
   const tot=list.reduce((a,t)=>a+t.t,0),one=list.length===1?list[0]:null,last=list[list.length-1];
   const el=document.createElement('button');el.className='nt';el.dataset.act='br-open';el.dataset.id=last.b.id;
   el.innerHTML='<span class="nt-ic" style="background:'+col(last.b.id)+'">'+ico('uang')+'</span><span class="nt-tx"><span class="nt-hd">'+(one?'Transaksi baru · '+esc(one.b.name):list.length+' transaksi baru di cabang')+'<i>'+fmtTime(last.ts)+'</i></span>'+
