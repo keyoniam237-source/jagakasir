@@ -910,7 +910,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v161';
+const APP_VER='jaga-kasir-v162';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1168,20 +1168,36 @@ function petiCard(){const k=dayKey(Date.now()),today=(S.peti||[]).filter(x=>dayK
     '<button class="btn primary block" data-act="peti-add">Catat isi peti</button>'+
     (today.length?'<div class="list">'+today.slice().reverse().map(x=>'<div class="item"><div class="grow"><b class="num">'+rp(x.amt)+'</b><span class="muted small num">'+fmtTime(x.ts)+' · '+esc(x.by||'')+'</span></div></div>').join('')+'</div>':'<div class="muted small">Belum ada isi peti hari ini.</div>')+
     '<p class="muted small" style="margin:0">Isi terakhir jadi modal awal laci di tutup toko. Setelah tutup toko, jumlah yang dihitung jadi awal shift berikutnya kecuali ada isi peti baru.</p></div>'}
+let RSI=[{n:'',h:0,q:1}],RSK={ket:'',wa:''};
+const rsTotal=()=>RSI.reduce((a,r)=>a+(r.h||0)*(r.q||0),0);
+const rsItems=x=>x.items&&x.items.length?x.items:[{n:x.ket||'Barang',h:x.harga,q:x.qty}];
+const rsRingkas=x=>rsItems(x).map(i=>i.n+' '+i.q+'×').join(', ');
+function rsInvText(x){const d=new Date(x.ts),no='INV'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+String(x.id).slice(-4).toUpperCase();
+  let t='*INVOICE*\n'+(S.shop.name||'Warung')+'\nNo: '+no+'\nTanggal: '+fmtDate(x.ts)+'\n'+(x.ket?'Kepada: '+x.ket+'\n':'')+'\n*Barang yang dibeli:*\n';
+  rsItems(x).forEach((i,k)=>{t+=(k+1)+'. '+i.n+'\n    '+i.q+' x '+rp(i.h)+' = '+rp(i.h*i.q)+'\n'});
+  t+='\n*Total: '+rp(x.total)+'*\n\nTerima kasih sudah berbelanja.';
+  if(S.shop.phone)t+='\nTelp/WA '+S.shop.phone;
+  return t}
+function rsInvoice(x){const txt=rsInvText(x),link=x.wa&&waNum(x.wa)?waLink(x.wa,txt):'https://wa.me/?text='+encodeURIComponent(txt);
+  sheet('<div class="stack"><h3 style="margin:0">Invoice</h3><pre class="small" style="white-space:pre-wrap;margin:0;font-family:inherit">'+esc(txt)+'</pre>'+
+  '<a class="btn primary block" href="'+link+'" target="_blank" rel="noopener">Kirim WhatsApp</a>'+(x.wa&&waNum(x.wa)?'':'<p class="muted small" style="margin:0">Nomor WhatsApp pembeli belum diisi. WhatsApp akan meminta pilih kontak.</p>')+
+  '<button class="btn block" data-act="rs-copy" data-id="'+x.id+'">Salin teks invoice</button></div>')}
 function vReseller(){
   const mk=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)},cur=mk(Date.now()),R=S.resel||[];
   const months=[];for(let i=0;i<6;i++){const d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1),e=new Date(d.getFullYear(),d.getMonth()+1,1);months.push({k:d.getFullYear()+'-'+pad(d.getMonth()+1),label:d.toLocaleDateString('id-ID',{month:'long',year:'numeric'}),f:d.getTime(),e:e.getTime()})}
   const rows=months.map(m=>{const rr=R.filter(x=>x.ts>=m.f&&x.ts<m.e);return Object.assign(m,{rn:rr.length,rt:rr.reduce((a,x)=>a+x.total,0),st:tokoOmzet(m.f,m.e)})});
   const list=R.filter(x=>mk(x.ts)===cur).slice().reverse();
   $('#view').innerHTML='<div class="wrap stack"><h2>Reseller</h2>'+
-    '<div class="card stack"><h3 style="margin:0">Catat penjualan reseller</h3><p class="muted small" style="margin:0">Tanpa katalog. Isi harga dan jumlah, total dihitung otomatis.</p>'+
-    '<label class="f">Keterangan (opsional)<input type="text" id="rs-ket" placeholder="Contoh: Pesanan Bu Ani" autocomplete="off"></label>'+
-    '<div class="two"><label class="f">Harga per unit<input type="text" inputmode="numeric" data-rp id="rs-harga" placeholder="0" autocomplete="off"></label><label class="f">Jumlah<input type="text" inputmode="numeric" id="rs-qty" value="1" autocomplete="off"></label></div>'+
-    '<div class="kv"><span>Total</span><b class="num" id="rs-tot">'+rp(0)+'</b></div>'+
+    '<div class="card stack"><h3 style="margin:0">Catat penjualan reseller</h3><p class="muted small" style="margin:0">Tanpa katalog. Isi nama barang, harga, dan jumlah. Total dihitung otomatis.</p>'+
+    '<label class="f">Nama pembeli / keterangan (opsional)<input type="text" id="rs-ket" value="'+esc(RSK.ket)+'" placeholder="Contoh: Bu Ani" autocomplete="off"></label>'+
+    '<label class="f">WhatsApp pembeli (opsional, untuk invoice)<input type="tel" inputmode="tel" id="rs-wa" value="'+esc(RSK.wa)+'" placeholder="0812xxxxxxxx" autocomplete="off"></label>'+
+    RSI.map((r,i)=>'<div class="stack" style="border-top:0.5px solid var(--line);padding-top:10px"><label class="f">Nama barang<input type="text" id="rs-n-'+i+'" value="'+esc(r.n)+'" placeholder="Contoh: Kopi 250 gr" autocomplete="off"></label><div class="two"><label class="f">Harga per unit<input type="text" inputmode="numeric" data-rp id="rs-h-'+i+'" value="'+(r.h?fmt(r.h):'')+'" placeholder="0" autocomplete="off"></label><label class="f">Jumlah<input type="text" inputmode="numeric" id="rs-q-'+i+'" value="'+r.q+'" autocomplete="off"></label></div>'+(RSI.length>1?'<button class="btn sm" data-act="rs-row-del" data-i="'+i+'">Hapus baris</button>':'')+'</div>').join('')+
+    '<button class="btn sm" data-act="rs-row-add">+ Tambah barang</button>'+
+    '<div class="kv"><span>Total</span><b class="num" id="rs-tot">'+rp(rsTotal())+'</b></div>'+
     '<button class="btn primary block" data-act="rs-add">Catat penjualan</button></div>'+
     '<div class="card stack"><h3 style="margin:0">Rekap bulanan</h3><div class="list">'+rows.map(r=>'<div class="item"><div class="grow"><b>'+esc(r.label)+'</b><span class="muted small num">Toko '+rp(r.st)+' · Reseller '+r.rn+' transaksi '+rp(r.rt)+'</span></div><b class="num">'+rp(r.st+r.rt)+'</b></div>').join('')+'</div>'+
     '<p class="muted small" style="margin:0">Omzet = penjualan kasir toko (tanpa yang dibatalkan) + penjualan reseller.</p></div>'+
-    '<div class="card stack"><h3 style="margin:0">Penjualan reseller bulan ini</h3>'+(list.length?'<div class="list">'+list.map(x=>'<div class="item"><div class="grow"><b>'+esc(x.ket||'Reseller')+'</b><span class="muted small num">'+fmtDate(x.ts)+' '+fmtTime(x.ts)+' · '+x.qty+' × '+rp(x.harga)+'</span></div><b class="num">'+rp(x.total)+'</b><button class="btn sm danger" data-act="rs-del" data-id="'+x.id+'">Hapus</button></div>').join('')+'</div>':'<div class="muted small">Belum ada penjualan reseller bulan ini.</div>')+'</div></div>'}
+    '<div class="card stack"><h3 style="margin:0">Penjualan reseller bulan ini</h3>'+(list.length?'<div class="list">'+list.map(x=>'<div class="item"><div class="grow"><b>'+esc(x.ket||'Reseller')+'</b><span class="muted small">'+fmtDate(x.ts)+' '+fmtTime(x.ts)+' · '+esc(rsRingkas(x))+'</span></div><b class="num">'+rp(x.total)+'</b><button class="btn sm" data-act="rs-inv" data-id="'+x.id+'">Invoice</button><button class="btn sm danger" data-act="rs-del" data-id="'+x.id+'">Hapus</button></div>').join('')+'</div>':'<div class="muted small">Belum ada penjualan reseller bulan ini.</div>')+'</div></div>'}
 function vAkun(){
   $('#view').innerHTML='<div class="wrap stack"><h2>Akun</h2>'+
     '<div class="card stack"><div class="row"><h3 class="grow">'+ico('jam')+'Absen staf</h3></div>'+
@@ -2072,7 +2088,10 @@ function gdSeg(a){return '<div class="seg" style="margin-bottom:10px">'+[['baran
 /* daftar nama barang gudang: bisa ditambah, diubah, dihapus (tersimpan di S.gdItems) */
 let gdSel='',gdDraft=null;
 const gdItemList=()=>Array.isArray(S.gdItems)?S.gdItems:GD_ITEMS.slice();
-function gdFormVals(){const g=id=>{const el=$('#'+id);return el?el.value:''};return {d:g('gd-date'),item:gdSel,qty:g('gd-qty'),amt:g('gd-amt'),nw:g('gd-item-new')}}
+function gdFormVals(){const g=id=>{const el=$('#'+id);return el?el.value:''};return {d:g('gd-date'),item:gdSel,cnt:g('gd-cnt'),sat:g('gd-sat'),unit:g('gd-unit'),amt:g('gd-amt'),nw:g('gd-item-new')}}
+/* harga per satuan x jumlah = harga total (otomatis, tetap bisa diubah manual) */
+document.addEventListener('input',e=>{const t=e.target;if(!t||(t.id!=='gd-unit'&&t.id!=='gd-cnt'))return;
+  const u=num(($('#gd-unit')||{}).value),c=Math.max(0,Math.floor(num(($('#gd-cnt')||{}).value)||0)),a=$('#gd-amt');if(a&&u>0&&c>0)a.value=fmt(u*c)});
 function gdForm(){const dr=gdDraft||{};gdDraft=null;const d=new Date(),v=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   const list=gdItemList();if(dr.item&&list.includes(dr.item))gdSel=dr.item;if(!list.includes(gdSel))gdSel=list[0]||'';
   const rows=list.length?list.map(x=>{const on=x===gdSel;return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">'+
@@ -2083,8 +2102,11 @@ function gdForm(){const dr=gdDraft||{};gdDraft=null;const d=new Date(),v=d.getFu
     '<label class="f">Tanggal belanja<input type="date" id="gd-date" value="'+esc(dr.d||v)+'"></label>'+
     '<div class="f"><span>Nama barang</span><div style="max-height:260px;overflow:auto;margin-top:6px;padding-right:2px">'+rows+'</div>'+
     '<div class="two" style="margin-top:6px"><input type="text" id="gd-item-new" placeholder="Nama barang baru" value="'+esc(dr.nw||'')+'" autocomplete="off"><button class="btn ghost" data-act="gd-item-add">'+ico('plus')+'Tambah</button></div></div>'+
-    '<div class="two"><label class="f">Jumlah<input type="text" id="gd-qty" value="'+esc(dr.qty||'')+'" placeholder="Contoh: 2 kg" autocomplete="off"></label>'+
+    '<div class="two"><label class="f">Jumlah<input type="text" inputmode="numeric" id="gd-cnt" value="'+esc(dr.cnt||'')+'" placeholder="Contoh: 12" autocomplete="off"></label>'+
+    '<label class="f">Satuan<input type="text" id="gd-sat" list="gd-sat-list" value="'+esc(dr.sat||'pcs')+'" placeholder="pcs, kg, dus" autocomplete="off"><datalist id="gd-sat-list"><option value="pcs"><option value="kg"><option value="gram"><option value="liter"><option value="dus"><option value="pack"><option value="box"></datalist></label></div>'+
+    '<div class="two"><label class="f">Harga per satuan<input type="text" inputmode="numeric" data-rp id="gd-unit" value="'+esc(dr.unit||'')+'" placeholder="0" autocomplete="off"></label>'+
     '<label class="f">Harga total<input type="text" inputmode="numeric" data-rp id="gd-amt" value="'+esc(dr.amt||'')+'" placeholder="0" autocomplete="off"></label></div>'+
+    '<p class="muted small" style="margin:0 0 10px">Isi harga per satuan dan jumlah, harga total terisi otomatis. Harga total masih bisa diubah manual.</p>'+
     '<button class="btn primary block" data-act="gd-save">Simpan belanja</button>')}
 function gdItemEdit(n){gdDraft=gdFormVals();
   sheet('<div class="hd"><h2>Ubah nama barang</h2><button class="btn ghost" data-act="gd-new" aria-label="Kembali">'+ico('x')+'</button></div>'+
@@ -2099,11 +2121,11 @@ function gdItemAdd(){const dr=gdFormVals(),nn=(dr.nw||'').trim().toUpperCase().s
   S.gdItems=list.concat(nn);gdSel=nn;gdDraft={...dr,item:nn,nw:''};save();gdForm();toast('Nama barang ditambah.')}
 function gdItemDel(n){gdDraft=gdFormVals();
   confirmSheet('Hapus nama barang?','"'+n+'" dihapus dari daftar. Catatan belanja lama tetap ada di rekap.','Hapus',()=>{S.gdItems=gdItemList().filter(x=>x!==n);if(gdSel===n)gdSel='';save();gdForm()},true)}
-function gdSave(){const d=($('#gd-date')||{}).value||'',item=gdSel,qty=$('#gd-qty').value.trim().slice(0,40),amount=num($('#gd-amt').value);
+function gdSave(){const d=($('#gd-date')||{}).value||'',item=gdSel,cnt=Math.max(0,Math.floor(num(($('#gd-cnt')||{}).value)||0)),sat=(($('#gd-sat')||{}).value||'').trim().slice(0,20),unit=num(($('#gd-unit')||{}).value),amount=num($('#gd-amt').value),qty=cnt?(cnt+(sat?' '+sat:'')):'';
   if(!item)return toast('Pilih nama barang dulu.');
   if(!d)return toast('Isi tanggal belanja.');if(!amount)return toast('Isi harga belanja.');
   const [y,m,dd]=d.split('-').map(Number),now=new Date();const ts=(y===now.getFullYear()&&m===now.getMonth()+1&&dd===now.getDate())?Date.now():new Date(y,m-1,dd,12).getTime();
-  S.gudang=(S.gudang||[]).concat({id:uid(),ts,n:item,q:qty,a:amount,by:WHO?WHO.name:'Pemilik'});save();closeSheet();render();toast('Belanja gudang tersimpan.')}
+  S.gudang=(S.gudang||[]).concat({id:uid(),ts,n:item,q:qty,a:amount,u:unit||0,by:WHO?WHO.name:'Pemilik'});save();closeSheet();render();toast('Belanja gudang tersimpan.')}
 function vGudang(){
   if(!(FX_SENNO()&&!isBr()&&!WHO)){$('#view').innerHTML='<div class="wrap"><div class="empty">Halaman ini khusus pemilik.</div></div>';return}
   const now=new Date(),base=new Date(now.getFullYear(),now.getMonth()+GDM,1),from=base.getTime(),to=new Date(base.getFullYear(),base.getMonth()+1,1).getTime();
@@ -2156,7 +2178,10 @@ function vStok(){const L=S.products.filter(trk).filter(p=>!SKQ||p.name.toLowerCa
     (!FX_SENNO()&&RESTO()&&bahan().length?'<div class="card"><h3 style="margin-bottom:4px">Bahan baku</h3><div class="list">'+bahan().filter(b=>!SKQ||b.name.toLowerCase().includes(SKQ.toLowerCase())).map(b=>'<div class="item"><div class="grow"><b>'+esc(b.name)+'</b><div class="muted small num">Tercatat '+fq(b.stock)+' '+esc(b.unit||'')+'</div></div><label class="f" style="width:84px;margin:0"><small>Masuk</small><input type="text" inputmode="decimal" data-skbm="'+b.id+'" placeholder="0"></label><label class="f" style="width:84px;margin:0"><small>Ada</small><input type="text" inputmode="decimal" data-skbc="'+b.id+'" placeholder="'+fq(b.stock)+'"></label></div>').join('')+'</div></div>':'')+
     '<p class="muted small" style="margin:0">"Masuk" untuk kiriman barang baru. "Ada" untuk jumlah sebenarnya setelah dihitung (kosongkan bila sama dengan catatan).</p>'+
     '<button class="btn primary block" data-act="sk-save">'+ico('check')+'Simpan hasil cek stok</button>'+exCard()+'</div>'}
-document.addEventListener('input',e=>{if(e.target&&(e.target.id==='rs-harga'||e.target.id==='rs-qty')){const t=$('#rs-tot');if(t)t.textContent=rp(num($('#rs-harga').value)*Math.max(0,Math.floor(num($('#rs-qty').value)||0)))}});
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||!t.id.startsWith('rs-'))return;
+  const m=/^rs-([nhq])-(\d+)$/.exec(t.id);
+  if(m&&RSI[+m[2]]){const r=RSI[+m[2]];if(m[1]==='n')r.n=t.value.slice(0,60);else if(m[1]==='h')r.h=num(t.value);else r.q=Math.max(0,Math.floor(num(t.value)||0));const tt=$('#rs-tot');if(tt)tt.textContent=rp(rsTotal())}
+  else if(t.id==='rs-ket')RSK.ket=t.value.slice(0,60);else if(t.id==='rs-wa')RSK.wa=t.value.slice(0,20)});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='sk-q'){SKQ=e.target.value;const pos=e.target.selectionStart;vStok();const q=$('#sk-q');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
 /* Senno: pesanan otomatis ke supplier dari stok yang menipis (toko ini & semua cabang) */
 const supNeed=(s,m)=>Math.max(1,Math.ceil((+m||0)*2-Math.max(0,+s||0)));
@@ -2894,7 +2919,14 @@ const A={
     const id=uid();S.staff=S.staff||[];S.staff.push({id,name:n,h:await pinHash(id,pin)});save();vAtur();toast('Penjaga '+n+' ditambahkan.')},
   'staff-del':e=>{S.staff=(S.staff||[]).filter(x=>x.id!==e.dataset.id);save();vAtur()},
   'staff-mode':()=>needPlus(()=>staffPick()),
-  'rs-add':()=>{const ket=($('#rs-ket').value||'').trim().slice(0,60),harga=num($('#rs-harga').value),qty=Math.max(1,Math.floor(num($('#rs-qty').value)||0));if(!harga)return toast('Isi harga per unit dulu.');S.resel=(S.resel||[]).concat({id:uid(),ts:Date.now(),ket,harga,qty,total:harga*qty}).slice(-500);save();toast('Penjualan reseller dicatat: '+rp(harga*qty));vReseller()},
+  'rs-add':()=>{const items=RSI.filter(r=>r.h>0&&r.q>0).map(r=>({n:(r.n||'').trim()||'Barang',h:r.h,q:r.q}));if(!items.length)return toast('Isi harga per unit dulu.');
+    const total=items.reduce((a,i)=>a+i.h*i.q,0),ket=(RSK.ket||'').trim().slice(0,60),wa=(RSK.wa||'').trim();
+    S.resel=(S.resel||[]).concat({id:uid(),ts:Date.now(),ket,wa,items,total,harga:total,qty:1}).slice(-500);save();
+    RSI=[{n:'',h:0,q:1}];RSK={ket:'',wa};toast('Penjualan reseller dicatat: '+rp(total));vReseller()},
+  'rs-row-add':()=>{RSI.push({n:'',h:0,q:1});vReseller()},
+  'rs-row-del':e=>{RSI.splice(+e.dataset.i,1);if(!RSI.length)RSI=[{n:'',h:0,q:1}];vReseller()},
+  'rs-inv':e=>{const x=(S.resel||[]).find(y=>y.id===e.dataset.id);if(x)rsInvoice(x)},
+  'rs-copy':e=>{const x=(S.resel||[]).find(y=>y.id===e.dataset.id);if(!x)return;const txt=rsInvText(x);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Teks invoice disalin')).catch(()=>toast('Gagal menyalin, coba lagi'))},
   'rs-del':e=>{S.resel=(S.resel||[]).filter(x=>x.id!==e.dataset.id);save();vReseller()},
   'peti-add':()=>{const raw=($('#pt-amt').value||'').trim();if(raw==='')return toast('Isi jumlah uang peti dulu.');const amt=num(raw);if(!(amt>=0))return toast('Jumlah uang tidak valid.');S.peti=(S.peti||[]).concat({id:uid(),ts:Date.now(),amt,by:WHO?WHO.name:'Kasir'}).slice(-200);save();toast('Isi peti dicatat: '+rp(amt));vAkun()},
   'att-out':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Pulang: '+st.name,'Masukkan PIN untuk mencatat jam pulang.',async pin=>{if(await pinHash(st.id,pin)!==st.h)return false;const a=attOpen(st.id)[0];if(a){a.out=Date.now();a.why='pulang';save();setTimeout(()=>brStatPush(true),300)}closeSheet();render();toast(st.name+' tercatat pulang.');return true})},
