@@ -41,7 +41,7 @@ h3{font-size:15px;font-weight:600}
 .num{font-variant-numeric:tabular-nums}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-#app{height:100%;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr)}
+#app{height:100%;position:relative;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr)}
 .top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--brand);color:var(--brand-ink)}
 .logo{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;font-size:19px;line-height:1;white-space:nowrap}
 .logo .mk{width:22px;height:29px;flex:none}
@@ -786,8 +786,8 @@ input[type=date]{min-height:44px}
 .nt-tx b{font-size:19px}.nt-sub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes ntin{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
 @media (max-width:560px){.nt-box{left:12px;right:12px;width:auto}}
-.kar-wrap{position:sticky;top:76px;height:0;display:none;justify-content:flex-end;padding-right:6px;pointer-events:none;z-index:50}
-.kar-wrap.on{display:flex}
+.kar-wrap{position:absolute;top:-38px;right:-8px;width:110px;height:110px;display:none;pointer-events:none;z-index:5}
+.kar-wrap.on{display:block}
 .kar{position:relative;width:120px;height:120px;overflow:visible;background:transparent;animation:karIn .3s ease-out,karBob 1.2s ease-in-out .3s infinite}
 .kar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;animation:karF 3s linear infinite}
 @keyframes karF{0%,32.9%{opacity:1}33.4%,100%{opacity:0}}
@@ -3595,7 +3595,7 @@ function ntEvent(x){const b=x.b,s=brStores().find(y=>y.id===b.id),col=s?s.col:'v
   else{const a=x.a;ic='users';hd='Absen masuk · '+b.name;big=a.n;sub='Mulai kerja '+fmtTime(a.in)}
   let box=$('#nt-box');if(!box){box=document.createElement('div');box.id='nt-box';box.className='nt-box';document.body.appendChild(box)}
   const el=document.createElement('button');el.className='nt';el.dataset.act='br-open';el.dataset.id=b.id;el.innerHTML='<span class="nt-ic" style="background:'+col+'">'+ico(ic)+'</span><span class="nt-tx"><span class="nt-hd">'+esc(hd)+'<i>'+fmtTime(x.k==='c'?x.c.ts:x.a.in)+'</i></span><b class="'+(x.k==='c'?'num':'')+'">'+esc(big)+'</b><span class="nt-sub">'+esc(sub)+'</span></span>';
-  box.prepend(el);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},12000);ntChime();karShow();
+  box.prepend(el);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},12000);ntChime();karShow(b.id);
   if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible'){try{navigator.serviceWorker.ready.then(r=>r.showNotification(hd,{body:big+' · '+sub,icon:'icon-192.png',tag:'jk-'+x.k+'-'+b.id,renotify:true,data:{url:location.pathname+'#cabang'}}))}catch(e){}}}
 let ntJust=false;
 const NT_FLASH=new Map();
@@ -3606,17 +3606,18 @@ function ntFlashBr(list){try{const ids=[...new Set((list||[]).map(x=>x.b&&x.b.id
 var KAR_T=null;
 var KAR_W=null;
 /* karakter melayang di dalam halaman cabang (sticky saat halaman digulir), hilang setelah 9 detik */
-var KAR_OB=null;
-/* karakter ditempel di dalam area halaman (#view, yang bisa digulir); tetap ada saat halaman digambar ulang */
-function karMount(){const host=$('#view');if(!host||!KAR_W||view!=='cabang'||!KAR_W.classList.contains('on'))return;if(KAR_W.parentNode!==host)host.insertBefore(KAR_W,host.firstChild)}
-function karShow(){if(view!=='cabang')return;const host=$('#view');if(!host)return;
+/* karakter menempel pada kartu cabang yang mengirim notifikasi, ikut bergerak saat halaman digulir */
+var KAR_BID=null,KAR_MO=null;
+function karCard(bid){const hd=bid?document.querySelector('.bc-hd[data-id="'+CSS.escape(bid)+'"]'):null;return hd?hd.closest('.bc'):null}
+function karAttach(card){card.style.position='relative';if(KAR_W.parentNode!==card)card.appendChild(KAR_W)}
+function karShow(bid){if(view!=='cabang')return;const card=karCard(bid);if(!card)return;
   if(!KAR_W){KAR_W=document.createElement('div');KAR_W.className='kar-wrap';KAR_W.setAttribute('aria-hidden','true');
     KAR_W.innerHTML='<div class="kar">'+['a','b','c'].map((f,j)=>'<img src="karakter/'+f+'.webp" alt="" style="animation-delay:-'+((3-j)%3)+'s">').join('')+'</div>'}
-  if(!KAR_OB){KAR_OB=new MutationObserver(karMount);KAR_OB.observe(host,{childList:true})}
-  KAR_W.classList.add('on');karMount();clearTimeout(KAR_T);KAR_T=setTimeout(()=>{if(KAR_W)KAR_W.classList.remove('on')},9000)}
+  KAR_BID=bid;karAttach(card);KAR_W.classList.add('on');clearTimeout(KAR_T);KAR_T=setTimeout(()=>{if(KAR_W)KAR_W.classList.remove('on')},20000);
+  if(!KAR_MO){KAR_MO=new MutationObserver(()=>{if(!KAR_W||!KAR_W.classList.contains('on'))return;const c=karCard(KAR_BID);if(c&&KAR_W.parentNode!==c)karAttach(c)});KAR_MO.observe($('#view'),{childList:true,subtree:true})}}
 function ntShow(list){const col=id=>{const s=brStores().find(x=>x.id===id);return s?s.col:'var(--gold)'};
   let box=$('#nt-box');if(!box){box=document.createElement('div');box.id='nt-box';box.className='nt-box';box.setAttribute('aria-live','polite');document.body.appendChild(box);box.addEventListener('click',ev=>{if(ntJust){ev.stopPropagation();ev.preventDefault()}},true)}
-  ntFlashBr(list);karShow();
+  ntFlashBr(list);karShow(last.b.id);
   const tot=list.reduce((a,t)=>a+t.t,0),one=list.length===1?list[0]:null,last=list[list.length-1];
   const el=document.createElement('button');el.className='nt';el.dataset.act='br-open';el.dataset.id=last.b.id;
   el.innerHTML='<span class="nt-ic" style="background:'+col(last.b.id)+'">'+ico('uang')+'</span><span class="nt-tx"><span class="nt-hd">'+(one?'Transaksi baru · '+esc(one.b.name):list.length+' transaksi baru di cabang')+'<i>'+fmtTime(last.ts)+'</i></span>'+
