@@ -902,7 +902,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v158';
+const APP_VER='jaga-kasir-v159';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1758,6 +1758,7 @@ function productForm(p,opt){
     (n?'':'<div class="two"><button class="btn" data-act="stock-in" data-id="'+p.id+'">Stok masuk</button><button class="btn" data-act="moves" data-id="'+p.id+'">Riwayat stok</button></div><button class="btn danger block" data-act="p-del" data-id="'+p.id+'">Hapus barang</button>'));
 }
 function productFormAfter(opt){if(opt&&opt.code&&!opt.cat)catFillByCode(opt.code)}
+async function brProdAutoPush(msg,prune){if(!FX_SENNO()||!isMain()||!BRN)return;try{const dk=await devKey();const r0=await rpc('jk_br_list',{p_key:dk});const ids=((r0&&r0.items)||[]).filter(b=>b.active).map(b=>b.id);if(!ids.length)return;const d=brProdData();d.prune=!!prune;if(JSON.stringify(d).length>11e6){d.items.forEach(x=>{if(x.img&&x.img.startsWith('data:'))delete x.img});d.noImg=1}const r=await rpc('jk_br_push',{p_key:dk,p_ids:ids,p_kind:'products',p_data:d},120000);toast(r&&r.ok?msg+', dikirim ke '+r.n+' cabang.':msg+', tapi belum terkirim ke cabang.')}catch(e){toast(msg+', tapi belum terkirim ke cabang.')}}
 function saveProduct(){
   const id=$('#pf-id').value,name=$('#pf-name').value.trim(),code=$('#pf-code').value.trim(),sell=num($('#pf-sell').value),buy=num($('#pf-buy').value);
   if(!name) return toast('Isi nama barang dulu.');
@@ -1767,7 +1768,7 @@ function saveProduct(){
   let p=prod(id);
   if(p){if(stock!==p.stock)S.moves.push({ts:Date.now(),pid:p.id,qty:stock-p.stock,type:'koreksi'});Object.assign(p,data,{stock})}
   else{p=Object.assign({id:uid(),stock},data);S.products.push(p);if(stock)S.moves.push({ts:Date.now(),pid:p.id,qty:stock,type:'masuk'})}
-  const tocart=$('#pf-tocart').value; save(); closeSheet(); if(tocart) addToCart(p.id); track('barang_pertama'); render(); toast(tocart?p.name+' terdaftar dan masuk keranjang.':'Barang tersimpan.');
+  const tocart=$('#pf-tocart').value; save(); brProdAutoPush('Barang tersimpan',false); closeSheet(); if(tocart) addToCart(p.id); track('barang_pertama'); render(); toast(tocart?p.name+' terdaftar dan masuk keranjang.':'Barang tersimpan.');
 }
 function stockInSheet(id){
   const p=prod(id); if(!p) return;
@@ -3097,7 +3098,7 @@ const A={
   'sc-cat':e=>{const x=CAT.cache[e.dataset.id];if(!x)return;SC.fails=SC.fails.filter(c=>c!==x.code);closeScanner();productFromCat(x,{tocart:true})},
   'pf-img-del':()=>{$('#pf-img').value='';$('#pf-img-prev').textContent=($('#pf-name').value.trim().charAt(0)||'?').toUpperCase();$('#pf-img-del').hidden=true},
   'pf-scan':()=>openScanner(c=>{beep(true);const i=$('#pf-code');if(i)i.value=c;closeScanner();toast('Kode barcode terisi.');catFillByCode(c)},false,'Scan kode barang'),
-  'p-del':e=>{const p=prod(e.dataset.id);confirmSheet('Hapus '+p.name+'?','Barang hilang dari daftar. Struk lama tetap tersimpan.','Hapus barang',()=>{S.products=S.products.filter(x=>x.id!==p.id);S.cart=S.cart.filter(c=>c.pid!==p.id);save();render();toast('Barang dihapus.')},true)},
+  'p-del':e=>{const p=prod(e.dataset.id);confirmSheet('Hapus '+p.name+'?','Barang hilang dari daftar. Struk lama tetap tersimpan.','Hapus barang',()=>{S.products=S.products.filter(x=>x.id!==p.id);S.cart=S.cart.filter(c=>c.pid!==p.id);save();brProdAutoPush('Barang dihapus',true);render();toast('Barang dihapus.')},true)},
   'stock-in':e=>stockInSheet(e.dataset.id),
   'si-save':()=>{const p=prod($('#si-id').value),n=num($('#si-qty').value),b=num($('#si-buy').value);if(!n)return toast('Isi jumlah stok masuk.');p.stock+=n;if(b)p.buy=b;S.moves.push({ts:Date.now(),pid:p.id,qty:n,type:'masuk'});save();closeSheet();render();toast('Stok '+p.name+' menjadi '+p.stock+'.')},
   chn:e=>{const c=ctx(),v=e.dataset.c;c.chn=c.chn===v?'':v;save();refreshPick();toast(c.chn?'Pesanan '+(v==='grab'?'GrabFood':'ShopeeFood')+': bayar otomatis lewat '+(v==='grab'?'GrabFood':'ShopeeFood')+'.':'Pesanan biasa (bayar di kasir).')},
