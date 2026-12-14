@@ -933,7 +933,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v173';
+const APP_VER='jaga-kasir-v174';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1245,7 +1245,8 @@ function brVoidSale(sid){const s=S.sales.find(x=>x.id===sid&&!x.void);if(!s)retu
   s.items.forEach(i=>{const p=i.pid&&prod(i.pid),n=i.qty*(i.f||1)*pcsOf(p);if(i.mix)Object.keys(i.mix).forEach(id=>{const q=prod(id);if(q&&trk(q)){const m=pcsOf(q)>1?i.mix[id]*i.qty:i.mix[id]*i.qty/isiOf(q);q.stock=Math.round((q.stock+m)*10000)/10000}});if(p){p.stock+=n;S.moves.push({ts:Date.now(),pid:p.id,qty:n,type:'batal',ref:s.no})}});save();return true}
 /* daftar reseller tersimpan: dibentuk dari penjualan lama, lalu bisa ditambah langsung */
 function rsFind(nm,w){const L=S.rsList||[];return (w&&L.find(r=>r.wa===w))||(nm&&L.find(r=>r.name.toLowerCase()===nm.toLowerCase()))||null}
-function rsDaftar(){const L=S.rsList||(S.rsList=[]);let ch=false;(S.resel||[]).forEach(x=>{const nm=(x.ket||'').trim(),w=String(x.wa||'').trim();if(!nm&&!w)return;const h=rsFind(nm,w);if(!h){L.push({id:uid(),name:nm||'Reseller',wa:w});ch=true}else if(!h.wa&&w){h.wa=w;ch=true}});if(ch)save();return L}
+const rsDelHit=(nm,w)=>{const D=S.rsDel||[];return (w&&D.includes('w:'+w))||(nm&&D.includes('n:'+nm.toLowerCase()))};
+function rsDaftar(){const L=S.rsList||(S.rsList=[]);let ch=false;(S.resel||[]).forEach(x=>{const nm=(x.ket||'').trim(),w=String(x.wa||'').trim();if(!nm&&!w)return;if(rsDelHit(nm,w))return;const h=rsFind(nm,w);if(!h){L.push({id:uid(),name:nm||'Reseller',wa:w});ch=true}else if(!h.wa&&w){h.wa=w;ch=true}});if(ch)save();return L}
 /* pencocokan nama reseller: huruf mirip (fajar/fazar) atau sebagian nama */
 function rsSnd(t){return String(t||'').toLowerCase().replace(/[^a-z]/g,'').replace(/ph/g,'f').replace(/ck/g,'k').replace(/[cq]/g,'k').replace(/v/g,'f').replace(/w/g,'u').replace(/z/g,'s').replace(/y/g,'i').replace(/(.)\1+/g,'$1')}
 function rsPickRender(){const el=$('#rs-pick');if(!el)return;const q=(RSK.ket||'').trim();if(!q){el.innerHTML='';return}
@@ -3031,9 +3032,9 @@ const A={
   'rs-row-add':()=>{RSI.push({n:'',h:0,q:1});vReseller()},
   'rs-row-del':e=>{RSI.splice(+e.dataset.i,1);if(!RSI.length)RSI=[{n:'',h:0,q:1}];vReseller()},
   'rs-inv':e=>{const x=(S.resel||[]).find(y=>y.id===e.dataset.id);if(x)rsInvoice(x)},
-  'rr-add':()=>{const nm=($('#rr-name').value||'').trim().slice(0,60),w=($('#rr-wa').value||'').trim();if(!nm)return toast('Isi nama reseller dulu.');if(w&&!waNum(w))return toast('Nomor WhatsApp belum benar.');if(rsFind(nm,w))return toast('Reseller ini sudah ada di daftar.');S.rsList=(S.rsList||[]).concat({id:uid(),name:nm,wa:w});save();toast('Reseller tersimpan.');vReseller()},
+  'rr-add':()=>{const nm=($('#rr-name').value||'').trim().slice(0,60),w=($('#rr-wa').value||'').trim();if(!nm)return toast('Isi nama reseller dulu.');if(w&&!waNum(w))return toast('Nomor WhatsApp belum benar.');if(rsFind(nm,w))return toast('Reseller ini sudah ada di daftar.');S.rsDel=(S.rsDel||[]).filter(k=>k!=='n:'+nm.toLowerCase()&&(!w||k!=='w:'+w));S.rsList=(S.rsList||[]).concat({id:uid(),name:nm,wa:w});save();toast('Reseller tersimpan.');vReseller()},
   'rr-pick':e=>{const r=(S.rsList||[]).find(x=>x.id===e.dataset.id);if(!r)return;RSK={ket:r.name,wa:r.wa||''};vReseller();window.scrollTo(0,0);toast('Data pembeli diisi: '+r.name)},
-  'rr-del':e=>{const r=(S.rsList||[]).find(x=>x.id===e.dataset.id);if(!r)return;confirmSheet('Hapus '+r.name+' dari daftar?','Riwayat penjualan reseller ini tetap tersimpan.','Hapus reseller',()=>{S.rsList=(S.rsList||[]).filter(x=>x.id!==r.id);save();vReseller()})},
+  'rr-del':e=>{const r=(S.rsList||[]).find(x=>x.id===e.dataset.id);if(!r)return;confirmSheet('Hapus '+r.name+' dari daftar?','Riwayat penjualan reseller ini tetap tersimpan.','Hapus reseller',()=>{S.rsDel=(S.rsDel||[]).concat((r.wa?'w:'+r.wa:'n:'+String(r.name).toLowerCase())).slice(-300);S.rsList=(S.rsList||[]).filter(x=>x.id!==r.id);save();vReseller()})},
   'rq-del':()=>{if(!curSale)return;curSale.reqDel=Date.now();save();closeSheet();render();toast('Dikirim ke pemilik untuk dicek.')},
   'rq-ask':e=>{if(!isMain())return;sheet('<div class="hd"><h2>Hapus transaksi cabang</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted small" style="margin:0">Transaksi ini akan dibatalkan di HP cabang, stoknya kembali, dan hilang dari laporan. Masukkan PIN pemilik untuk melanjutkan.</p><label class="f">PIN pemilik<input type="password" inputmode="numeric" id="rq-pin" autocomplete="off"></label><button class="btn danger block" data-act="rq-go" data-bid="'+esc(e.dataset.bid)+'" data-sid="'+esc(e.dataset.sid)+'">Hapus dari cabang</button>')},
   'rq-go':async e=>{const pin=($('#rq-pin')||{}).value||'';if(!(await ownerPinOk(pin)))return toast('PIN pemilik salah.');e.disabled=true;try{const r=await rpc('jk_br_push',{p_key:await devKey(),p_ids:[e.dataset.bid],p_kind:'stock',p_data:{ops:[{mode:'void',id:e.dataset.sid,k:'s',n:'',q:0}],note:'hapus transaksi salah input',at:Date.now()}});if(!r||!r.ok){e.disabled=false;return toast((r&&r.error)||'Gagal mengirim.')}closeSheet();toast('Perintah hapus dikirim ke cabang. Akan sinkron saat HP cabang tersambung.');brdLoad(true)}catch(err){e.disabled=false;toast(err.message)}},
