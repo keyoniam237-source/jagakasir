@@ -816,6 +816,25 @@ input[type=date]{min-height:44px}
 #kcats.kc-fx button[data-c*="grab" i]:not([aria-pressed="true"]){color:#00B14F;border-color:#00B14F}#kcats.kc-fx button[data-c*="grab" i][aria-pressed="true"]{background:#00B14F;border-color:#00B14F}
 @media (max-width:560px){.hdr-row{flex-wrap:wrap;align-items:stretch;gap:10px}.hdr-row h2{flex:1 1 100%;line-height:1.25}.hdr-row .btn{flex:1 1 0;justify-content:center;min-width:0}.mx-item{flex-wrap:wrap;gap:10px 12px}.mx-item .grow{flex:1 1 150px;min-width:0}.mx-item .btn{flex:none}.hdr-row .ic-btn{flex:0 0 48px;min-width:48px;padding:0}}
 @media (max-width:599px){.tabs{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}.tabs button{font-size:12.5px;gap:4px;padding:8px 2px 7px;min-height:60px;white-space:nowrap;justify-content:center}.tabs button svg.i{width:24px;height:24px}}
+
+/* tabel stok cabang: rapi */
+.br-stk{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:clip}
+.br-stk .stk-h,.br-stk .stk-row{grid-template-columns:minmax(0,1fr) 72px 52px 72px;gap:8px;padding-left:12px;padding-right:10px}
+.br-stk .stk-h{background:var(--brand);color:#fff;border-bottom:2px solid var(--gold);padding-top:10px;padding-bottom:10px;font-size:11px;letter-spacing:.05em;white-space:nowrap}
+.br-stk .stk-h span:not(:first-child){text-align:center}
+.br-stk .stk-row,.br-stk .stk-row:nth-child(odd),.br-stk .stk-row.habis,.br-stk .stk-row.menipis{background:var(--surface);min-height:58px;padding-top:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.br-stk .stk-row:last-child{border-bottom:0}
+.br-stk .stk-nm b{font-size:13.5px;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+.br-stk .stk-nm small{font-size:11.5px;margin-top:2px}
+.br-stk .stk-st{font-style:normal;font-weight:700}
+.br-stk .habis .stk-st{color:var(--bad)}.br-stk .menipis .stk-st{color:var(--warn)}
+.br-stk .stk-c{text-align:center;font-variant-numeric:tabular-nums}
+.br-stk .stk-c input.br-sisa,.br-stk .stk-in .br-q{width:100%;max-width:none;height:40px;min-height:40px;margin:0;box-sizing:border-box;padding:0 6px;border:1px solid var(--line);border-radius:10px;text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.br-stk .habis .br-sisa{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
+.br-stk .stk-in{align-items:center}
+.br-stk .stk-in .br-q{background:color-mix(in srgb,var(--gold) 8%,var(--surface));border-color:color-mix(in srgb,var(--gold) 50%,var(--line))}
+.br-stk .stk-in .br-q::placeholder{font-weight:600;font-size:13px}
+.br-stk .br-after:empty{display:none}
 </style>
 </head>
 <body>
@@ -913,7 +932,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v164';
+const APP_VER='jaga-kasir-v165';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3806,8 +3825,8 @@ function brStockOpen(id,keep){const s=brStores().find(x=>x.id===id);if(!s)return
   brStockList();const q=$('#brk-q');if(q)q.oninput=()=>{BRK.q=q.value;brStockList()}}
 function brStockList(){const s=brStores().find(x=>x.id===BRK.id),el=$('#brk-list');if(!s||!el)return;const st=s.st||{};
   const src=(BRK.k==='b'?st.bstock:st.stock)||[],k=normN(BRK.q||''),l=src.filter(x=>!k||normN(x.n).includes(k)||normN(x.c||'').includes(k)).sort((a,b)=>(!!a.nk)-(!!b.nk)||(a.s>a.m)-(b.s>b.m)||a.n.localeCompare(b.n));
-  el.innerHTML=l.length?'<div class="stk-h"><span>Barang</span><span>Stok '+esc(s.name)+'</span><span>Stok utama gudang</span><span>'+(BRK.mode==="set"?'Stok baru':'Tambah')+'</span></div>'+l.slice(0,300).map(x=>{const key=BRK.k+':'+x.id,v=BRK.val[key]==null?'':BRK.val[key];
-      if(x.nk)return '<div class="stk-row"><div class="stk-nm"><b>'+esc(x.n)+'</b><small class="muted">'+esc(x.u)+'</small></div><div class="stk-c"><span class="pill info">Siap</span></div><div class="stk-c muted">–</div><div class="stk-in muted small">tanpa stok</div></div>';return '<div class="stk-row'+(x.s<=0?' habis':x.s<=x.m?' menipis':'')+'"><div class="stk-nm"><b>'+esc(x.n)+'</b><small class="muted">'+esc(x.u)+'</small></div>'+'<div class="stk-c num">'+(FX_SENNO()&&!s.main?'<input class="br-sisa num" type="text" inputmode="decimal" data-s="'+esc(BRK.k+':'+x.id)+'" value="'+esc(fq(x.s))+'" aria-label="Sisa '+esc(x.n)+'">':'<span class="pill '+(x.s<=0?'bad':x.s<=x.m?'warn':'ok')+' num">'+(x.s<=0?'Habis':fq(x.s))+'</span>')+'</div>'+'<div class="stk-c num">'+(()=>{const g=(GDG()&&!s.main&&BRK.mode==='add')?gdgItem(BRK.k,x.id,x.n):null;return g?fq(g.stock):'<span class="muted">–</span>'})()+'</div>'+'<div class="stk-in"><input class="br-q num" type="text" inputmode="decimal" data-k="'+esc(key)+'" value="'+esc(v)+'" placeholder="'+(BRK.mode==='set'?'jadi':'+ jml')+'" aria-label="'+(BRK.mode==='set'?'Stok baru ':'Tambah stok ')+esc(x.n)+'"><span class="br-after num" data-for="'+esc(key)+'" data-s="'+x.s+'"></span></div></div>'}).join(''):'<div class="muted small" style="padding:8px 0">'+(src.length?'Tidak ditemukan.':'Belum ada data stok. Data muncul setelah HP '+(s.main?'ini':'cabang')+' tersambung.')+'</div>';
+  el.innerHTML=l.length?'<div class="stk-h"><span>Barang</span><span>Cabang</span><span>Gudang</span><span>'+(BRK.mode==="set"?'Stok baru':'Tambah')+'</span></div>'+l.slice(0,300).map(x=>{const key=BRK.k+':'+x.id,v=BRK.val[key]==null?'':BRK.val[key];
+      if(x.nk)return '<div class="stk-row"><div class="stk-nm"><b>'+esc(x.n)+'</b><small class="muted">'+esc(x.u)+'</small></div><div class="stk-c"><span class="pill info">Siap</span></div><div class="stk-c muted">–</div><div class="stk-in muted small">tanpa stok</div></div>';return '<div class="stk-row'+(x.s<=0?' habis':x.s<=x.m?' menipis':'')+'"><div class="stk-nm"><b>'+esc(x.n)+'</b><small class="muted">'+esc(x.u)+(x.s<=0?' · <i class="stk-st">Habis</i>':x.s<=x.m?' · <i class="stk-st">Menipis</i>':'')+'</small></div>'+'<div class="stk-c num">'+(FX_SENNO()&&!s.main?'<input class="br-sisa num" type="text" inputmode="decimal" data-s="'+esc(BRK.k+':'+x.id)+'" value="'+esc(fq(x.s))+'" aria-label="Sisa '+esc(x.n)+'">':'<span class="pill '+(x.s<=0?'bad':x.s<=x.m?'warn':'ok')+' num">'+(x.s<=0?'Habis':fq(x.s))+'</span>')+'</div>'+'<div class="stk-c num">'+(()=>{const g=(GDG()&&!s.main&&BRK.mode==='add')?gdgItem(BRK.k,x.id,x.n):null;return g?fq(g.stock):'<span class="muted">–</span>'})()+'</div>'+'<div class="stk-in"><input class="br-q num" type="text" inputmode="decimal" data-k="'+esc(key)+'" value="'+esc(v)+'" placeholder="'+(BRK.mode==='set'?'jadi':'+ 0')+'" aria-label="'+(BRK.mode==='set'?'Stok baru ':'Tambah stok ')+esc(x.n)+'"><span class="br-after num" data-for="'+esc(key)+'" data-s="'+x.s+'"></span></div></div>'}).join(''):'<div class="muted small" style="padding:8px 0">'+(src.length?'Tidak ditemukan.':'Belum ada data stok. Data muncul setelah HP '+(s.main?'ini':'cabang')+' tersambung.')+'</div>';
   el.querySelectorAll('.br-sisa').forEach(inp=>inp.oninput=()=>{inp.dataset.dirty='1';const b=$('#brk-ok');if(b)b.style.display='block'});
   if(FX_SENNO()&&!s.main&&el.querySelector('.br-sisa'))el.insertAdjacentHTML('afterbegin','<button id="brk-ok" class="btn primary block" data-act="brk-ok" style="display:none;margin-bottom:10px">OK, simpan perubahan</button>');
   el.querySelectorAll('.br-q').forEach(inp=>{inp.oninput=()=>{BRK.val[inp.dataset.k]=inp.value.trim().replace(',','.');brStockAfter(inp.dataset.k)};brStockAfter(inp.dataset.k)});brStockBtn()}
