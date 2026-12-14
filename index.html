@@ -932,7 +932,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v169';
+const APP_VER='jaga-kasir-v170';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1232,6 +1232,9 @@ function rsInvoice(x){const txt=rsInvText(x),ok=x.wa&&waNum(x.wa),link=ok?waLink
   '<button class="btn block" data-act="rs-pdf" data-id="'+x.id+'">Unduh PDF struk</button>'+
   (ok?'':'<p class="muted small" style="margin:0">Nomor WhatsApp pembeli belum diisi. WhatsApp akan meminta pilih kontak.</p>')+
   '<button class="btn ghost block" data-act="rs-copy" data-id="'+x.id+'">Salin teks invoice</button>')}
+/* perintah pemilik: batalkan transaksi salah input di HP cabang */
+function brVoidSale(sid){const s=S.sales.find(x=>x.id===sid&&!x.void);if(!s)return false;s.void=Date.now();s.voidBy='pemilik';
+  s.items.forEach(i=>{const p=i.pid&&prod(i.pid),n=i.qty*(i.f||1)*pcsOf(p);if(i.mix)Object.keys(i.mix).forEach(id=>{const q=prod(id);if(q&&trk(q)){const m=pcsOf(q)>1?i.mix[id]*i.qty:i.mix[id]*i.qty/isiOf(q);q.stock=Math.round((q.stock+m)*10000)/10000}});if(p){p.stock+=n;S.moves.push({ts:Date.now(),pid:p.id,qty:n,type:'batal',ref:s.no})}});save();return true}
 /* daftar reseller tersimpan: dibentuk dari penjualan lama, lalu bisa ditambah langsung */
 function rsFind(nm,w){const L=S.rsList||[];return (w&&L.find(r=>r.wa===w))||(nm&&L.find(r=>r.name.toLowerCase()===nm.toLowerCase()))||null}
 function rsDaftar(){const L=S.rsList||(S.rsList=[]);let ch=false;(S.resel||[]).forEach(x=>{const nm=(x.ket||'').trim(),w=String(x.wa||'').trim();if(!nm&&!w)return;const h=rsFind(nm,w);if(!h){L.push({id:uid(),name:nm||'Reseller',wa:w});ch=true}else if(!h.wa&&w){h.wa=w;ch=true}});if(ch)save();return L}
@@ -1464,6 +1467,7 @@ function openReceipt(id,fresh){
     '<button class="btn primary block" data-act="print">'+ico('print')+'Cetak struk</button>'+
     (canShareFiles()?'<button class="btn block" data-act="share-struk">Bagikan struk ke pembeli</button>':'')+
     '<div class="wasend"><label class="f" for="rc-wa">Kirim struk ke WhatsApp pembeli</label><div class="row" style="flex-wrap:nowrap"><input class="grow" type="tel" inputmode="tel" id="rc-wa" placeholder="Nomor WA, mis. 0812xxxxxxxx" value="'+esc(s.waTo?'0'+String(s.waTo).slice(2):s.custWa?'0'+String(s.custWa).slice(2):'')+'" autocomplete="off" style="width:auto"><button class="btn pay" data-act="rc-wa-send">'+ico('kirim')+'Kirim</button></div><p class="muted small" id="rc-wa-msg" style="margin:0">Struk dikirim sebagai teks lewat aplikasi WhatsApp.</p></div>'+
+    (isBr()&&!s.void?(s.reqDel?'<p class="note" style="margin:0">Menunggu konfirmasi pemilik untuk dihapus.</p>':'<button class="btn ghost block" data-act="rq-del">Salah input, minta hapus ke pemilik</button>'):'')+
     '<button class="btn block" data-act="save-struk">Simpan gambar struk</button>'+
     '<button class="btn block" data-act="struk-pdf">Simpan struk PDF</button>'+
     pbkReceipt(s)+
@@ -3017,6 +3021,9 @@ const A={
   'rr-add':()=>{const nm=($('#rr-name').value||'').trim().slice(0,60),w=($('#rr-wa').value||'').trim();if(!nm)return toast('Isi nama reseller dulu.');if(w&&!waNum(w))return toast('Nomor WhatsApp belum benar.');if(rsFind(nm,w))return toast('Reseller ini sudah ada di daftar.');S.rsList=(S.rsList||[]).concat({id:uid(),name:nm,wa:w});save();toast('Reseller tersimpan.');vReseller()},
   'rr-pick':e=>{const r=(S.rsList||[]).find(x=>x.id===e.dataset.id);if(!r)return;RSK={ket:r.name,wa:r.wa||''};vReseller();window.scrollTo(0,0);toast('Data pembeli diisi: '+r.name)},
   'rr-del':e=>{const r=(S.rsList||[]).find(x=>x.id===e.dataset.id);if(!r)return;confirmSheet('Hapus '+r.name+' dari daftar?','Riwayat penjualan reseller ini tetap tersimpan.','Hapus reseller',()=>{S.rsList=(S.rsList||[]).filter(x=>x.id!==r.id);save();vReseller()})},
+  'rq-del':()=>{if(!curSale)return;curSale.reqDel=Date.now();save();closeSheet();render();toast('Dikirim ke pemilik untuk dicek.')},
+  'rq-ask':e=>{if(!isMain())return;sheet('<div class="hd"><h2>Hapus transaksi cabang</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted small" style="margin:0">Transaksi ini akan dibatalkan di HP cabang, stoknya kembali, dan hilang dari laporan. Masukkan PIN pemilik untuk melanjutkan.</p><label class="f">PIN pemilik<input type="password" inputmode="numeric" id="rq-pin" autocomplete="off"></label><button class="btn danger block" data-act="rq-go" data-bid="'+esc(e.dataset.bid)+'" data-sid="'+esc(e.dataset.sid)+'">Hapus dari cabang</button>')},
+  'rq-go':async e=>{const pin=($('#rq-pin')||{}).value||'';if(!(await ownerPinOk(pin)))return toast('PIN pemilik salah.');e.disabled=true;try{const r=await rpc('jk_br_push',{p_key:await devKey(),p_ids:[e.dataset.bid],p_kind:'stock',p_data:{ops:[{mode:'void',id:e.dataset.sid,k:'s',n:'',q:0}],note:'hapus transaksi salah input',at:Date.now()}});if(!r||!r.ok){e.disabled=false;return toast((r&&r.error)||'Gagal mengirim.')}closeSheet();toast('Perintah hapus dikirim ke cabang. Akan sinkron saat HP cabang tersambung.');brdLoad(true)}catch(err){e.disabled=false;toast(err.message)}},
   'rs-pdf':async e=>{const x=(S.resel||[]).find(y=>y.id===e.dataset.id);if(!x)return;const r=await pdfSend(rsInvPdf(x),'Invoice-'+rsNo(x)+'.pdf',rsInvText(x));if(r==='unduh')toast('PDF invoice diunduh.')},
   'rs-copy':e=>{const x=(S.resel||[]).find(y=>y.id===e.dataset.id);if(!x)return;const txt=rsInvText(x);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Teks invoice disalin')).catch(()=>toast('Gagal menyalin, coba lagi'))},
   'rs-del':e=>{S.resel=(S.resel||[]).filter(x=>x.id!==e.dataset.id);save();vReseller()},
@@ -3384,7 +3391,7 @@ function brStatsBuild(){
   const bstock=rs?bahan().slice(0,600).map(b=>({id:b.id,n:b.name,s:Math.round(b.stock*100)/100,m:b.min,u:b.unit||''})):[];
   return {v:1,resto,att,stock,bstock,exp:FX_SENNO()?S.expenses.filter(e=>Date.now()-e.ts<35*864e5).slice(-80).reverse().map(e=>({ts:e.ts,n:e.note,a:e.amount,q:e.qty||'',by:e.by||''})):undefined,at:Date.now(),name:S.shop.name||'',type:S.shop.type||'toko',days,top:tops,
     low:lowAll.slice(0,25).map(p=>({n:p.name,s:p.stock,m:p.min,u:p.unit||''})),nlow:lowAll.length,nout:lowAll.filter(p=>p.stock<=0).length,ntrk,
-    recent:live.slice(-15).reverse().map(s=>({ts:s.ts,no:s.no,t:s.total,m:s.method,q:s.items.reduce((a,i)=>a+i.qty,0),by:s.by||'',w:s.where||'',bk:s.bukti||''})),
+    recent:live.filter(s=>dayKey(s.ts)===dayKey(Date.now())).slice(-200).reverse().map(s=>({ts:s.ts,no:s.no,t:s.total,m:s.method,q:s.items.reduce((a,i)=>a+i.qty,0),by:s.by||'',w:s.where||'',bk:s.bukti||'',id:s.id,req:s.reqDel||0})),
     closings:(S.closings||[]).slice(-6).reverse().map(c=>({ts:c.ts,by:c.by,o:c.omzet,n:c.n,c:c.counted,e:c.expected,d:c.diff,note:c.note||'',st:c.stock?c.stock.slice(0,80):undefined,t:c.tunai,q:c.qris,tf:c.transfer,k:c.keluar,att:c.att,on:c.online,ex:c.ex})),
     who:WHO&&WHO.id!=='_br'?WHO.name:'',staff:(S.staff||[]).map(x=>({id:x.id,n:x.name})),
     debt:S.sales.filter(s=>s.method==='kasbon'&&!s.lunas&&!s.void).reduce((a,s)=>a+s.total,0),
@@ -3463,7 +3470,7 @@ function brApply(kind,d){
     if(d.qris!==undefined){if(d.qris)S.shop.qris=d.qris;else delete S.shop.qris;if(Object.keys(d).length===1)return d.qris?'QRIS warung diperbarui':'QRIS warung dihapus'}
     return 'pengaturan toko diperbarui'
   }
-  if(kind==='stock'){const ops=d.ops||[];if(FX_SENNO()&&ops.length&&ops.every(o=>o&&o.mode==='add')){kirims().push({id:uid(),ts:d.at||Date.now(),ops,note:d.note||''});if(kirims().length>60)S.kirim=kirims().slice(-60);return 'kiriman stok dari pemilik menunggu verifikasi'}return brApplyStock(ops,'pemilik')}
+  if(kind==='stock'){let ops=d.ops||[];const vo=ops.filter(o=>o&&o.mode==='void');if(vo.length){const okN=vo.filter(o=>brVoidSale(o.id)).length;ops=ops.filter(o=>!(o&&o.mode==='void'));if(!ops.length)return 'pemilik menghapus '+okN+' transaksi salah input';}if(FX_SENNO()&&ops.length&&ops.every(o=>o&&o.mode==='add')){kirims().push({id:uid(),ts:d.at||Date.now(),ops,note:d.note||''});if(kirims().length>60)S.kirim=kirims().slice(-60);return 'kiriman stok dari pemilik menunggu verifikasi'}return brApplyStock(ops,'pemilik')}
   if(kind==='pin'){if(d.mgr){BR=Object.assign({},BR,{mgr:d.mgr});Store.set(brKey(),BR)}return 'PIN kepala cabang diganti'}
   return ''
 }
@@ -3777,7 +3784,7 @@ function brOpen(id){const s=brStores().find(x=>x.id===id);if(!s)return;BRD.sel=i
     (FX_SENNO()?brSec('Pengeluaran belanja '+esc(R.label),(st.exp||[]).filter(e=>e.ts>=R.from&&e.ts<R.to&&!isGajiEx(e)).map(e=>'<div class="item"><div class="grow"><b>'+esc(e.n)+'</b><span class="muted small">'+fmtDate(e.ts)+' '+fmtTime(e.ts)+(e.q?' · '+esc(e.q):'')+(e.by?' · '+esc(e.by):'')+'</span></div><b class="num">'+rp(e.a)+'</b></div>').join(''),'Tidak ada pengeluaran di periode ini.'):'')+
     brSec('Tutup toko',(st.closings||[]).map((x,ci)=>'<div class="item">'+(FX_SENNO()?'<button class="btn ghost sm" data-act="pdf-brc" data-id="'+s.id+'" data-i="'+ci+'" style="order:3">PDF</button>':'')+'<div class="grow"><b>'+fmtDate(x.ts)+' '+fmtTime(x.ts)+(x.by?' · '+esc(x.by):'')+'</b><span class="muted small num">Omzet '+rp(x.o)+(x.on?' (online '+rp(onlTot(x.on).o)+')':'')+' · laci '+rp(x.c)+(x.note?' · '+esc(x.note):'')+'</span></div><span class="pill '+(x.d===0?'ok':x.d<0?'bad':'warn')+' num">'+(x.d===0?'Pas':(x.d<0?'Kurang ':'Lebih ')+rp(Math.abs(x.d)))+'</span></div>').join(''),'Belum pernah tutup toko.')+
     (FX_SENNO()?(()=>{const x=brBkSum(st,R);return x.q?'<div class="kv"><span>Bukti bayar QRIS & transfer</span><b class="num" style="color:var(--'+(x.b>=x.q?'ok':'warn')+')">'+x.b+' dari '+x.q+' ada bukti</b></div>':''})():'')+
-    brSec('Transaksi terbaru',(st.recent||[]).slice(0,10).map(t=>'<div class="item"><div class="grow" style="display:flex;flex-direction:column;gap:2px"><b class="num">'+rp(t.t)+'</b><span class="muted small">'+esc(t.no||'')+' · '+t.q+' barang · '+esc(brM(t.m))+(t.by?' · '+esc(t.by):'')+'</span>'+brBkTag(t)+'</div><span class="muted small num">'+(dayKey(t.ts)===dayKey(Date.now())?fmtTime(t.ts):fmtDate(t.ts)+' '+fmtTime(t.ts))+'</span></div>').join(''),'Belum ada transaksi.')+
+    brSec('Transaksi hari ini ('+((st.recent||[]).length)+')',(st.recent||[]).map(t=>'<div class="item"><div class="grow" style="display:flex;flex-direction:column;gap:2px"><b class="num">'+rp(t.t)+'</b><span class="muted small">'+esc(t.no||'')+' · '+t.q+' barang · '+esc(brM(t.m))+(t.by?' · '+esc(t.by):'')+'</span>'+brBkTag(t)+'</div>'+(t.req&&isMain()?'<span class="pill warn">Salah input?</span><button class="btn sm danger" data-act="rq-ask" data-bid="'+s.id+'" data-sid="'+esc(t.id)+'">Hapus</button>':'')+'<span class="muted small num">'+(dayKey(t.ts)===dayKey(Date.now())?fmtTime(t.ts):fmtDate(t.ts)+' '+fmtTime(t.ts))+'</span></div>').join(''),'Belum ada transaksi.')+
     (s.main?'':'<div class="stack" style="gap:8px"><div class="row"><b class="small grow">Perangkat cabang ('+s.dev+' dari '+(s.maxdev||2)+')</b></div><div class="list" id="br-devs"><div class="muted small">Memuat…</div></div></div>')+
     '<div class="item br-locrow"><span class="br-ic">'+ico('pin')+'</span><div class="grow"><b>Lokasi</b><span class="muted small">'+(hasLoc(s)?(s.locSrc==='auto'?'Dari HP cabang':'Ditetapkan pemilik')+' · <a href="'+mapsUrl(+s.lat,+s.lng)+'" target="_blank" rel="noopener" class="num">'+(+s.lat).toFixed(5)+', '+(+s.lng).toFixed(5)+'</a>':'Belum ada titik')+'</span></div>'+
       (hasLoc(s)?'<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+(+s.lat)+','+(+s.lng)+'">'+ico('arah')+'Arah</a>':'')+'<button class="btn sm" data-act="br-loc" data-id="'+s.id+'">'+(hasLoc(s)?'Ubah':'Atur')+'</button></div>'+
