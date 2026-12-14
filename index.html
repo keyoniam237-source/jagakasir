@@ -936,7 +936,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v176';
+const APP_VER='jaga-kasir-v177';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3741,8 +3741,8 @@ function karShow(bid){if(view!=='cabang')return;const card=karCard(bid);if(!card
   if(!KAR_MO){KAR_MO=new MutationObserver(()=>{if(!KAR_W||!KAR_W.classList.contains('on'))return;const c=karCard(KAR_BID);if(c&&!c.contains(KAR_W))karAttach(c)});KAR_MO.observe($('#view'),{childList:true,subtree:true})}}
 function ntShow(list){const col=id=>{const s=brStores().find(x=>x.id===id);return s?s.col:'var(--gold)'};
   let box=$('#nt-box');if(!box){box=document.createElement('div');box.id='nt-box';box.className='nt-box';box.setAttribute('aria-live','polite');document.body.appendChild(box);box.addEventListener('click',ev=>{if(ntJust){ev.stopPropagation();ev.preventDefault()}},true)}
-  ntFlashBr(list);karShow(last.b.id);
-  const tot=list.reduce((a,t)=>a+t.t,0),one=list.length===1?list[0]:null,last=list[list.length-1];
+  ntFlashBr(list);
+  const tot=list.reduce((a,t)=>a+t.t,0),one=list.length===1?list[0]:null,last=list[list.length-1];karShow(last.b.id);
   const el=document.createElement('button');el.className='nt';el.dataset.act='br-open';el.dataset.id=last.b.id;
   el.innerHTML='<span class="nt-ic" style="background:'+col(last.b.id)+'">'+ico('uang')+'</span><span class="nt-tx"><span class="nt-hd">'+(one?'Transaksi baru · '+esc(one.b.name):list.length+' transaksi baru di cabang')+'<i>'+fmtTime(last.ts)+'</i></span>'+
     '<b class="num">'+rp(one?one.t:tot)+'</b><span class="nt-sub">'+(one?one.q+' barang · '+esc(brM(one.m))+(one.by?' · '+esc(one.by):''):[...new Set(list.map(t=>t.b.name))].map(esc).join(', '))+'</span></span>';
