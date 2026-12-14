@@ -843,6 +843,7 @@ input[type=date]{min-height:44px}
   <header class="top">
     <div class="logo" id="top-logo"></div>
     <div class="shop" id="shop-name"></div>
+    <button class="chip" id="undo-btn" data-act="undo" aria-label="Batalkan perubahan" title="Batal" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="chip" id="redo-btn" data-act="redo" aria-label="Ulangi perubahan" title="Ulang" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     <button class="chip" id="printer-chip" data-act="go" data-to="pengaturan" aria-label="Printer"><span class="dot"></span><svg class="i pr-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/></svg><span id="printer-label">Printer</span></button>
   </header>
   <main id="view" tabindex="-1"></main>
@@ -932,7 +933,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v170';
+const APP_VER='jaga-kasir-v171';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -998,7 +999,13 @@ function seed(){
   s.modal[tk]=100000; s.expenses=[{id:'dx1',ts:Date.now()-3600e3,note:'Beli es batu',amount:15000,demo:true}];
   return s;
 }
-const save=()=>{const p=Store.set(KEY(),S);if(isAcc())Sync.touch();try{if(typeof ownAutoSync==='function')ownAutoSync()}catch(e){}return p};
+/* riwayat perubahan pemilik: 20 langkah terakhir, untuk Batal dan Ulang */
+let UNDO=[],REDO=[],UNDO_LAST=null,UNDO_BUSY=false;
+function undoTrack(){if(!S||UNDO_BUSY)return;const cur=JSON.stringify(S);if(UNDO_LAST!==null&&cur!==UNDO_LAST){UNDO.push(UNDO_LAST);if(UNDO.length>20)UNDO.shift();REDO=[]}UNDO_LAST=cur}
+function undoRestore(json){UNDO_BUSY=true;try{S=JSON.parse(json);UNDO_LAST=json;Store.set(KEY(),S);if(isAcc())Sync.touch();render()}finally{UNDO_BUSY=false}}
+function undoStep(dir){if(!isMain())return;if(dir<0){if(!UNDO.length)return toast('Tidak ada yang bisa dibatalkan.');REDO.push(UNDO_LAST);undoRestore(UNDO.pop());toast('Perubahan dibatalkan.')}else{if(!REDO.length)return toast('Tidak ada yang bisa diulang.');UNDO.push(UNDO_LAST);undoRestore(REDO.pop());toast('Perubahan diulang.')}}
+function undoUI(){if(UNDO_LAST===null&&S)UNDO_LAST=JSON.stringify(S);const u=$('#undo-btn'),r=$('#redo-btn');const on=!!(S&&isMain());if(u){u.hidden=!on||!UNDO.length;}if(r){r.hidden=!on||!REDO.length}}
+const save=()=>{undoTrack();const p=Store.set(KEY(),S);if(isAcc())Sync.touch();try{if(typeof ownAutoSync==='function')ownAutoSync()}catch(e){}return p};
 const prod=id=>S.products.find(p=>p.id===id);
 const byCode=c=>S.products.find(p=>p.code&&p.code===String(c).trim());
 const liveSales=()=>S.sales.filter(s=>!s.void);
@@ -1066,6 +1073,7 @@ function dailyStockReset(){
   save();
 }
 function render(){
+  undoUI();
   dailyStockReset();
   appIconSync();
   const low=S.products.filter(p=>(trk(p)&&p.stock<=p.min)).length+(RESTO()?bLow().length:0),kn=RESTO()?tickets().filter(t=>t.st==='baru').length:0;
@@ -3024,6 +3032,8 @@ const A={
   'rq-del':()=>{if(!curSale)return;curSale.reqDel=Date.now();save();closeSheet();render();toast('Dikirim ke pemilik untuk dicek.')},
   'rq-ask':e=>{if(!isMain())return;sheet('<div class="hd"><h2>Hapus transaksi cabang</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p class="muted small" style="margin:0">Transaksi ini akan dibatalkan di HP cabang, stoknya kembali, dan hilang dari laporan. Masukkan PIN pemilik untuk melanjutkan.</p><label class="f">PIN pemilik<input type="password" inputmode="numeric" id="rq-pin" autocomplete="off"></label><button class="btn danger block" data-act="rq-go" data-bid="'+esc(e.dataset.bid)+'" data-sid="'+esc(e.dataset.sid)+'">Hapus dari cabang</button>')},
   'rq-go':async e=>{const pin=($('#rq-pin')||{}).value||'';if(!(await ownerPinOk(pin)))return toast('PIN pemilik salah.');e.disabled=true;try{const r=await rpc('jk_br_push',{p_key:await devKey(),p_ids:[e.dataset.bid],p_kind:'stock',p_data:{ops:[{mode:'void',id:e.dataset.sid,k:'s',n:'',q:0}],note:'hapus transaksi salah input',at:Date.now()}});if(!r||!r.ok){e.disabled=false;return toast((r&&r.error)||'Gagal mengirim.')}closeSheet();toast('Perintah hapus dikirim ke cabang. Akan sinkron saat HP cabang tersambung.');brdLoad(true)}catch(err){e.disabled=false;toast(err.message)}},
+  'undo':()=>undoStep(-1),
+  'redo':()=>undoStep(1),
   'rs-pdf':async e=>{const x=(S.resel||[]).find(y=>y.id===e.dataset.id);if(!x)return;const r=await pdfSend(rsInvPdf(x),'Invoice-'+rsNo(x)+'.pdf',rsInvText(x));if(r==='unduh')toast('PDF invoice diunduh.')},
   'rs-copy':e=>{const x=(S.resel||[]).find(y=>y.id===e.dataset.id);if(!x)return;const txt=rsInvText(x);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Teks invoice disalin')).catch(()=>toast('Gagal menyalin, coba lagi'))},
   'rs-del':e=>{S.resel=(S.resel||[]).filter(x=>x.id!==e.dataset.id);save();vReseller()},
@@ -4197,10 +4207,10 @@ const pbkKey=id=>('bk'+String(id).toLowerCase().replace(/[^a-z0-9]/g,'')).slice(
 function pbkPayBlock(){if(!FX_SENNO()||!PAY)return '';const m=PAY.method==='qris'?'QRIS':'transfer';
   return '<div class="card stack" style="gap:8px;padding:12px"><b class="small">Bukti pembayaran '+m+' <span class="muted" style="font-weight:500">(disarankan)</span></b>'+
     (PAY.proof?'<img src="'+PAY.proof+'" alt="Bukti pembayaran '+m+'" style="max-height:220px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff">':'<span class="muted small">Foto layar HP pembeli yang menunjukkan pembayaran '+m+' berhasil.</span>')+
-    '<div class="row"><label class="btn" for="pay-bk-file">'+ico('camera')+(PAY.proof?'Ganti foto':'Foto bukti')+'</label>'+(PAY.proof?'<button class="btn ghost" data-act="pay-bk-del">Hapus</button>':'')+'<input type="file" id="pay-bk-file" accept="image/*" capture="environment" hidden></div></div>'}
+    '<div class="row"><label class="btn" for="pay-bk-file">'+ico('camera')+(PAY.proof?'Ambil ulang':'Ambil foto')+'</label><label class="btn" for="pay-bk-gal">Pilih dari galeri</label>'+(PAY.proof?'<button class="btn ghost" data-act="pay-bk-del">Hapus</button>':'')+'<input type="file" id="pay-bk-file" accept="image/*" capture="environment" hidden><input type="file" id="pay-bk-gal" accept="image/*" hidden></div></div>'}
 function pbkReceipt(s){if(!FX_SENNO()||!pbkNeed(s))return '';const m=s.method==='qris'?'QRIS':'transfer';
   return s.bukti?'<button class="btn block" data-act="pbk-view" data-k="'+esc(s.bukti)+'">'+ico('check')+'Lihat bukti '+m+'</button>':
-    '<label class="btn block" for="rc-bk-file">'+ico('camera')+'Tambah bukti '+m+'</label><input type="file" id="rc-bk-file" accept="image/*" capture="environment" hidden>'}
+    '<div class="row"><label class="btn grow" for="rc-bk-file">'+ico('camera')+'Ambil foto bukti</label><label class="btn grow" for="rc-bk-gal">Pilih dari galeri</label></div><input type="file" id="rc-bk-file" accept="image/*" capture="environment" hidden><input type="file" id="rc-bk-gal" accept="image/*" hidden>'}
 function pbkPill(s){if(!FX_SENNO()||!pbkNeed(s))return '';return s.bukti?' <span class="pill ok">Ada bukti</span>':' <span class="pill warn">Tanpa bukti</span>'}
 function pbkClose(c){if(!FX_SENNO())return '';const qs=S.sales.filter(s=>s.ts>c.since&&s.ts<=c.ts&&pbkNeed(s));if(!qs.length)return '';const n=qs.filter(s=>s.bukti).length;return '\nBukti QRIS/transfer: '+n+' dari '+qs.length+' transaksi'+(n<qs.length?' (ada yang tanpa bukti)':'')}
 const pbkQ=()=>'jk_bkq_'+SESS;
@@ -4251,8 +4261,8 @@ A['sync-now']=()=>syncNow(true);
 A['pay-bk-del']=()=>{if(!PAY)return;delete PAY.proof;$('#pay-body').innerHTML=payBody();payRefresh()};
 A['pbk-view']=e=>pbkView(e.dataset.k);
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.files||!t.files[0])return;
-  if(t.id==='pay-bk-file'&&PAY){shrinkFit(t.files[0],1000,.62).then(u=>{PAY.proof=u;const keep=PAY.cash;$('#pay-body').innerHTML=payBody();PAY.cash=keep;payRefresh()}).catch(()=>toast('Foto ini tidak bisa dibaca. Coba foto lain.'));t.value=''}
-  if(t.id==='rc-bk-file'&&curSale){const s=curSale;shrinkFit(t.files[0],1000,.62).then(u=>{s.bukti=pbkKey(s.id);s.buktiAt=Date.now();save();pbkStore(s.bukti,u);toast('Bukti pembayaran tersimpan.');openReceipt(s.id)}).catch(()=>toast('Foto ini tidak bisa dibaca. Coba foto lain.'));t.value=''}});
+  if((t.id==='pay-bk-file'||t.id==='pay-bk-gal')&&PAY){shrinkFit(t.files[0],1000,.62).then(u=>{PAY.proof=u;const keep=PAY.cash;$('#pay-body').innerHTML=payBody();PAY.cash=keep;payRefresh()}).catch(()=>toast('Foto ini tidak bisa dibaca. Coba foto lain.'));t.value=''}
+  if((t.id==='rc-bk-file'||t.id==='rc-bk-gal')&&curSale){const s=curSale;shrinkFit(t.files[0],1000,.62).then(u=>{s.bukti=pbkKey(s.id);s.buktiAt=Date.now();save();pbkStore(s.bukti,u);toast('Bukti pembayaran tersimpan.');openReceipt(s.id)}).catch(()=>toast('Foto ini tidak bisa dibaca. Coba foto lain.'));t.value=''}});
 A['sess-relogin']=()=>reloginSheet();A['out-menu']=()=>{if(WHO&&!isBr())return A['logout-owner']();A.logout()};A['logout-owner']=()=>needOwner(()=>A.logout());A['sess-relogin-go']=()=>reloginGo();
 window.addEventListener('online',()=>{if(isAcc()&&Sync.dirty)Sync.push()});
 setInterval(()=>{if(isAcc()&&Sync.dirty&&!Sync.busy&&navigator.onLine!==false)Sync.push()},60000);
