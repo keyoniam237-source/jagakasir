@@ -932,7 +932,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v165';
+const APP_VER='jaga-kasir-v166';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1381,6 +1381,16 @@ let curSale=null;
 const pending=()=>S?S.sales.filter(s=>s.printed===null&&!s.void).sort((a,b)=>a.ts-b.ts):[];
 const printStatus=s=>s.void?'Transaksi dibatalkan':s.noStruk&&!s.printed?'Tanpa struk (pembeli tidak minta). Bisa dicetak kapan saja.':s.printed?'Sudah dicetak '+fmtTime(s.printed):PR.ch?'Belum dicetak':'Struk elektronik tersimpan. Bisa dicetak kapan saja setelah printer tersambung.';
 function markPrinted(s){s.printed=Date.now();save();const e=$('#estruk-st');if(e&&curSale===s)e.textContent=printStatus(s);render()}
+/* struk pembayaran PDF: isi sama dengan struk cetak, logo toko sebagai background */
+function strukPdf(s){logoPrep();const L=receiptLines(s,40),W=640,pad=56,lh=30,H=200+L.length*lh+80;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  if(LOGO_IMG){const r=Math.min((W*0.7)/LOGO_IMG.width,(H*0.45)/LOGO_IMG.height),w=LOGO_IMG.width*r,h=LOGO_IMG.height*r;x.globalAlpha=.1;x.drawImage(LOGO_IMG,(W-w)/2,(H-h)/2,w,h);x.globalAlpha=1}
+  x.fillStyle='#1C2A3F';x.textBaseline='alphabetic';let y=70;
+  L.forEach(l=>{const t=String(l.t==null?'':l.t);x.font=(l.b||l.big?'700 ':'500 ')+(l.big?30:22)+'px ui-monospace, Menlo, Consolas, monospace';
+    x.textAlign=l.a==='c'?'center':l.a==='r'?'right':'left';const px=l.a==='c'?W/2:l.a==='r'?W-pad:pad;x.fillText(t,px,y);y+=l.big?lh+8:lh});
+  const b64=c.toDataURL('image/jpeg',.92).split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return pdfFromJpeg(u,W,H)}
 function eReceipt(s){
   const k=2,W=32,mono='13px ui-monospace,"Courier New",monospace',L=receiptLines(s,W),i0=Math.max(0,L.findIndex(l=>/^-+$/.test(l.t))),body=L.slice(i0+1);
   const c=document.createElement('canvas'),x=c.getContext('2d');x.font=mono;
@@ -1426,6 +1436,7 @@ function openReceipt(id,fresh){
     (canShareFiles()?'<button class="btn block" data-act="share-struk">Bagikan struk ke pembeli</button>':'')+
     '<div class="wasend"><label class="f" for="rc-wa">Kirim struk ke WhatsApp pembeli</label><div class="row" style="flex-wrap:nowrap"><input class="grow" type="tel" inputmode="tel" id="rc-wa" placeholder="Nomor WA, mis. 0812xxxxxxxx" value="'+esc(s.waTo?'0'+String(s.waTo).slice(2):s.custWa?'0'+String(s.custWa).slice(2):'')+'" autocomplete="off" style="width:auto"><button class="btn pay" data-act="rc-wa-send">'+ico('kirim')+'Kirim</button></div><p class="muted small" id="rc-wa-msg" style="margin:0">Struk dikirim sebagai teks lewat aplikasi WhatsApp.</p></div>'+
     '<button class="btn block" data-act="save-struk">Simpan gambar struk</button>'+
+    '<button class="btn block" data-act="struk-pdf">Simpan struk PDF</button>'+
     pbkReceipt(s)+
     (!fresh&&s.method==='kasbon'&&!s.lunas&&!s.void?'<button class="btn block" data-act="lunas">Tandai kasbon lunas</button>':'')+
     (!fresh&&!s.void?'<button class="btn danger block" data-act="void">Batalkan transaksi ini</button>':'')+
@@ -2541,13 +2552,39 @@ function kulakSheet(supId){const l=kulakItems(),ws=sups().filter(x=>waNum(x.wa))
       '<div class="kv sum"><span>Perkiraan belanja</span><span class="num" id="kl-tot"></span></div>'+
       (ws.length?'<label class="f">Kirim ke supplier<select id="kl-sup"><option value="">Nomor lain</option>'+ws.map(x=>'<option value="'+x.id+'"'+(pre&&pre.id===x.id?' selected':'')+'>'+esc(supLabel(x))+'</option>').join('')+'</select></label>':'<p class="muted small" style="margin:0">Simpan nomor sales di <button class="linkbtn" data-act="sup-list">Kontak supplier</button> supaya tinggal dipilih.</p>')+
       '<label class="f">WhatsApp grosir / sales<input type="tel" id="kl-wa" value="'+esc(pre?pre.wa:(S.shop.supplierWa||''))+'" placeholder="0812xxxxxxxx" autocomplete="off"></label>'+
-      '<a class="btn pay block" id="kl-send" target="_blank" rel="noopener" data-act="kl-sent" href="#">Kirim pesanan lewat WhatsApp</a><button class="btn block" data-act="kl-copy">Salin daftar</button>':
+      '<a class="btn pay block" id="kl-send" target="_blank" rel="noopener" data-act="kl-sent" href="#">Kirim pesanan lewat WhatsApp</a><button class="btn block" data-act="kl-copy">Salin daftar</button><button class="btn block" data-act="kl-pdf">Buat PDF invoice supplier</button>':
       '<div class="empty">Semua stok masih aman. Barang muncul di sini saat stoknya sampai batas pengingat.</div>'));
   if(pre)kulakPick(pre.id);kulakRefresh()}
 function kulakPick(id){const x=supById(id);if(!$('#kl-wa'))return;if(x){$('#kl-wa').value=x.wa;document.querySelectorAll('.kl-on').forEach(c=>{const p=prod(c.dataset.id);c.checked=!p.sup||p.sup===id})}else document.querySelectorAll('.kl-on').forEach(c=>c.checked=true);kulakRefresh()}
 function kulakText(){const on=[...document.querySelectorAll('.kl-on')].filter(x=>x.checked).map(x=>x.dataset.id);
   const rows=on.map(id=>{const p=prod(id),q=num((document.querySelector('.kl-q[data-id="'+id+'"]')||{}).value);return p&&q?{p,q}:null}).filter(Boolean);
   const sx=supById(($('#kl-sup')||{}).value);return {rows,text:'Halo'+(sx&&sx.sales?' '+sx.sales:'')+', saya '+(S.shop.name||'pemilik warung')+' mau pesan:\n'+rows.map((r,i)=>(i+1)+'. '+r.p.name+' — '+r.q+' '+(r.p.unit||'pcs')).join('\n')+'\n\nMohon info total dan kapan bisa diantar. Terima kasih.'}}
+/* invoice pembelian ke supplier: format struk, logo toko sebagai background */
+function kulakPdf(){const k=kulakText();if(!k.rows.length){toast('Isi jumlah barang dulu.');return null}
+  const sx=supById(($('#kl-sup')||{}).value),nm=S.shop.name||pdfShopName(),tot=k.rows.reduce((a,r)=>a+(r.p.buy||0)*r.q,0),d=Date.now();
+  const no='INV'+dayKey(d).replace(/\D/g,'')+'-'+String(d).slice(-4);
+  const W=640,pad=48,H=520+k.rows.length*74;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);logoPrep();
+  if(LOGO_IMG){const r=Math.min((W*0.7)/LOGO_IMG.width,(H*0.45)/LOGO_IMG.height),w=LOGO_IMG.width*r,h=LOGO_IMG.height*r;x.globalAlpha=.1;x.drawImage(LOGO_IMG,(W-w)/2,(H-h)/2,w,h);x.globalAlpha=1}
+  const F=(wt,sz)=>{x.font=wt+' '+sz+'px Helvetica, Arial, sans-serif'};
+  const line=y=>{x.setLineDash([6,6]);x.strokeStyle='#8A94A6';x.beginPath();x.moveTo(pad,y);x.lineTo(W-pad,y);x.stroke();x.setLineDash([])};
+  x.fillStyle='#0F1B2D';x.textAlign='center';x.textBaseline='alphabetic';
+  F(800,34);x.fillText(nm.toUpperCase().slice(0,40),W/2,64);
+  F(500,22);x.fillStyle='#4A5568';x.fillText('INVOICE PEMBELIAN',W/2,100);
+  line(122);
+  x.textAlign='left';x.fillStyle='#1C2A3F';F(500,22);
+  let y=160;[['No',no],['Tanggal',fmtDate(d)+' '+fmtTime(d)],['Kepada',sx?sx.co:'Supplier']].forEach(([a,b])=>{x.fillText(a,pad,y);x.textAlign='right';x.fillText(String(b).slice(0,34),W-pad,y);x.textAlign='left';y+=36});
+  line(y+6);y+=56;
+  k.rows.forEach((r,i)=>{const sub=(r.p.buy||0)*r.q;F(800,24);x.fillStyle='#0F1B2D';let t=(i+1)+'. '+r.p.name;while(x.measureText(t).width>W-2*pad&&t.length>6)t=t.slice(0,-2);x.fillText(t,pad,y);
+    F(500,22);x.fillStyle='#1C2A3F';x.fillText(r.q+' '+(r.p.unit||'pcs')+' x '+rp(r.p.buy||0),pad,y+30);x.textAlign='right';x.fillText(rp(sub),W-pad,y+30);x.textAlign='left';y+=74});
+  line(y-22);y+=14;
+  F(800,28);x.fillStyle='#0F1B2D';x.fillText('TOTAL',pad,y+30);x.textAlign='right';x.fillText(rp(tot),W-pad,y+30);x.textAlign='left';
+  y+=90;line(y);
+  F(500,22);x.fillStyle='#4A5568';x.textAlign='center';x.fillText('Terima kasih. Mohon info total dan jadwal pengantaran.',W/2,y+40);
+  x.fillStyle='#8A94A6';F(500,18);x.fillText('Jaga Kasir · dibuat '+fmtDate(d)+' '+fmtTime(d),W/2,y+72);
+  const b64=c.toDataURL('image/jpeg',.92).split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return {blob:pdfFromJpeg(u,W,H),name:'Invoice-supplier-'+nm.replace(/[^A-Za-z0-9]+/g,'-')+'-'+dayKey(d)+'.pdf',msg:k.text}}
 function kulakRefresh(){const a=$('#kl-send');if(!a)return;const k=kulakText();$('#kl-tot').textContent=rp(k.rows.reduce((s,r)=>s+(r.p.buy||0)*r.q,0));a.href=waLink($('#kl-wa').value,k.text)}
 
 /* ---- kontak supplier ---- */
@@ -2996,6 +3033,7 @@ const A={
   'omap-f':e=>{OWN.mf=e.dataset.f;ownerMapRender()},
   'kl-sent':()=>{const w=$('#kl-wa').value.trim();if(waNum(w)){S.shop.supplierWa=w;save()}},
   'kl-copy':()=>copyText(kulakText().text,'Daftar belanja disalin.'),
+  'kl-pdf':async()=>{const o=kulakPdf();if(!o)return;const r=await pdfSend(o.blob,o.name,o.msg);if(r==='unduh')toast('PDF diunduh. WhatsApp supplier terbuka, lampirkan PDF-nya.')},
   'to-register':()=>showRegister(), 'to-login':()=>showLogin(), register:()=>doRegister(),
   'to-owner':async()=>{OWN.key=await Store.get('jk_owner_key');if(OWN.key)ownerOpen();else showOwnerLogin()},
   'owner-tab':e=>{OWN.tab=e.dataset.t;if(OWN.tab==='akun')return ownerRender();if(OWN.tab==='peta')return OWN.list?ownerMapRender():ownerOpen();if(OWN.tab==='pemasukan')return ownerPayLoad();if(OWN.tab==='usulan')OWN.sug=null;ownerCatRender();ownerCatLoad()},
@@ -3142,6 +3180,7 @@ const A={
   print:()=>doPrint(curSale),
   'print-queue':()=>printQueue(),
   'share-struk':async()=>{const s=curSale;try{const f=new File([dataBlob(eReceipt(s))],'struk-'+s.no+'.png',{type:'image/png'});await navigator.share({files:[f],title:'Struk '+(S.shop.name||'')+' '+s.no})}catch(e){if(!e||e.name!=='AbortError')toast('Tidak bisa membagikan dari perangkat ini. Pakai Kirim teks WhatsApp.')}},
+  'struk-pdf':async()=>{const s=curSale;if(!s)return;const r=await pdfSend(strukPdf(s),'Struk-'+String(s.no).replace(/[^A-Za-z0-9-]+/g,'-')+'.pdf','Struk '+s.no);if(r==='unduh')toast('PDF struk diunduh.')},
   'save-struk':()=>download('struk-'+curSale.no+'.png',dataBlob(eReceipt(curSale)),'image/png'),
   'rc-wa-send':()=>rcWaSend(),
   'copy-struk':()=>copyText(receiptText(curSale,width()),'Struk disalin.'),
