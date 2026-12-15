@@ -948,7 +948,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v184';
+const APP_VER='jaga-kasir-v185';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2277,7 +2277,7 @@ function vStok(){const L=S.products.filter(trk).filter(p=>!SKQ||p.name.toLowerCa
     '<button class="btn primary block" data-act="sk-save">'+ico('check')+'Simpan hasil cek stok</button>'+exCard()+'</div>'}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||!t.id.startsWith('rs-'))return;
   const m=/^rs-([nhq])-(\d+)$/.exec(t.id);
-  if(m&&RSI[+m[2]]&&m[1]==='n'&&t.tagName==='SELECT'){const r=RSI[+m[2]],pr=S.products.find(x=>x.id===t.value);if(pr){r.pid=pr.id;r.n=String(pr.name).slice(0,60);r.h=+pr.sell||0;const hp=$('#rs-h-'+m[2]);if(hp)hp.value=r.h?fmt(r.h):'';}else{r.pid='';r.n='';r.h=0;const hp=$('#rs-h-'+m[2]);if(hp)hp.value=''}const tt=$('#rs-tot');if(tt)tt.textContent=rp(rsTotal());return}
+  if(m&&RSI[+m[2]]&&m[1]==='n'&&t.tagName==='SELECT'){const r=RSI[+m[2]],pr=S.products.find(x=>x.id===t.value);if(pr){r.pid=pr.id;r.n=String(pr.name).slice(0,60)}else{r.pid='';r.n=''}const tt=$('#rs-tot');if(tt)tt.textContent=rp(rsTotal());return}
   if(m&&RSI[+m[2]]){const r=RSI[+m[2]];if(m[1]==='n')r.n=t.value.slice(0,60);else if(m[1]==='h')r.h=num(t.value);else r.q=Math.max(0,Math.floor(num(t.value)||0));const tt=$('#rs-tot');if(tt)tt.textContent=rp(rsTotal())}
   else if(t.id==='rs-ket'){RSK.ket=t.value.slice(0,60);const h=rsFind(RSK.ket.trim(),'');if(h&&h.wa&&!RSK.wa){RSK.wa=h.wa;const w=$('#rs-wa');if(w)w.value=h.wa}rsPickRender()}else if(t.id==='rs-wa')RSK.wa=t.value.slice(0,20)});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='sk-q'){SKQ=e.target.value;const pos=e.target.selectionStart;vStok();const q=$('#sk-q');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
