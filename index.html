@@ -73,6 +73,10 @@ main{overflow:auto;min-height:0;padding:16px;-webkit-overflow-scrolling:touch}
 .small{font-size:12.5px}
 .note{display:flex;gap:10px;align-items:flex-start;border:1px dashed color-mix(in srgb,var(--brand) 50%,var(--line));background:color-mix(in srgb,var(--brand) 6%,var(--surface));border-radius:12px;padding:10px 12px;font-size:13px}
 .note .btn{min-height:34px;padding:5px 10px;font-size:12.5px}
+.rq-box{display:flex;flex-direction:column;gap:10px;border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));background:color-mix(in srgb,var(--warn) 6%,var(--surface));border-radius:14px;padding:14px}
+.rq-tx{display:flex;flex-direction:column;gap:3px}.rq-tx b{font-size:15px;color:var(--ink)}
+.rq-btn{border-color:var(--warn);color:var(--warn);background:var(--surface)}
+.rq-wait{gap:6px}.rq-wait .pill{align-self:flex-start}
 input[type=text],input[type=tel],input[type=search],input[type=password],select{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;min-height:44px}
 label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--muted)}
 label.f input,label.f select{color:var(--ink);font-weight:500;font-size:15px}
@@ -938,7 +942,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v182';
+const APP_VER='jaga-kasir-v183';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1486,7 +1490,7 @@ function openReceipt(id,fresh){
     '<button class="btn primary block" data-act="print">'+ico('print')+'Cetak struk</button>'+
     (canShareFiles()?'<button class="btn block" data-act="share-struk">Bagikan struk ke pembeli</button>':'')+
     '<div class="wasend"><label class="f" for="rc-wa">Kirim struk ke WhatsApp pembeli</label><div class="row" style="flex-wrap:nowrap"><input class="grow" type="tel" inputmode="tel" id="rc-wa" placeholder="Nomor WA, mis. 0812xxxxxxxx" value="'+esc(s.waTo?'0'+String(s.waTo).slice(2):s.custWa?'0'+String(s.custWa).slice(2):'')+'" autocomplete="off" style="width:auto"><button class="btn pay" data-act="rc-wa-send">'+ico('kirim')+'Kirim</button></div><p class="muted small" id="rc-wa-msg" style="margin:0">Struk dikirim sebagai teks lewat aplikasi WhatsApp.</p></div>'+
-    (isBr()&&!s.void?(s.reqDel?'<p class="note" style="margin:0">Menunggu konfirmasi pemilik untuk dihapus.</p>':'<button class="btn ghost block" data-act="rq-del">Salah input, minta hapus ke pemilik</button>'):'')+
+    (isBr()&&!s.void?(s.reqDel?'<div class="rq-box rq-wait"><span class="pill warn">Menunggu konfirmasi pemilik</span><span class="muted small">Transaksi ini dihapus setelah pemilik mengonfirmasi dari HP pemilik.</span></div>':'<div class="rq-box"><div class="rq-tx"><b>Salah input?</b><span class="muted small">Ajukan penghapusan. Pemilik akan memeriksa dan mengonfirmasi dari HP pemilik.</span></div><button class="btn block rq-btn" data-act="rq-del">'+ico('trash')+'Minta hapus ke pemilik</button></div>'):'')+
     '<button class="btn block" data-act="save-struk">Simpan gambar struk</button>'+
     '<button class="btn block" data-act="struk-pdf">Simpan struk PDF</button>'+
     pbkReceipt(s)+
