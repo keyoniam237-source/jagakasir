@@ -81,6 +81,12 @@ input[type=text],input[type=tel],input[type=search],input[type=password],select{
 label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--muted)}
 label.f input,label.f select{color:var(--ink);font-weight:500;font-size:15px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rs-form{gap:16px}
+.rs-sec{display:flex;flex-direction:column;gap:10px}
+.rs-lb{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.rs-item{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}
+.rs-item .linkbtn{align-self:flex-end;font-size:13px}
+.rs-tot{display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--line);padding-top:12px;font-size:15px;font-weight:700}.rs-tot b{font-size:20px}
 .pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
@@ -942,7 +948,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v183';
+const APP_VER='jaga-kasir-v184';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1258,6 +1264,8 @@ const rsDelHit=(nm,w)=>{const D=S.rsDel||[];return (w&&D.includes('w:'+w))||(nm&
 function rsDaftar(){const L=S.rsList||(S.rsList=[]);let ch=false;(S.resel||[]).forEach(x=>{const nm=(x.ket||'').trim(),w=String(x.wa||'').trim();if(!nm&&!w)return;if(rsDelHit(nm,w))return;const h=rsFind(nm,w);if(!h){L.push({id:uid(),name:nm||'Reseller',wa:w});ch=true}else if(!h.wa&&w){h.wa=w;ch=true}});if(ch)save();return L}
 /* pencocokan nama reseller: huruf mirip (fajar/fazar) atau sebagian nama */
 function rsSnd(t){return String(t||'').toLowerCase().replace(/[^a-z]/g,'').replace(/ph/g,'f').replace(/ck/g,'k').replace(/[cq]/g,'k').replace(/v/g,'f').replace(/w/g,'u').replace(/z/g,'s').replace(/y/g,'i').replace(/(.)\1+/g,'$1')}
+/* daftar barang dari katalog untuk dipilih di form reseller; yang dipilih terisi nama dan harga per unit */
+function rsOpts(r){const sel=r.pid||((S.products.find(p=>p.name===r.n)||{}).id||'');return S.products.slice().sort((x,y)=>String(x.name).localeCompare(String(y.name),'id')).map(p=>'<option value="'+esc(p.id)+'"'+(p.id===sel?' selected':'')+'>'+esc(p.name)+'</option>').join('')}
 function rsPickRender(){const el=$('#rs-pick');if(!el)return;const q=(RSK.ket||'').trim();if(!q){el.innerHTML='';return}
   const qs=rsSnd(q),hits=(S.rsList||[]).filter(r=>{const n=rsSnd(r.name);return (n&&n.includes(qs))||(qs&&qs.length>=3&&qs.includes(n)&&n.length>=3)||String(r.name).toLowerCase().includes(q.toLowerCase())}).slice(0,6);
   el.innerHTML=hits.map(r=>'<button class="rs-hit" data-act="rs-use" data-id="'+esc(r.id)+'"><b>'+esc(r.name)+'</b><span class="muted small num">'+(r.wa?esc(r.wa):'no. WA belum ada')+'</span></button>').join('')}
@@ -1268,7 +1276,7 @@ function vReseller(){
   const rows=months.map(m=>{const rr=R.filter(x=>x.ts>=m.f&&x.ts<m.e);return Object.assign(m,{rn:rr.length,rt:rr.reduce((a,x)=>a+x.total,0),st:tokoOmzet(m.f,m.e)})});
   const list=R.filter(x=>mk(x.ts)===cur).slice().reverse();
   $('#view').innerHTML='<div class="wrap stack"><h2>Reseller</h2>'+
-    '<div class="card stack rs-form"><h3 style="margin:0">Catat penjualan reseller</h3>'+'<div class="rs-sec"><span class="rs-lb">Data pembeli</span><div class="two"><label class="f">Nama pembeli<input type="text" id="rs-ket" list="rs-dl" value="'+esc(RSK.ket)+'" placeholder="Contoh: Bu Ani" autocomplete="off"></label><label class="f">WhatsApp (untuk invoice)<input type="tel" inputmode="tel" id="rs-wa" value="'+esc(RSK.wa)+'" placeholder="0812xxxxxxxx" autocomplete="off"></label></div><div id="rs-pick" class="rs-pick"></div><datalist id="rs-dl">'+L.map(r=>'<option value="'+esc(r.name)+'">').join('')+'</datalist></div>'+'<div class="rs-sec"><span class="rs-lb">Barang</span>'+RSI.map((r,i)=>'<div class="rs-item"><label class="f">Nama barang<input type="text" id="rs-n-'+i+'" value="'+esc(r.n)+'" placeholder="Contoh: Kopi 250 gr" autocomplete="off"></label><div class="two"><label class="f">Harga per unit<input type="text" inputmode="numeric" data-rp id="rs-h-'+i+'" value="'+(r.h?fmt(r.h):'')+'" placeholder="0" autocomplete="off"></label><label class="f">Jumlah<input type="text" inputmode="numeric" id="rs-q-'+i+'" value="'+r.q+'" autocomplete="off"></label></div>'+(RSI.length>1?'<button class="linkbtn" data-act="rs-row-del" data-i="'+i+'">Hapus barang ini</button>':'')+'</div>').join('')+'<button class="btn block" data-act="rs-row-add">+ Tambah barang</button></div>'+'<div class="rs-tot"><span>Total</span><b class="num" id="rs-tot">'+rp(rsTotal())+'</b></div>'+'<button class="btn primary block" data-act="rs-add">Catat penjualan</button></div>'+
+    '<div class="card stack rs-form"><h3 style="margin:0">Catat penjualan reseller</h3>'+'<div class="rs-sec"><span class="rs-lb">Data pembeli</span><div class="two"><label class="f">Nama pembeli<input type="text" id="rs-ket" list="rs-dl" value="'+esc(RSK.ket)+'" placeholder="Contoh: Bu Ani" autocomplete="off"></label><label class="f">WhatsApp (untuk invoice)<input type="tel" inputmode="tel" id="rs-wa" value="'+esc(RSK.wa)+'" placeholder="0812xxxxxxxx" autocomplete="off"></label></div><div id="rs-pick" class="rs-pick"></div><datalist id="rs-dl">'+L.map(r=>'<option value="'+esc(r.name)+'">').join('')+'</datalist></div>'+'<div class="rs-sec"><span class="rs-lb">Barang</span>'+RSI.map((r,i)=>'<div class="rs-item"><label class="f">Pilih barang<select id="rs-n-'+i+'"><option value="">Pilih barang…</option>'+rsOpts(r)+'</select></label><div class="two"><label class="f">Harga per unit<input type="text" inputmode="numeric" data-rp id="rs-h-'+i+'" value="'+(r.h?fmt(r.h):'')+'" placeholder="0" autocomplete="off"></label><label class="f">Jumlah<input type="text" inputmode="numeric" id="rs-q-'+i+'" value="'+r.q+'" autocomplete="off"></label></div>'+(RSI.length>1?'<button class="linkbtn" data-act="rs-row-del" data-i="'+i+'">Hapus barang ini</button>':'')+'</div>').join('')+'<button class="btn block" data-act="rs-row-add">+ Tambah barang</button></div>'+'<div class="rs-tot"><span>Total</span><b class="num" id="rs-tot">'+rp(rsTotal())+'</b></div>'+'<button class="btn primary block" data-act="rs-add">Catat penjualan</button></div>'+
     '<div class="card stack"><div class="row"><h3 class="grow" style="margin:0">Daftar reseller</h3><span class="muted small">'+L.length+' orang</span></div>'+
     '<div class="rs-add-row"><input type="text" id="rr-name" placeholder="Nama reseller" autocomplete="off"><input type="tel" inputmode="tel" id="rr-wa" placeholder="0812xxxxxxxx" autocomplete="off"><button class="btn primary sm" data-act="rr-add">Simpan</button></div>'+
     (L.length?'<div class="list">'+L.map(r=>{const st=rsStat(r);return '<div class="item"><div class="grow"><b>'+esc(r.name)+'</b><span class="muted small num">'+(r.wa?esc(r.wa):'no. WA belum ada')+' · '+st.n+' transaksi · '+rp(st.t)+'</span></div><button class="btn sm" data-act="rr-pick" data-id="'+r.id+'">Pakai</button>'+(r.wa?'<a class="btn sm" target="_blank" rel="noopener" href="'+waLink(r.wa,'Halo '+r.name+', terima kasih sudah belanja. ')+'">WA</a>':'')+'<button class="btn sm danger" data-act="rr-del" data-id="'+r.id+'">Hapus</button></div>'}).join('')+'</div>':'<div class="muted small">Belum ada reseller. Reseller dari penjualan sebelumnya akan muncul otomatis.</div>')+'</div>'+
@@ -2269,6 +2277,7 @@ function vStok(){const L=S.products.filter(trk).filter(p=>!SKQ||p.name.toLowerCa
     '<button class="btn primary block" data-act="sk-save">'+ico('check')+'Simpan hasil cek stok</button>'+exCard()+'</div>'}
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||!t.id.startsWith('rs-'))return;
   const m=/^rs-([nhq])-(\d+)$/.exec(t.id);
+  if(m&&RSI[+m[2]]&&m[1]==='n'&&t.tagName==='SELECT'){const r=RSI[+m[2]],pr=S.products.find(x=>x.id===t.value);if(pr){r.pid=pr.id;r.n=String(pr.name).slice(0,60);r.h=+pr.sell||0;const hp=$('#rs-h-'+m[2]);if(hp)hp.value=r.h?fmt(r.h):'';}else{r.pid='';r.n='';r.h=0;const hp=$('#rs-h-'+m[2]);if(hp)hp.value=''}const tt=$('#rs-tot');if(tt)tt.textContent=rp(rsTotal());return}
   if(m&&RSI[+m[2]]){const r=RSI[+m[2]];if(m[1]==='n')r.n=t.value.slice(0,60);else if(m[1]==='h')r.h=num(t.value);else r.q=Math.max(0,Math.floor(num(t.value)||0));const tt=$('#rs-tot');if(tt)tt.textContent=rp(rsTotal())}
   else if(t.id==='rs-ket'){RSK.ket=t.value.slice(0,60);const h=rsFind(RSK.ket.trim(),'');if(h&&h.wa&&!RSK.wa){RSK.wa=h.wa;const w=$('#rs-wa');if(w)w.value=h.wa}rsPickRender()}else if(t.id==='rs-wa')RSK.wa=t.value.slice(0,20)});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='sk-q'){SKQ=e.target.value;const pos=e.target.selectionStart;vStok();const q=$('#sk-q');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
