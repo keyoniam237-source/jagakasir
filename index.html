@@ -948,7 +948,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v185';
+const APP_VER='jaga-kasir-v186';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3206,7 +3206,7 @@ const A={
     try{const r=await rpc('jk_owner_setpass',{p_key:OWN.key,p_old:$('#om-old').value,p_new:n});if(!r.ok)return toast(r.error);closeSheet();toast('Sandi pemilik diganti. Perangkat lain perlu masuk lagi.')}catch(e){if(e.owner){OWN.key=null;await Store.set('jk_owner_key','');return showOwnerLogin()}toast(e.message)}},
   'owner-pass-yes':async()=>{try{const r=await rpc('jk_owner_resetpass',{p_key:OWN.key,p_id:$('#ow-id').value,p_new:$('#ow-np').value});if(!r.ok)return toast(r.error);closeSheet();toast('Kata sandi baru tersimpan. Beri tahu warung lewat WhatsApp.')}catch(e){toast(e.message)}},
   'sync-now':async()=>{Sync.dirty=true;await Sync.push();if(Sync.state==='ok')toast('Data tersimpan online.');else if(Sync.state!=='err')toast(Sync.err||'Belum tersambung internet.')},
-  'sync-pull':async()=>{closeSheet();try{await pullServer();render();toast('Data online dipakai.')}catch(e){toast(e.message)}},
+  'sync-pull':async()=>{closeSheet();try{const n=await pullServer();render();toast(n?'Data online dipakai. '+n+' transaksi dari HP ini digabung dan akan dikirim ulang.':'Data online dipakai.')}catch(e){toast(e.message)}},
   'sync-force':async()=>{closeSheet();Sync.dirty=true;await Sync.push(true);if(Sync.state==='ok')toast('Data HP ini disimpan online.')},
   'pass-change':()=>sheet('<div class="hd"><h2>Ganti kata sandi</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><label class="f">Kata sandi sekarang<input type="password" id="pc-old" autocomplete="current-password"></label><label class="f">Kata sandi baru (min. 6)<input type="password" id="pc-new" autocomplete="new-password"></label><label class="f">Ulangi kata sandi baru<input type="password" id="pc-new2" autocomplete="new-password"></label><button class="btn primary block" data-act="pass-save">Simpan kata sandi</button>'),
   'pass-save':async()=>{const n=$('#pc-new').value;if(n.length<6)return toast('Kata sandi baru minimal 6 karakter.');if(n!==$('#pc-new2').value)return toast('Kedua kata sandi baru tidak sama.');
@@ -4204,11 +4204,24 @@ function conflictSheet(r){
     '<button class="btn primary block" data-act="sync-pull">Pakai data online (terbaru)</button><button class="btn danger block" data-act="sync-force">Timpa dengan data HP ini</button>'+
     '<p class="muted small" style="margin:0">Menimpa membuat perubahan di perangkat lain hilang. Jika ragu, pilih data online.</p>');
 }
+/* transaksi di HP yang belum tersimpan online ikut digabung ke data online (dicocokkan dari nomor struk), beserta pengurangan stoknya */
+function mergeOffline(base,local){
+  const out={data:base,n:0};if(!local||!Array.isArray(local.sales)||!base)return out;
+  const ids=new Set(base.sales.map(x=>x.id)),nos=new Set(base.sales.map(x=>x.no));
+  const extra=local.sales.filter(x=>x&&!ids.has(x.id)&&!(x.no&&nos.has(x.no)));if(!extra.length)return out;
+  const ex=new Set(extra.map(x=>x.no));
+  const hasMv=new Set((base.moves||[]).map(m=>m.ts+'|'+m.pid+'|'+m.ref));
+  const mvs=(local.moves||[]).filter(m=>m&&m.type==='jual'&&m.ref&&[...ex].some(n=>n&&String(m.ref).startsWith(n))&&!hasMv.has(m.ts+'|'+m.pid+'|'+m.ref));
+  base.sales=base.sales.concat(extra);base.moves=(base.moves||[]).concat(mvs);
+  mvs.forEach(m=>{const p=(base.products||[]).find(x=>x.id===m.pid);if(p&&typeof m.qty==='number')p.stock=Math.round((p.stock+m.qty)*10000)/10000});
+  out.n=extra.length;return out}
 async function pullServer(){
-  const r=await rpc('jk_backup_get',{p_key:await devKey()},45000);
-  if(r&&r.data){S=normalize(r.data);await Store.set(KEY(),S)}
+  const r=await rpc('jk_backup_get',{p_key:await devKey()},45000);let merged=0;
+  if(r&&r.data){const m=mergeOffline(normalize(r.data),Sync.dirty?S:null);merged=m.n;S=m.data;await Store.set(KEY(),S)}
   Sync.rev=r.rev||0;Sync.dirty=false;Sync.at=Date.now();Sync.state='ok';
+  if(merged){Sync.touch()}
   await Store.set('jk_rev_'+SESS,Sync.rev);await Store.set('jk_dirty_'+SESS,false);await Store.set('jk_at_'+SESS,Sync.at);
+  return merged
 }
 let SESS_LOST='';
 async function sessionEnded(msg){
