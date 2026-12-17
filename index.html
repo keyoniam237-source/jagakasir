@@ -791,6 +791,9 @@ input[type=date]{min-height:44px}
 .rq-nbox{position:fixed;top:calc(60px + env(safe-area-inset-top));left:12px;right:auto;z-index:141;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 24px));pointer-events:none}
 .rq-n{pointer-events:auto;display:flex;gap:12px;align-items:center;text-align:left;width:100%;border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));border-left:4px solid var(--warn);background:var(--surface);color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 14px 34px rgba(15,27,45,.22);font:inherit;cursor:pointer;animation:ntin .35s cubic-bezier(.2,.9,.3,1.2)}
 .rq-n .nt-ic{background:var(--warn)}.rq-n .rq-go{margin-left:auto;flex:none;font-size:12.5px;font-weight:700;color:var(--warn);white-space:nowrap}
+.att-locs{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:46px}
+.att-loc{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--ok,#15803d);background:color-mix(in srgb,var(--ok,#15803d) 10%,transparent);border-radius:999px;padding:3px 10px;text-decoration:none}
+.att-loc svg{width:14px;height:14px}.att-loc.far{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}.att-loc.none{color:var(--muted);background:var(--bg2,#f1ede4)}
 .rq-det{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}
 .rq-det .kv{display:flex;justify-content:space-between;gap:10px;font-size:14px}.rq-det .kv span:first-child{color:var(--muted)}
 .rq-its{margin:4px 0 0;padding-left:18px;font-size:14px}
@@ -955,7 +958,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v190';
+const APP_VER='jaga-kasir-v191';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2508,8 +2511,23 @@ function staffCard(){const l=S.staff||[];
 const atts=()=>S.att||(S.att=[]);
 const attOpen=sid=>atts().filter(a=>!a.out&&(!sid||a.sid===sid));
 const durTxt=ms=>{const m=Math.max(0,Math.round(ms/6e4));return (m>=60?Math.floor(m/60)+' j ':'')+(m%60)+' m'};
-function attIn(st){const now=Date.now(),none=!attOpen().length;attOpen().forEach(a=>{if(a.sid!==st.id){a.out=now;a.why='ganti'}});
-  const cur=attOpen(st.id)[0];if(cur)return cur;if(none)S.pStart=now;const a={id:uid(),sid:st.id,n:st.name,in:now,out:null,dev:devLabel()};atts().push(a);if(atts().length>600)S.att=atts().slice(-600);save();setTimeout(()=>brStatPush(true),800);return a}
+function attIn(st,loc){const now=Date.now(),none=!attOpen().length;attOpen().forEach(a=>{if(a.sid!==st.id){a.out=now;a.why='ganti'}});
+  const cur=attOpen(st.id)[0];if(cur)return cur;if(none)S.pStart=now;const a={id:uid(),sid:st.id,n:st.name,in:now,out:null,dev:devLabel(),li:loc||null};atts().push(a);if(atts().length>600)S.att=atts().slice(-600);save();setTimeout(()=>brStatPush(true),800);return a}
+/* lokasi wajib saat absen masuk/pulang */
+/* HP cabang: minta staf menyalakan lokasi sejak aplikasi dibuka, karena absen wajib lokasi */
+async function attLocAsk(){if(!isBr()||FRAMED||!navigator.geolocation)return;
+  try{if(navigator.permissions&&navigator.permissions.query){const q=await navigator.permissions.query({name:'geolocation'});if(q.state==='granted')return}else if(localStorage.getItem('jk_locok'))return}catch(e){}
+  if($('#sheet-root .veil'))return setTimeout(attLocAsk,15000);
+  sheet('<div class="hd"><h2>Aktifkan lokasi HP</h2></div><p style="margin:0">Mulai sekarang <b>absen masuk dan pulang wajib mencantumkan titik lokasi</b>. Pemilik toko melihat lokasi absen Anda.</p>'+
+    '<ol class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><li>Nyalakan <b>Lokasi/GPS</b> di HP.</li><li>Tekan tombol di bawah, lalu pilih <b>Izinkan</b> saat HP meminta izin lokasi.</li></ol>'+
+    '<button class="btn primary block" data-act="att-loc-on">'+ico('pin')+'Aktifkan lokasi sekarang</button><button class="btn ghost block" data-act="close">Nanti</button>')}
+function attLocFail(er){sheet('<div class="hd"><h2>Absen belum tercatat</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><p style="margin:0">'+esc(er.message)+'</p><p class="muted small" style="margin:0">Absen masuk dan pulang wajib mencantumkan titik lokasi. Pemilik toko melihat lokasi ini.</p><button class="btn primary block" data-act="close">Mengerti</button>')}
+function attLoc(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('HP ini tidak bisa membaca lokasi. Absen butuh lokasi.'));
+  navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0),ts:Date.now()}),
+    e=>no(new Error(e.code===1?'Izin lokasi ditolak. Izinkan lokasi untuk aplikasi ini di pengaturan HP, lalu absen lagi.':'Lokasi belum terbaca. Nyalakan GPS/lokasi HP, lalu coba lagi.')),{enableHighAccuracy:true,timeout:20000,maximumAge:30000})})}
+function geoDist(a,b){if(!a||!b||a.lat==null||b.lat==null)return null;const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),q=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(q)))}
+function attLocTag(l,lbl,home){if(!l)return '<span class="att-loc none">'+ico('pin')+lbl+': tanpa lokasi</span>';const d=geoDist(l,home);
+  return '<a class="att-loc'+(d!=null&&d>200?' far':'')+'" href="https://www.google.com/maps?q='+l.lat+','+l.lng+'" target="_blank" rel="noopener">'+ico('pin')+lbl+(d!=null?' · '+(d>=1000?(d/1000).toFixed(1)+' km':d+' m')+' dari toko':'')+(l.acc>100?' · akurasi ±'+l.acc+' m':'')+'</a>'}
 function attOutAll(ts,why){const l=attOpen();l.forEach(a=>{a.out=ts;a.why=why||'tutup'});return l}
 function attMsg(a){return '*Absen masuk · '+(S.shop.name||'Warung')+'*\n'+a.n+' mulai kerja '+fmtDate(a.in)+' pukul '+fmtTime(a.in)+'\nPerangkat: '+(a.dev||'-')+'\n\n_Jaga Kasir_'}
 function maybeAbsen(){if(WHO&&WHO.id==='_br'&&(S.staff||[]).length&&!attOpen().length)setTimeout(()=>{if(S&&WHO&&WHO.id==='_br'&&!$('#sheet-root').firstChild&&!$('#login-root').firstChild)staffPick()},700)}
@@ -3047,7 +3065,7 @@ const A={
   'who-menu':()=>staffMenu(),
   'who-switch':()=>staffPick(),
   'who-owner':()=>pinSheet(isBr()?'Menu kepala cabang':'Masuk sebagai pemilik',isBr()?'Masukkan PIN cabang (kepala cabang) atau PIN pemilik untuk membuka stok, harga, dan pengaturan cabang.':'Masukkan PIN pemilik untuk membuka semua menu.',async pin=>{if(await ownerPinOk(pin)){closeSheet();await setWho(null);toast('Mode pemilik.');return true}return false}),
-  'who-pick':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Halo, '+st.name,'Masukkan PIN Anda. Jam masuk tercatat sebagai absen mulai kerja.',async pin=>{if(await pinHash(st.id,pin)===st.h){closeSheet();const a=attIn(st);await setWho(st);track('penjaga');
+  'who-pick':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Halo, '+st.name,'Masukkan PIN Anda. Jam masuk tercatat sebagai absen mulai kerja.',async pin=>{if(await pinHash(st.id,pin)===st.h){let loc;toast('Membaca lokasi absen…');try{loc=await attLoc()}catch(er){closeSheet();attLocFail(er);return true}closeSheet();const a=attIn(st,loc);await setWho(st);track('penjaga');
       sheet('<div class="hd"><h2>Absen masuk tercatat</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><div class="br-code"><small>'+esc(st.name)+' mulai kerja</small><b class="num" style="letter-spacing:.04em">'+fmtTime(a.in)+'</b><span class="muted small">'+fmtDate(a.in)+'</span></div>'+
         '<p class="muted small" style="margin:0">Jam kerja selesai tercatat saat <b>Tutup toko</b>. Pemilik melihat absen ini langsung di HP-nya.</p>'+
         (FX_SENNO()?(PDFQ.a=a,'<button class="btn block" data-act="pdf-att">'+ico('wa')+'Kirim PDF absen ke WhatsApp pemilik</button>'):S.shop.ownerWa?'<a class="btn block" target="_blank" rel="noopener" href="'+waLink(S.shop.ownerWa,attMsg(a))+'">'+ico('wa')+'Kirim absen ke WhatsApp pemilik</a>':'')+'<button class="btn pay block" data-act="close">Mulai jualan</button>');return true}return false})},
@@ -3080,7 +3098,8 @@ const A={
   'rs-copy':e=>{const x=(S.resel||[]).find(y=>y.id===e.dataset.id);if(!x)return;const txt=rsInvText(x);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Teks invoice disalin')).catch(()=>toast('Gagal menyalin, coba lagi'))},
   'rs-del':e=>{S.resel=(S.resel||[]).filter(x=>x.id!==e.dataset.id);save();vReseller()},
   'peti-add':()=>{const raw=($('#pt-amt').value||'').trim();if(raw==='')return toast('Isi jumlah uang peti dulu.');const amt=num(raw);if(!(amt>=0))return toast('Jumlah uang tidak valid.');S.peti=(S.peti||[]).concat({id:uid(),ts:Date.now(),amt,by:WHO?WHO.name:'Kasir'}).slice(-200);save();toast('Isi peti dicatat: '+rp(amt));vAkun()},
-  'att-out':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Pulang: '+st.name,'Masukkan PIN untuk mencatat jam pulang.',async pin=>{if(await pinHash(st.id,pin)!==st.h)return false;const a=attOpen(st.id)[0];if(a){a.out=Date.now();a.why='pulang';save();setTimeout(()=>brStatPush(true),300)}closeSheet();render();toast(st.name+' tercatat pulang.');return true})},
+  'att-loc-on':async()=>{toast('Membaca lokasi…');try{const l=await attLoc();try{localStorage.setItem('jk_locok','1')}catch(e){}closeSheet();toast('Lokasi aktif'+(l.acc>100?' (akurasi ±'+l.acc+' m)':'')+'. Absen bisa dilakukan.')}catch(er){closeSheet();attLocFail(er)}},
+  'att-out':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Pulang: '+st.name,'Masukkan PIN untuk mencatat jam pulang.',async pin=>{if(await pinHash(st.id,pin)!==st.h)return false;let loc;toast('Membaca lokasi pulang…');try{loc=await attLoc()}catch(er){closeSheet();attLocFail(er);return true}const a=attOpen(st.id)[0];if(a){a.out=Date.now();a.why='pulang';a.lo=loc;save();setTimeout(()=>brStatPush(true),300)}closeSheet();render();toast(st.name+' tercatat pulang.');return true})},
   'acal-nav':e=>{let m=ACAL.m+(+e.dataset.d);let y=ACAL.y;if(m<0){m=11;y--}if(m>11){m=0;y++}ACAL={y,m,sel:''};vAkun()},
   'acal-day':e=>{ACAL.sel=ACAL.sel===e.dataset.k?'':e.dataset.k;vAkun()},
   'close-shop':()=>needPlus(()=>closeShopSheet()),
@@ -3440,7 +3459,7 @@ function brStatsBuild(){
     q:tk.length,qOld:tk.filter(t=>Date.now()-t.ts>15*6e4).length,qMax:tk.length?Math.round((Date.now()-Math.min(...tk.map(t=>t.ts)))/6e4):0,
     nb:bahan().length,nbl:bAll.length,nbo:bAll.filter(b=>b.stock<=0).length,blow:bAll.slice(0,20).map(b=>({n:b.name,s:Math.round(b.stock*100)/100,m:b.min,u:b.unit||''}))}:null;
   const t35=from;
-  const att=atts().filter(a=>a.in>=t35||!a.out).slice(-300).map(a=>({n:a.n,in:a.in,out:a.out||0}));
+  const att=atts().filter(a=>a.in>=t35||!a.out).slice(-300).map(a=>({n:a.n,in:a.in,out:a.out||0,li:a.li||undefined,lo:a.lo||undefined,w:a.why||undefined}));
   const stock=S.products.slice(0,1500).map(p=>trk(p)?({id:p.id,n:p.name,s:p.stock,m:p.min,u:pcsOf(p)>1?'pcs':(p.unit||''),c:p.cat||''}):({id:p.id,n:p.name,s:0,m:0,u:p.unit||'',c:p.cat||'',nk:1}));
   const bstock=rs?bahan().slice(0,600).map(b=>({id:b.id,n:b.name,s:Math.round(b.stock*100)/100,m:b.min,u:b.unit||''})):[];
   return {v:1,all:brAllTot(),resto,att,stock,bstock,exp:FX_SENNO()?S.expenses.filter(e=>Date.now()-e.ts<35*864e5).slice(-80).reverse().map(e=>({ts:e.ts,n:e.note,a:e.amount,q:e.qty||'',by:e.by||''})):undefined,at:Date.now(),name:S.shop.name||'',type:S.shop.type||'toko',days,top:tops,
@@ -3581,7 +3600,7 @@ async function loginBranch(){
     if(r.backup_rev>0){if(local&&Array.isArray(local.products)&&(Sync.rev===r.backup_rev||Sync.dirty))S=normalize(local);else await pullServer()}
     else{S=local&&Array.isArray(local.products)?normalize(local):brBlank();await Store.set(KEY(),S);Sync.rev=0;Sync.dirty=true;await Store.set('jk_dirty_'+SESS,true)}
     $('#login-root').innerHTML='';await boot();if(Sync.dirty)Sync.push();
-    await brInbox();brStatPush(true);setTimeout(()=>brLocAuto(),2500);
+    await brInbox();brStatPush(true);setTimeout(()=>brLocAuto(),2500);setTimeout(attLocAsk,4000);
     if(!S.products.length)setTimeout(()=>toast('Barang cabang belum ada. Minta pemilik menekan "Kirim barang & harga".'),900);
   }catch(e){err.textContent=e.message}
   finally{const b=$('#bl-btn');if(b)b.disabled=false}
@@ -3868,7 +3887,7 @@ function brOpen(id){const s=brStores().find(x=>x.id===id);if(!s)return;BRD.sel=i
     brSec(st.resto?'Menu terlaris':'Barang terlaris',top.length?top.map((t,i)=>'<div class="item"><span class="pill info num">'+(i+1)+'</span><div class="grow"><b>'+esc(t.n)+'</b></div><div class="r num"><b>'+t.q+' terjual</b><div class="muted small">'+rp(t.o)+'</div></div></div>').join(''):'')+
     (st.resto&&!FX_SENNO()?brSec('Bahan baku menipis'+(st.resto.nbl?' ('+st.resto.nbl+')':''),st.resto.blow.map(b=>'<div class="item"><div class="grow"><b>'+esc(b.n)+'</b><span class="muted small">batas '+fq(b.m)+' '+esc(b.u)+'</span></div><span class="pill '+(b.s<=0?'bad':'warn')+' num">'+(b.s<=0?'Habis':'Sisa '+fq(b.s)+' '+esc(b.u))+'</span></div>').join(''),'Bahan baku aman.'):'')+
     (st.resto&&!st.nlow?'':brSec('Stok menipis'+(st.nlow?' ('+st.nlow+')':''),(st.low||[]).map(p=>'<div class="item"><div class="grow"><b>'+esc(p.n)+'</b><span class="muted small">batas '+p.m+(p.u?' '+esc(p.u):'')+'</span></div><span class="pill '+(p.s<=0?'bad':'warn')+' num">'+(p.s<=0?'Habis':'Sisa '+p.s)+'</span></div>').join(''),'Stok semua barang aman.'))+
-    brSec('Absen kerja '+esc(R.label),(st.att||[]).filter(a=>!a.out||a.in>=R.from&&a.in<R.to).slice().reverse().slice(0,20).map(a=>brAttRow(a,null)).join(''),'Belum ada yang absen di periode ini.')+
+    brSec('Absen kerja '+esc(R.label),(st.att||[]).filter(a=>!a.out||a.in>=R.from&&a.in<R.to).slice().reverse().slice(0,20).map(a=>brAttRow(a,null,s)).join(''),'Belum ada yang absen di periode ini.')+
     (FX_SENNO()?brSec('Pengeluaran belanja '+esc(R.label),(st.exp||[]).filter(e=>e.ts>=R.from&&e.ts<R.to&&!isGajiEx(e)).map(e=>'<div class="item"><div class="grow"><b>'+esc(e.n)+'</b><span class="muted small">'+fmtDate(e.ts)+' '+fmtTime(e.ts)+(e.q?' · '+esc(e.q):'')+(e.by?' · '+esc(e.by):'')+'</span></div><b class="num">'+rp(e.a)+'</b></div>').join(''),'Tidak ada pengeluaran di periode ini.'):'')+
     brSec('Tutup toko',(st.closings||[]).map((x,ci)=>'<div class="item">'+(FX_SENNO()?'<button class="btn ghost sm" data-act="pdf-brc" data-id="'+s.id+'" data-i="'+ci+'" style="order:3">PDF</button>':'')+'<div class="grow"><b>'+fmtDate(x.ts)+' '+fmtTime(x.ts)+(x.by?' · '+esc(x.by):'')+'</b><span class="muted small num">Omzet '+rp(x.o)+(x.on?' (online '+rp(onlTot(x.on).o)+')':'')+' · laci '+rp(x.c)+(x.note?' · '+esc(x.note):'')+'</span></div><span class="pill '+(x.d===0?'ok':x.d<0?'bad':'warn')+' num">'+(x.d===0?'Pas':(x.d<0?'Kurang ':'Lebih ')+rp(Math.abs(x.d)))+'</span></div>').join(''),'Belum pernah tutup toko.')+
     (FX_SENNO()?(()=>{const x=brBkSum(st,R);return x.q?'<div class="kv"><span>Bukti bayar QRIS & transfer</span><b class="num" style="color:var(--'+(x.b>=x.q?'ok':'warn')+')">'+x.b+' dari '+x.q+' ada bukti</b></div>':''})():'')+
@@ -3958,9 +3977,10 @@ function brCalGo(){const f=$('#bc-f').value,t=$('#bc-t').value,er=$('#bc-err');i
 function brCalApply(){closeSheet();if(BRD.sel&&BRD.calFrom==='detail'){vCabang();brOpen(BRD.sel)}else vCabang()}
 
 /* absen kerja di dasbor */
-function brAttRow(a,s){const on=!a.out,end=a.out||Date.now(),old=on&&dayKey(a.in)!==dayKey(Date.now());
-  return '<div class="item"><span class="br-ic'+(on?' on':'')+'">'+ico('jam')+'</span><div class="grow"><b>'+esc(a.n)+(s?' <span class="muted small">· '+esc(s.name)+'</span>':'')+'</b><span class="muted small num">'+(dayKey(a.in)!==dayKey(Date.now())?fmtDate(a.in)+' ':'')+fmtTime(a.in)+' – '+(on?'sekarang':fmtTime(a.out))+'</span></div>'+
-    '<span class="pill '+(old||(on&&end-a.in>12*36e5)?'warn':on?'ok':'info')+' num">'+(old?'Belum absen pulang':on?'Kerja · '+durTxt(end-a.in):durTxt(end-a.in))+'</span></div>'}
+function brAttRow(a,s,home){const on=!a.out,end=a.out||Date.now(),old=on&&dayKey(a.in)!==dayKey(Date.now());home=home||s;
+  return '<div class="item" style="flex-wrap:wrap"><span class="br-ic'+(on?' on':'')+'">'+ico('jam')+'</span><div class="grow"><b>'+esc(a.n)+(s?' <span class="muted small">· '+esc(s.name)+'</span>':'')+'</b><span class="muted small num">'+(dayKey(a.in)!==dayKey(Date.now())?fmtDate(a.in)+' ':'')+fmtTime(a.in)+' – '+(on?'sekarang':fmtTime(a.out))+'</span></div>'+
+    '<span class="pill '+(old||(on&&end-a.in>12*36e5)?'warn':on?'ok':'info')+' num">'+(old?'Belum absen pulang':on?'Kerja · '+durTxt(end-a.in):durTxt(end-a.in))+'</span>'+
+    '<div class="att-locs">'+attLocTag(a.li,'Masuk',home)+(a.out?(a.lo?attLocTag(a.lo,'Pulang',home):'<span class="att-loc none">'+ico('pin')+'Pulang: '+(a.w==='tutup'||a.w==='ganti'?'otomatis saat '+(a.w==='tutup'?'tutup toko':'ganti penjaga'):'tanpa lokasi')+'</span>'):'')+'</div></div>'}
 function brAttCard(stores,R){R=Object.assign({},R);const l=[];stores.forEach(s=>((s.st&&s.st.att)||[]).forEach(a=>{if(!a.out||(a.in>=R.from&&a.in<R.to))l.push({a,s})}));
   l.sort((x,y)=>(!y.a.out)-(!x.a.out)||y.a.in-x.a.in);const on=l.filter(x=>!x.a.out).length;
   const tot=l.reduce((t,x)=>t+((x.a.out||Date.now())-x.a.in),0);
@@ -4574,7 +4594,7 @@ function trialPick(){const c=document.querySelector('#login-root .login-card')||
   if(isAcc()){ACC=await Store.get('jk_account_'+SESS);if(SESS.split(':').length>2){BR=await Store.get(brKey());if(!BR){SESS=null;await Store.set('jk_session','');ACC=null}}else BRN=(await Store.get('jk_brn_'+SESS))||0;
     if(!ACC){try{const r=await rpc('jk_me',{p_key:await devKey()});if(r&&r.account){ACC=r.account;await Store.set('jk_account_'+SESS,ACC)}}catch(e){if(e.expired){SESS=null;await Store.set('jk_session','')}}}
     if(!ACC){SESS=null;showLogin()}else{await Sync.load();await boot();
-      if(isBr())setTimeout(()=>{brInbox();brStatPush(true);brLocAuto()},800);else if(BRN)setTimeout(()=>{brStatPush(true);brQrisSync();brProdSync()},1500);if(!isBr())setTimeout(sennoMigrate,1200);setTimeout(pcsFix,1500);
+      if(isBr())setTimeout(()=>{brInbox();brStatPush(true);brLocAuto();setTimeout(attLocAsk,3500)},800);else if(BRN)setTimeout(()=>{brStatPush(true);brQrisSync();brProdSync()},1500);if(!isBr())setTimeout(sennoMigrate,1200);setTimeout(pcsFix,1500);
       rpc('jk_me',{p_key:await devKey()}).then(r=>{if(r&&r.account){ACC=r.account;Store.set('jk_account_'+SESS,ACC);brMeApply(r);if(!$('#sheet-root').firstChild)render();if(r.backup_rev>Sync.rev&&!Sync.dirty){pullServer().then(render).catch(()=>{})}else if(Sync.dirty)Sync.push()}})
         .catch(e=>{if(e.expired)sessionEnded(isBr()?'HP ini dilepas dari cabang atau cabang dinonaktifkan pemilik.':'Sesi akun di HP ini berakhir.');else{Sync.state=Sync.dirty?'offline':'ok';Sync.show()}})}}
   else if(SESS==='local'){await boot();if(S&&!S.trialStart){S.trialStart=Date.now();save()}}
