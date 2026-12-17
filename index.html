@@ -954,7 +954,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v188';
+const APP_VER='jaga-kasir-v189';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2059,6 +2059,8 @@ function lapAllData(){const R=LPD?lpDayR(LPD):brRange(lp),st=brStores().filter(x
     const td=brSum(x.st,d0,d0+BR_DAYMS),cl=((x.st&&x.st.closings)||[])[0];
     r.rows.push({s:x,c,td,cl:cl&&dayKey(cl.ts)===dayKey(Date.now())?cl:null,stAt:x.stAt})});
   reselIn(R.from,R.to).forEach(x=>{r.omzet+=x.total;r.n+=1;const k=dayKey(x.ts);r.series.forEach(p=>{if(dayKey(p.d.getTime())===k)p.v+=x.total})});
+  r.all={o:0,l:0,n:0,s:0};st.forEach(x=>{let a=x.st&&x.st.all;if(!a){a={o:0,l:0,n:0,s:0};Object.keys((x.st&&x.st.days)||{}).forEach(k=>{const d=x.st.days[k];if(!d.n)return;a.o+=d.o||0;a.l+=d.l||0;a.n+=d.n||0;const t=new Date(k+'T00:00:00').getTime();if(!a.s||t<a.s)a.s=t})}r.all.o+=a.o||0;r.all.l+=a.l||0;r.all.n+=a.n||0;if(a.s&&(!r.all.s||a.s<r.all.s))r.all.s=a.s});
+  reselIn(0,Date.now()+BR_DAYMS).forEach(x=>{r.all.o+=x.total;r.all.n+=1;if(!r.all.s||x.ts<r.all.s)r.all.s=x.ts});
   r.topList=Object.values(r.top).sort((a,b)=>b.qty-a.qty).slice(0,5);return r}
 let CMP=[];
 function lapHistHtml(r){
@@ -2069,6 +2071,10 @@ function lapHistHtml(r){
   else if(sel.length===1)cmp='<p class="muted small" style="margin:10px 0 0">Pilih satu hari lagi untuk dibandingkan.</p>';
   return '<div class="card"><div class="row" style="margin-bottom:8px"><h3 class="grow">Riwayat per hari</h3><span class="muted small">Ketuk 2 hari untuk membandingkan</span></div><div class="list">'+days.map(x=>{const on=CMP.includes(x.d.getTime());return '<button class="item'+(on?' sel':'')+'" data-act="cmp-pick" data-t="'+x.d.getTime()+'" aria-pressed="'+on+'" style="display:block;width:100%;text-align:left"><div class="row"><b class="grow">'+fmtDate(x.d)+(x.d.getTime()===best.d.getTime()?' <span class="small" style="color:var(--ok)">· Terbaik</span>':'')+'</b><b class="num">'+rp(x.v)+'</b></div><div class="bar"><i style="width:'+Math.round(x.v/max*100)+'%"></i></div></button>'}).join('')+'</div>'+cmp+'</div>';
 }
+function lapAllTot(r){const a=r.all||{o:0,l:0,n:0,s:0},hari=a.s?Math.max(1,Math.round((brD0()-new Date(new Date(a.s).setHours(0,0,0,0)).getTime())/BR_DAYMS)+1):0;
+  return '<div class="card stack all-tot"><div class="row"><h3 class="grow" style="margin:0">Total selama berdagang</h3>'+(a.s?'<span class="muted small">Sejak '+fmtDate(new Date(a.s))+' · '+hari+' hari</span>':'')+'</div>'+
+    '<div class="tiles"><div class="stat"><small>Total penjualan</small><b class="num">'+rp(a.o)+'</b></div><div class="stat"><small>Laba kotor</small><b class="num">'+rp(a.l)+'</b></div><div class="stat"><small>Total transaksi</small><b class="num">'+a.n+'</b></div><div class="stat"><small>Rata-rata per hari</small><b class="num">'+rp(hari?Math.round(a.o/hari):0)+'</b></div></div>'+
+    '<p class="muted small" style="margin:0">Gabungan semua toko dan reseller. Transaksi yang dibatalkan tidak dihitung.</p></div>'}
 function vLaporanAll(){
   if(!BRD.data){if(!BRD.busy)brdLoad(true);$('#view').innerHTML='<div class="wrap stack"><div class="row"><h2 class="grow">Laporan penjualan</h2></div>'+lapSeg()+(BRD.err?'<div class="card stack"><p class="muted" style="margin:0">'+esc(BRD.err)+'</p><div><button class="btn primary" data-act="brd-load">'+ico('ulang')+'Coba lagi</button></div></div>':'<div class="br-skel"><i></i><i></i><i></i></div>')+'</div>';return}
   const r=lapAllData(),max=Math.max(1,...r.series.map(x=>x.v)),step=lp>14?5:lp>7?2:1;
@@ -2077,7 +2083,7 @@ function vLaporanAll(){
     '<p class="muted small" style="margin:0">Gabungan '+r.rows.length+' toko · diperbarui '+(BRD.at?fmtTime(BRD.at):'-')+'. Penjualan cabang masuk setelah HP cabang tersambung internet.</p>'+
     '<div class="tiles"><div class="stat"><small>Omzet</small><b class="num">'+rp(r.omzet)+'</b></div><div class="stat"><small>Laba kotor</small><b class="num">'+rp(r.laba)+'</b></div>'+
     '<div class="stat"><small>Pengeluaran</small><b class="num">'+rp(r.keluar)+'</b></div>'+(r.gaji?'<div class="stat"><small>Gaji staff (terpisah)</small><b class="num">'+rp(r.gaji)+'</b></div>':'')+'<div class="stat"><small>Laba bersih</small><b class="num" style="color:'+(r.laba-r.keluar<0?'var(--bad)':'var(--ok)')+'">'+rp(r.laba-r.keluar)+'</b></div>'+
-    '<div class="stat"><small>Transaksi</small><b class="num">'+r.n+'</b></div><div class="stat"><small>Kasbon belum lunas</small><b class="num" style="color:'+(r.debt?'var(--warn)':'inherit')+'">'+rp(r.debt)+'</b></div></div>'+dhCard()+
+    '<div class="stat"><small>Transaksi</small><b class="num">'+r.n+'</b></div><div class="stat"><small>Kasbon belum lunas</small><b class="num" style="color:'+(r.debt?'var(--warn)':'inherit')+'">'+rp(r.debt)+'</b></div></div>'+lapAllTot(r)+dhCard()+
     '<div class="card"><h3 style="margin-bottom:4px">Per toko</h3><div class="list">'+r.rows.map(x=>'<button class="item" data-act="br-open" data-id="'+x.s.id+'"><span class="br-ic" style="color:'+x.s.col+'">'+ico(x.s.main?'rumah':'cabang')+'</span><div class="grow"><b>'+esc(x.s.name)+'</b><div class="muted small">'+x.c.n+' transaksi · '+(x.s.main?'HP ini':x.stAt?'data '+brAgo(x.stAt):'belum ada data')+'</div>'+(()=>{const k=brBkSum(x.s.st,r.R);return k.q?'<div class="small" style="color:var(--'+(k.b>=k.q?'ok':'warn')+')">Bukti QRIS/transfer '+k.b+' dari '+k.q+'</div>':''})()+(x.s.main?'':(x.s.st&&x.s.st.ck&&dayKey(x.s.st.ck.ts)===dayKey(Date.now())?'<div class="small" style="color:var(--ok)">Stok dicek '+fmtTime(x.s.st.ck.ts)+(x.s.st.ck.by?' · '+esc(x.s.st.ck.by):'')+'</div>':'<div class="small" style="color:var(--warn)">Stok belum dicek hari ini</div>'))+'</div><div class="r num"><b>'+rp(x.c.o)+'</b><div class="muted small">laba '+rp(x.c.l)+'</div></div></button>').join('')+'</div></div>'+
     '<div class="card"><h3 style="margin-bottom:6px">Kas hari ini per toko</h3>'+r.rows.map(x=>'<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><b class="grow">'+esc(x.s.name)+'</b><b class="num">'+rp(x.td.o)+'</b></div><div class="muted small num">Tunai '+rp(x.td.m.tunai||0)+' · QRIS '+rp(x.td.m.qris||0)+' · Transfer '+rp(x.td.m.transfer||0)+(x.td.m.kasbon?' · Kasbon '+rp(x.td.m.kasbon):'')+'</div></div>'+
       (x.cl?'<div class="kv small muted" style="padding-left:14px"><span>Tutup toko '+fmtTime(x.cl.ts)+(x.cl.by?' · '+esc(x.cl.by):'')+'</span><span class="num" style="color:'+(x.cl.d?'var(--warn)':'var(--ok)')+'">'+(x.cl.d?'selisih '+rp(x.cl.d):'pas')+'</span></div>':'')).join('')+
@@ -3409,6 +3415,8 @@ const brAgo=ts=>{if(!ts)return '';const m=Math.max(0,Math.round((Date.now()-ts)/
 const brShort=n=>{n=+n||0;const a=Math.abs(n);return (n<0?'-':'')+(a>=1e9?(a/1e9).toFixed(a>=1e10?0:1).replace('.',',')+' M':a>=1e6?(a/1e6).toFixed(a>=1e7?0:1).replace('.',',')+' jt':a>=1e3?Math.round(a/1e3)+' rb':String(a))};
 
 /* ---- ringkasan toko yang dikirim tiap perangkat ---- */
+/* total semua penjualan sejak toko mulai berjualan (tanpa batas 3 bulan) */
+function brAllTot(){const r={o:0,l:0,n:0,s:0};S.sales.forEach(s=>{if(s.demo||s.void)return;r.o+=s.total;r.l+=s.items.reduce((a,i)=>a+(i.price-(i.buy||0))*i.qty,0)-(s.disc||0);r.n++;if(!r.s||s.ts<r.s)r.s=s.ts});return r}
 function brStatsBuild(){
   const d0=new Date();d0.setHours(0,0,0,0);const from=d0.getTime()-(BR_KEEP-1)*BR_DAYMS;
   const days={},top={1:{},7:{},30:{}},dtop={},t1=d0.getTime(),t7=t1-6*BR_DAYMS,t30=t1-29*BR_DAYMS;
@@ -3434,7 +3442,7 @@ function brStatsBuild(){
   const att=atts().filter(a=>a.in>=t35||!a.out).slice(-300).map(a=>({n:a.n,in:a.in,out:a.out||0}));
   const stock=S.products.slice(0,1500).map(p=>trk(p)?({id:p.id,n:p.name,s:p.stock,m:p.min,u:pcsOf(p)>1?'pcs':(p.unit||''),c:p.cat||''}):({id:p.id,n:p.name,s:0,m:0,u:p.unit||'',c:p.cat||'',nk:1}));
   const bstock=rs?bahan().slice(0,600).map(b=>({id:b.id,n:b.name,s:Math.round(b.stock*100)/100,m:b.min,u:b.unit||''})):[];
-  return {v:1,resto,att,stock,bstock,exp:FX_SENNO()?S.expenses.filter(e=>Date.now()-e.ts<35*864e5).slice(-80).reverse().map(e=>({ts:e.ts,n:e.note,a:e.amount,q:e.qty||'',by:e.by||''})):undefined,at:Date.now(),name:S.shop.name||'',type:S.shop.type||'toko',days,top:tops,
+  return {v:1,all:brAllTot(),resto,att,stock,bstock,exp:FX_SENNO()?S.expenses.filter(e=>Date.now()-e.ts<35*864e5).slice(-80).reverse().map(e=>({ts:e.ts,n:e.note,a:e.amount,q:e.qty||'',by:e.by||''})):undefined,at:Date.now(),name:S.shop.name||'',type:S.shop.type||'toko',days,top:tops,
     low:lowAll.slice(0,25).map(p=>({n:p.name,s:p.stock,m:p.min,u:p.unit||''})),nlow:lowAll.length,nout:lowAll.filter(p=>p.stock<=0).length,ntrk,
     recent:live.filter(s=>dayKey(s.ts)===dayKey(Date.now())).slice(-200).reverse().map(s=>({ts:s.ts,no:s.no,t:s.total,m:s.method,q:s.items.reduce((a,i)=>a+i.qty,0),by:s.by||'',w:s.where||'',bk:s.bukti||'',id:s.id,req:s.reqDel||0,its:s.items.slice(0,8).map(i=>i.name+(i.qty>1?' x'+i.qty:''))})),
     closings:(S.closings||[]).slice(-6).reverse().map(c=>({ts:c.ts,by:c.by,o:c.omzet,n:c.n,c:c.counted,e:c.expected,d:c.diff,note:c.note||'',st:c.stock?c.stock.slice(0,80):undefined,t:c.tunai,q:c.qris,tf:c.transfer,k:c.keluar,att:c.att,on:c.online,ex:c.ex})),
