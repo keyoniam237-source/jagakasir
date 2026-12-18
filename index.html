@@ -809,12 +809,11 @@ input[type=date]{min-height:44px}
 .kar-wrap{position:absolute;top:6px;right:10px;width:104px;height:104px;display:none;pointer-events:none;z-index:5}
 .kar-row{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0}
 .kar-row .kar-wrap{position:relative;top:auto;right:auto;width:88px;height:88px;flex:none;z-index:auto;margin:0 0 -8px 8px}
-.kar-row .kar-wrap.pt img:not(:first-child){display:none}
-.kar-row .kar-wrap.pt img:first-child{opacity:1;animation:none}
-.kar-row .kar-wrap.pt{height:62px}.kar-row .kar-wrap.pt img{top:auto;bottom:0;height:88px}
+
 .kar-wrap.on{display:block}
 .kar{position:relative;width:100%;height:100%;overflow:visible;background:transparent;animation:karIn .3s ease-out,karBob 1.2s ease-in-out .3s infinite}
 .kar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;animation:karF 3s linear infinite}
+.kar img.one{opacity:1;animation:none;filter:drop-shadow(0 6px 10px rgba(15,27,45,.18))}
 @keyframes karF{0%,32.9%{opacity:1}33.4%,100%{opacity:0}}
 @keyframes karBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes karIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
@@ -959,7 +958,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v192';
+const APP_VER='jaga-kasir-v193';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3826,7 +3825,7 @@ function karAttach(card){card.style.position='relative';const b=card.querySelect
   KAR_W.classList.toggle('pt',row.classList.contains('kar-row'))}
 function karShow(bid){if(view!=='cabang')return;const card=karCard(bid);if(!card)return;
   if(!KAR_W){KAR_W=document.createElement('div');KAR_W.className='kar-wrap';KAR_W.setAttribute('aria-hidden','true');
-    KAR_W.innerHTML='<div class="kar">'+['a','b','c'].map((f,j)=>'<img src="karakter/'+f+'.webp" alt="" style="animation-delay:-'+((3-j)%3)+'s">').join('')+'</div>'}
+    KAR_W.innerHTML='<div class="kar"><img class="one" src="karakter/rayakan.webp" alt=""></div>'}
   KAR_BID=bid;karAttach(card);KAR_W.classList.add('on');clearTimeout(KAR_T);KAR_T=setTimeout(()=>{if(KAR_W)KAR_W.classList.remove('on')},20000);
   if(!KAR_MO){KAR_MO=new MutationObserver(()=>{if(!KAR_W||!KAR_W.classList.contains('on'))return;const c=karCard(KAR_BID);if(c&&!c.contains(KAR_W))karAttach(c)});KAR_MO.observe($('#view'),{childList:true,subtree:true})}}
 /* kartu notifikasi bisa digeser ke kiri, kanan, atau atas untuk ditutup; ketuk tetap membuka */
