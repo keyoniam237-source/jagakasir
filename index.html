@@ -974,7 +974,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v196';
+const APP_VER='jaga-kasir-v197';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3584,7 +3584,7 @@ function webSheet(c){const o=webFind(c);if(!o)return toast('Pesanan ini sudah ti
   sheet('<div class="hd"><h2>Pesanan online '+esc(o.code)+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div>'+
     '<div class="rq-det"><div class="kv"><span>Status</span><b>'+webSt(o)+'</b></div><div class="kv"><span>Pembeli</span><b>'+esc(d.name||'-')+'</b></div>'+
     '<div class="kv"><span>No. HP</span><a href="'+wa+'" target="_blank" rel="noopener"><b>+'+esc(d.phone)+'</b></a></div>'+(ant?'<div class="kv"><span>Antar ke</span><b>'+esc(d.addr||'-')+'</b></div><div class="kv"><span>Jarak</span><b>'+webKm(d.dist)+(d.loc?' · <a href="https://www.google.com/maps/dir/?api=1&destination='+d.loc.lat+','+d.loc.lng+'" target="_blank" rel="noopener">Buka peta</a>':'')+'</b></div>':'<div class="kv"><span>Ambil</span><b>Di cabang ini</b></div>')+
-    '<div class="kv"><span>Bayar barang</span><b>'+(d.method==='qris'?'QRIS (cek bukti dari pembeli)':ant?'Ditalangi driver · tunai saat ambil':'Tunai saat ambil')+'</b></div>'+(d.note?'<div class="kv"><span>Catatan</span><b>'+esc(d.note)+'</b></div>':'')+
+    '<div class="kv"><span>Bayar barang</span><b>'+(d.method==='qris'?'QRIS (cek pembayaran masuk di rekening/QRIS toko)':ant?'Ditalangi driver · tunai saat ambil':'Tunai saat ambil')+'</b></div>'+(d.note?'<div class="kv"><span>Catatan</span><b>'+esc(d.note)+'</b></div>':'')+
     '<ul class="rq-its">'+(d.items||[]).map(i=>'<li>'+i.q+'× '+esc(i.name)+' · <span class="num">'+rp(i.price*i.q)+'</span></li>').join('')+'</ul>'+
     (ant?'<div class="kv"><span>Harga barang</span><b class="num">'+rp(d.total||0)+'</b></div><div class="kv"><span>Fee driver</span><b class="num">'+rp(d.ongkir||0)+' <small class="muted">dibayar pembeli ke driver</small></b></div>'+webDrvBox(o):'<div class="kv"><span>Total</span><b class="num">'+rp(webGrand(d))+'</b></div>')+'</div>'+
     (o.status==='baru'?'<button class="btn primary block" data-act="wo-acc" data-c="'+esc(o.code)+'">Terima pesanan</button><button class="btn ghost block" data-act="wo-rej" data-c="'+esc(o.code)+'">Tolak</button>':'')+
