@@ -974,7 +974,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v200';
+const APP_VER='jaga-kasir-v201';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -4488,10 +4488,13 @@ const pbkKey=id=>('bk'+String(id).toLowerCase().replace(/[^a-z0-9]/g,'')).slice(
 function pbkPayBlock(){if(!FX_SENNO()||!PAY)return '';const m=PAY.method==='qris'?'QRIS':'transfer';
   return '<div class="card stack" style="gap:8px;padding:12px"><b class="small">Bukti pembayaran '+m+' <span class="muted" style="font-weight:500">(disarankan)</span></b>'+
     (PAY.proof?'<img src="'+PAY.proof+'" alt="Bukti pembayaran '+m+'" style="max-height:220px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff">':'<span class="muted small">Foto layar HP pembeli yang menunjukkan pembayaran '+m+' berhasil.</span>')+
-    '<div class="row"><label class="btn" for="pay-bk-file">'+ico('camera')+(PAY.proof?'Ambil ulang':'Ambil foto')+'</label><label class="btn" for="pay-bk-gal">Pilih dari galeri</label>'+(PAY.proof?'<button class="btn ghost" data-act="pay-bk-del">Hapus</button>':'')+'<input type="file" id="pay-bk-file" accept="image/*" capture="environment" hidden><input type="file" id="pay-bk-gal" accept="image/*" hidden></div></div>'}
+    '<div class="row"><label class="btn" for="pay-bk-file">'+ico('camera')+(PAY.proof?'Ambil ulang':'Ambil foto')+'</label>'+(pbkCamOnly()?'':'<label class="btn" for="pay-bk-gal">Pilih dari galeri</label>')+(PAY.proof?'<button class="btn ghost" data-act="pay-bk-del">Hapus</button>':'')+'<input type="file" id="pay-bk-file" accept="image/*" capture="environment" hidden>'+(pbkCamOnly()?'':'<input type="file" id="pay-bk-gal" accept="image/*" hidden>')+'</div></div>'}
+/* cabang yang bukti bayarnya wajib dari kamera (tanpa galeri) */
+const PBK_CAMONLY=['CUPLIK'];
+const pbkCamOnly=()=>FX_SENNO()&&isBr()&&!!BR&&PBK_CAMONLY.some(n=>String(BR.name||'').toUpperCase().includes(n));
 function pbkReceipt(s){if(!FX_SENNO()||!pbkNeed(s))return '';const m=s.method==='qris'?'QRIS':'transfer';
   return s.bukti?'<button class="btn block" data-act="pbk-view" data-k="'+esc(s.bukti)+'">'+ico('check')+'Lihat bukti '+m+'</button>':
-    '<div class="row"><label class="btn grow" for="rc-bk-file">'+ico('camera')+'Ambil foto bukti</label><label class="btn grow" for="rc-bk-gal">Pilih dari galeri</label></div><input type="file" id="rc-bk-file" accept="image/*" capture="environment" hidden><input type="file" id="rc-bk-gal" accept="image/*" hidden>'}
+    '<div class="row"><label class="btn grow" for="rc-bk-file">'+ico('camera')+'Ambil foto bukti</label>'+(pbkCamOnly()?'':'<label class="btn grow" for="rc-bk-gal">Pilih dari galeri</label>')+'</div><input type="file" id="rc-bk-file" accept="image/*" capture="environment" hidden>'+(pbkCamOnly()?'':'<input type="file" id="rc-bk-gal" accept="image/*" hidden>')}
 function pbkPill(s){if(!FX_SENNO()||!pbkNeed(s))return '';return s.bukti?' <span class="pill ok">Ada bukti</span>':' <span class="pill warn">Tanpa bukti</span>'}
 function pbkClose(c){if(!FX_SENNO())return '';const qs=S.sales.filter(s=>s.ts>c.since&&s.ts<=c.ts&&pbkNeed(s));if(!qs.length)return '';const n=qs.filter(s=>s.bukti).length;return '\nBukti QRIS/transfer: '+n+' dari '+qs.length+' transaksi'+(n<qs.length?' (ada yang tanpa bukti)':'')}
 const pbkQ=()=>'jk_bkq_'+SESS;
