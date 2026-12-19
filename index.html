@@ -974,7 +974,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v199';
+const APP_VER='jaga-kasir-v200';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -2563,7 +2563,10 @@ function attIn(st,loc){const now=Date.now(),none=!attOpen().length;attOpen().for
   const cur=attOpen(st.id)[0];if(cur)return cur;if(none)S.pStart=now;const a={id:uid(),sid:st.id,n:st.name,in:now,out:null,dev:devLabel(),li:loc||null};atts().push(a);if(atts().length>600)S.att=atts().slice(-600);save();setTimeout(()=>brStatPush(true),800);return a}
 /* lokasi wajib saat absen masuk/pulang */
 /* HP cabang: minta staf menyalakan lokasi sejak aplikasi dibuka, karena absen wajib lokasi */
-async function attLocAsk(){if(!isBr()||FRAMED||!navigator.geolocation)return;
+/* Cabang yang boleh absen tanpa titik lokasi (permintaan pemilik Mas Senno) */
+const ATT_NOLOC=['CEMANI'];
+const attLocNeed=()=>!(FX_SENNO()&&isBr()&&BR&&ATT_NOLOC.some(n=>String(BR.name||'').toUpperCase().includes(n)));
+async function attLocAsk(){if(!isBr()||FRAMED||!navigator.geolocation||!attLocNeed())return;
   try{if(navigator.permissions&&navigator.permissions.query){const q=await navigator.permissions.query({name:'geolocation'});if(q.state==='granted')return}else if(localStorage.getItem('jk_locok'))return}catch(e){}
   if($('#sheet-root .veil'))return setTimeout(attLocAsk,15000);
   sheet('<div class="hd"><h2>Aktifkan lokasi HP</h2></div><p style="margin:0">Mulai sekarang <b>absen masuk dan pulang wajib mencantumkan titik lokasi</b>. Pemilik toko melihat lokasi absen Anda.</p>'+
@@ -3135,7 +3138,7 @@ const A={
   'who-menu':()=>staffMenu(),
   'who-switch':()=>staffPick(),
   'who-owner':()=>pinSheet(isBr()?'Menu kepala cabang':'Masuk sebagai pemilik',isBr()?'Masukkan PIN cabang (kepala cabang) atau PIN pemilik untuk membuka stok, harga, dan pengaturan cabang.':'Masukkan PIN pemilik untuk membuka semua menu.',async pin=>{if(await ownerPinOk(pin)){closeSheet();await setWho(null);toast('Mode pemilik.');return true}return false}),
-  'who-pick':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Halo, '+st.name,'Masukkan PIN Anda. Jam masuk tercatat sebagai absen mulai kerja.',async pin=>{if(await pinHash(st.id,pin)===st.h){let loc;toast('Membaca lokasi absen…');try{loc=await attLoc()}catch(er){closeSheet();attLocFail(er);return true}closeSheet();const a=attIn(st,loc);await setWho(st);track('penjaga');
+  'who-pick':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Halo, '+st.name,'Masukkan PIN Anda. Jam masuk tercatat sebagai absen mulai kerja.',async pin=>{if(await pinHash(st.id,pin)===st.h){let loc=null;if(attLocNeed()){toast('Membaca lokasi absen…');try{loc=await attLoc()}catch(er){closeSheet();attLocFail(er);return true}}closeSheet();const a=attIn(st,loc);await setWho(st);track('penjaga');
       sheet('<div class="hd"><h2>Absen masuk tercatat</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><div class="br-code"><small>'+esc(st.name)+' mulai kerja</small><b class="num" style="letter-spacing:.04em">'+fmtTime(a.in)+'</b><span class="muted small">'+fmtDate(a.in)+'</span></div>'+
         '<p class="muted small" style="margin:0">Jam kerja selesai tercatat saat <b>Tutup toko</b>. Pemilik melihat absen ini langsung di HP-nya.</p>'+
         (FX_SENNO()?(PDFQ.a=a,'<button class="btn block" data-act="pdf-att">'+ico('wa')+'Kirim PDF absen ke WhatsApp pemilik</button>'):S.shop.ownerWa?'<a class="btn block" target="_blank" rel="noopener" href="'+waLink(S.shop.ownerWa,attMsg(a))+'">'+ico('wa')+'Kirim absen ke WhatsApp pemilik</a>':'')+'<button class="btn pay block" data-act="close">Mulai jualan</button>');return true}return false})},
@@ -3183,7 +3186,7 @@ const A={
   'rs-del':e=>{S.resel=(S.resel||[]).filter(x=>x.id!==e.dataset.id);save();vReseller()},
   'peti-add':()=>{const raw=($('#pt-amt').value||'').trim();if(raw==='')return toast('Isi jumlah uang peti dulu.');const amt=num(raw);if(!(amt>=0))return toast('Jumlah uang tidak valid.');S.peti=(S.peti||[]).concat({id:uid(),ts:Date.now(),amt,by:WHO?WHO.name:'Kasir'}).slice(-200);save();toast('Isi peti dicatat: '+rp(amt));vAkun()},
   'att-loc-on':async()=>{toast('Membaca lokasi…');try{const l=await attLoc();try{localStorage.setItem('jk_locok','1')}catch(e){}closeSheet();toast('Lokasi aktif'+(l.acc>100?' (akurasi ±'+l.acc+' m)':'')+'. Absen bisa dilakukan.')}catch(er){closeSheet();attLocFail(er)}},
-  'att-out':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Pulang: '+st.name,'Masukkan PIN untuk mencatat jam pulang.',async pin=>{if(await pinHash(st.id,pin)!==st.h)return false;let loc;toast('Membaca lokasi pulang…');try{loc=await attLoc()}catch(er){closeSheet();attLocFail(er);return true}const a=attOpen(st.id)[0];if(a){a.out=Date.now();a.why='pulang';a.lo=loc;save();setTimeout(()=>brStatPush(true),300)}closeSheet();render();toast(st.name+' tercatat pulang.');return true})},
+  'att-out':e=>{const st=(S.staff||[]).find(x=>x.id===e.dataset.id);if(!st)return;pinSheet('Pulang: '+st.name,'Masukkan PIN untuk mencatat jam pulang.',async pin=>{if(await pinHash(st.id,pin)!==st.h)return false;let loc=null;if(attLocNeed()){toast('Membaca lokasi pulang…');try{loc=await attLoc()}catch(er){closeSheet();attLocFail(er);return true}}const a=attOpen(st.id)[0];if(a){a.out=Date.now();a.why='pulang';a.lo=loc;save();setTimeout(()=>brStatPush(true),300)}closeSheet();render();toast(st.name+' tercatat pulang.');return true})},
   'acal-nav':e=>{let m=ACAL.m+(+e.dataset.d);let y=ACAL.y;if(m<0){m=11;y--}if(m>11){m=0;y++}ACAL={y,m,sel:''};vAkun()},
   'acal-day':e=>{ACAL.sel=ACAL.sel===e.dataset.k?'':e.dataset.k;vAkun()},
   'close-shop':()=>needPlus(()=>closeShopSheet()),
