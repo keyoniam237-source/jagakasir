@@ -974,7 +974,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v198';
+const APP_VER='jaga-kasir-v199';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -1116,6 +1116,7 @@ function dailyStockReset(){
 function render(){
   undoUI();
   dailyStockReset();
+  try{autoCloseMissed()}catch(e){}
   appIconSync();
   const low=S.products.filter(p=>(trk(p)&&p.stock<=p.min)).length+(RESTO()?bLow().length:0),kn=RESTO()?tickets().filter(t=>t.st==='baru').length:0;
   $('#tabs').innerHTML=staffTabs().map(t=>'<button data-act="go" data-to="'+t[0]+'"'+(t[0]===view?' aria-current="page"':'')+'>'+ico(t[0])+t[1]+(t[0]==='dapur'&&kn?'<i class="badge num" title="'+kn+' pesanan baru">'+kn+'</i>':'')+(t[0]==='barang'&&low?'<i class="badge num" title="'+low+' barang menipis atau habis">'+low+'</i>':'')+'</button>').join('');
@@ -2582,14 +2583,36 @@ async function lockAfterShift(){WHO=brWho();BRUNLOCK=false;await Store.set(whoKe
 
 /* ---- tutup toko ---- */
 function petiStart(k,last){const pe=(S.peti||[]).filter(x=>dayKey(x.ts)===k).slice(-1)[0];if(pe&&(!last||pe.ts>last.ts))return pe.amt;return last?last.counted:(S.modal[k]||0)}
-function shiftNow(){const k=dayKey(Date.now()),cl=(S.closings||[]).filter(c=>dayKey(c.ts)===k),last=cl[cl.length-1];
-  const since=last?last.ts:new Date(new Date().setHours(0,0,0,0)).getTime(),start=petiStart(k,last);
-  const ss=S.sales.filter(s=>s.ts>since),live=ss.filter(s=>!s.void),sum=f=>live.filter(f).reduce((a,s)=>a+s.total,0);
+function shiftNow(){return shiftAt(dayKey(Date.now()),Infinity)}
+function shiftAt(k,end,from){const cl=(S.closings||[]).filter(c=>dayKey(c.ts)===k&&c.ts<=end),last=from!=null?(S.closings||[]).find(c=>c.ts===from&&dayKey(c.ts)===k):cl[cl.length-1];
+  const since=from!=null?from:(last?last.ts:new Date(k+'T00:00:00').getTime()),start=petiStart(k,last);
+  const ss=S.sales.filter(s=>s.ts>since&&s.ts<=end),live=ss.filter(s=>!s.void),sum=f=>live.filter(f).reduce((a,s)=>a+s.total,0);
   const tunai=sum(s=>s.method==='tunai'),qris=sum(s=>s.method==='qris'),transfer=sum(s=>s.method==='transfer'),kasbon=sum(s=>s.method==='kasbon'),grab=sum(s=>s.method==='grab'),shopee=sum(s=>s.method==='shopee'),web=sum(s=>s.method==='web');
   const onl={};[['grab',grab],['shopee',shopee]].forEach(([k,v])=>{if(!v)return;const L=live.filter(s=>s.method===k),kom=L.reduce((a,s)=>a+(s.kom!=null?s.kom:Math.round(s.total*onlKom(k)/100)),0);onl[k]={n:L.length,o:v,p:onlKom(k),k:kom,net:v-kom}});if(web)onl.web={n:live.filter(s=>s.method==='web').length,o:web,p:0,k:0,net:web};
-  const lunas=liveSales().filter(s=>s.method==='kasbon'&&s.lunas&&s.lunas>since).reduce((a,s)=>a+s.total,0);
-  const keluar=S.expenses.filter(e=>e.ts>since).reduce((a,e)=>a+e.amount,0);
+  const lunas=liveSales().filter(s=>s.method==='kasbon'&&s.lunas&&s.lunas>since&&s.lunas<=end).reduce((a,s)=>a+s.total,0);
+  const keluar=S.expenses.filter(e=>e.ts>since&&e.ts<=end).reduce((a,e)=>a+e.amount,0);
   return {since,start,n:live.length,omzet:tunai+qris+transfer+kasbon+grab+shopee+web,tunai,qris,transfer,kasbon,grab,shopee,web,online:Object.keys(onl).length?onl:null,lunas,keluar,voids:ss.filter(s=>s.void).length,expected:start+tunai+lunas-keluar}}
+/* Senno cabang: lupa tutup toko. Saat HP cabang dibuka di hari berikutnya (setelah jam 05:00),
+   shift kemarin ditutup otomatis dan sisa stok dinolkan SEBELUM kiriman stok baru dari pemilik dimasukkan. */
+function autoCloseMissed(){
+  if(!S||!FX_SENNO()||!isBr())return false;
+  const now=Date.now(),cut=new Date(new Date().setHours(5,0,0,0)).getTime();if(now<cut)return false;
+  const lastC=Math.max(0,...(S.closings||[]).map(c=>c.ts||0));
+  const acts=[].concat((S.sales||[]).map(x=>x.ts),(S.expenses||[]).map(x=>x.ts),(S.moves||[]).filter(m=>m.type==='jual'||m.type==='batal').map(m=>m.ts)).filter(t=>t>lastC&&t<cut);
+  if(!acts.length)return false;
+  const end=Math.max(...acts),k=dayKey(Math.min(...acts)),r=shiftAt(k,end,lastC>0&&dayKey(lastC)===k?lastC:Math.min(lastC>0?lastC:Infinity,new Date(k+'T00:00:00').getTime()));
+  if(!r.n&&!r.keluar&&!r.voids)return false;
+  const c=Object.assign(r,{ts:end+1000,by:'Otomatis',auto:true,counted:r.expected,diff:0,note:'Ditutup otomatis oleh sistem: cabang lupa menekan Tutup toko. Uang laci belum dihitung staf.',att:atts().filter(a=>!a.out||a.out>=r.since).map(a=>({n:a.n,in:a.in,out:a.out||end}))});
+  atts().forEach(a=>{if(!a.out&&a.in<=end){a.out=end;a.why='otomatis'}});
+  c.ex=S.expenses.filter(e=>e.ts>r.since&&e.ts<=end).map(e=>({n:e.note,a:e.amount,q:e.qty||''}));
+  const mv={};S.moves.filter(m=>m.pid&&m.ts>r.since&&m.ts<=end).forEach(m=>{const x=mv[m.pid]=mv[m.pid]||{j:0,i:0,k:0};if(m.type==='jual'||m.type==='batal')x.j-=m.qty;else if(m.type==='masuk')x.i+=m.qty;else x.k+=m.qty});
+  const later=S.moves.some(m=>m.pid&&m.ts>end);
+  c.stock=S.products.filter(trk).map(p=>{const x=mv[p.id]||{j:0,i:0,k:0},pc=pcsOf(p)>1,r2=v=>pc?Math.round(v):Math.round(v*100)/100;return {n:p.name,s:r2(p.stock),u:su(p),m:p.min||0,a:r2(x.i+x.k),j:r2(x.j),i:r2(x.i),k:r2(x.k)}});
+  if(!later)S.products.forEach(p=>{if(trk(p))p.stock=0});
+  S.closings=(S.closings||[]).concat(c).slice(-120);S.pStart=c.ts;save();
+  try{track('tutup_otomatis')}catch(e){}setTimeout(()=>{try{brStatPush(true)}catch(e){}},1200);
+  setTimeout(()=>toast('Toko kemarin belum ditutup. Sistem menutupnya otomatis'+(later?'.':' dan sisa stok kemarin dinolkan.')),600);
+  return true}
 /* Senno: penjualan online (GrabFood & ShopeeFood) di tutup toko */
 const ONL=[['grab','GrabFood','#00B14F'],['shopee','ShopeeFood','#EE4D2D']];
 const onlKom=k=>{const v=S.shop['kom_'+k];return v==null?20:+v};
@@ -3638,6 +3661,7 @@ function webOwnSheet(c){const o=(WEBOW||[]).find(x=>x.code===c);if(!o)return;con
     '<p class="muted small" style="margin:0">Pesanan diterima dan dicatat oleh kasir cabang. Setelah selesai, transaksinya masuk ke laporan seperti penjualan biasa.</p>')}
 async function brInbox(){
   if(!isBr()||BRI_BUSY||FRAMED||SESS_LOST||navigator.onLine===false)return;BRI_BUSY=true;
+  try{autoCloseMissed()}catch(e){}
   try{const r=await rpc('jk_inbox_get',{p_key:await devKey()},45000);if(!r||!r.ok||!isBr())return;
     if(r.branch){BR=Object.assign({},BR,r.branch);await Store.set(brKey(),BR)}
     const items=r.items||[];if(!items.length)return;
