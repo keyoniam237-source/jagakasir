@@ -974,7 +974,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v201';
+const APP_VER='jaga-kasir-v202';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -4504,11 +4504,13 @@ async function pbkFlush(){if(PBK_BUSY||!isAcc()||SESS_LOST||FRAMED||navigator.on
   try{let q=(await Store.get(pbkQ()))||[];const left=[];
     for(const k of q){const d=await Store.get('jk_bk_'+k);if(!d)continue;try{const r=await rpc('jk_file_put',{p_key:await devKey(),p_fkey:k,p_data:d},60000);if(!(r&&r.ok))left.push(k)}catch(e){if(e.expired){left.push(...q.slice(q.indexOf(k)));break}left.push(k)}}
     await Store.set(pbkQ(),left)}catch(e){}finally{PBK_BUSY=false}}
+/* foto yang sudah dipindah ke Google Drive pemilik diambil lewat server */
+async function pbkDrive(k){const r=await fetch(SB.url+'/functions/v1/bukti-drive',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB.key},body:JSON.stringify({aksi:'ambil',key:await devKey(),fkey:k}),signal:AbortSignal.timeout(30000)});const j=await r.json();return j&&j.ok?j.data:null}
 async function pbkView(k,ttl){sheet('<div class="hd"><h2>'+esc(ttl||'Bukti pembayaran')+'</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><div id="pbk-box" class="muted" style="text-align:center;padding:24px 0">Memuat foto…</div>');
   let d=null;try{d=await Store.get('jk_bk_'+k)}catch(e){}
-  if(!d){try{const r=await rpc('jk_file_get',{p_key:await devKey(),p_fkey:k},30000);d=r&&r.data;if(d)Store.set('jk_bk_'+k,d)}catch(e){}}
+  if(!d){try{const r=await rpc('jk_file_get',{p_key:await devKey(),p_fkey:k},30000);d=r&&r.data;if(d&&d.startsWith('drive:'))d=await pbkDrive(k);if(d)Store.set('jk_bk_'+k,d)}catch(e){d=null}}
   const b=$('#pbk-box');if(!b)return;
-  b.innerHTML=d?'<img src="'+d+'" alt="Foto bukti pembayaran" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff"><a class="btn block" style="margin-top:10px" href="'+d+'" download="bukti-'+k+'.jpg">'+ico('unduh')+'Simpan foto</a>':'Foto bukti belum terunggah dari HP kasir. Coba lagi setelah HP itu tersambung internet.'}
+  b.innerHTML=d?'<img src="'+d+'" alt="Foto bukti pembayaran" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff"><a class="btn block" style="margin-top:10px" href="'+d+'" download="bukti-'+k+'.jpg">'+ico('unduh')+'Simpan foto</a>':'Foto bukti belum bisa dimuat. Periksa internet. Jika foto baru diambil, tunggu sampai HP kasir tersambung.'}
 setInterval(()=>{if(FX_SENNO())pbkFlush()},60000);window.addEventListener('online',()=>pbkFlush());
 /* fitur khusus akun UDANG KEJU MAS SENNO (@udangkejumassenno): isian topping, kirim menu & QRIS otomatis ke cabang */
 const FX_SENNO=()=>!!(ACC&&(ACC.id==='4bbfbce7-5472-4610-9b4b-d7b8e11cb647'||ACC.username==='udangkejumassenno'));
