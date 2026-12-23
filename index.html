@@ -974,7 +974,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v202';
+const APP_VER='jaga-kasir-v203';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3715,6 +3715,10 @@ function brApply(kind,d){
   }
   if(kind==='stock'){let ops=d.ops||[];const vo=ops.filter(o=>o&&o.mode==='void');if(vo.length){const okN=vo.filter(o=>brVoidSale(o.id)).length;ops=ops.filter(o=>!(o&&o.mode==='void'));if(!ops.length)return 'pemilik menghapus '+okN+' transaksi salah input';}if(FX_SENNO()&&ops.length&&ops.every(o=>o&&o.mode==='add')){kirims().push({id:uid(),ts:d.at||Date.now(),ops,note:d.note||''});if(kirims().length>60)S.kirim=kirims().slice(-60);return 'kiriman stok dari pemilik menunggu verifikasi'}return brApplyStock(ops,'pemilik')}
   if(kind==='pin'){if(d.mgr){BR=Object.assign({},BR,{mgr:d.mgr});Store.set(brKey(),BR)}return 'PIN kepala cabang diganti'}
+  if(kind==='laci'){/* koreksi modal laci oleh pemilik: hapus isian modal yang salah dan perbaiki tutup toko terkait */
+    let ch=0;if(d.peti&&Array.isArray(S.peti)){const n0=S.peti.length;S.peti=S.peti.filter(x=>x.id!==d.peti);ch+=n0-S.peti.length}
+    const c=d.ts&&(S.closings||[]).find(x=>x.ts===d.ts);if(c){['start','expected','diff'].forEach(k=>{if(d[k]!=null)c[k]=d[k]});ch++}
+    if(ch){save();setTimeout(()=>{try{brStatPush(true)}catch(e){}},800);return 'Modal laci dikoreksi pemilik'}return ''}
   return ''
 }
 
