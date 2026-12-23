@@ -974,7 +974,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v208';
+const APP_VER='jaga-kasir-v209';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3929,10 +3929,15 @@ let NT_AUD=null;
 function ntAudio(){if(!NT_AUD){NT_AUD=new Audio('nada/notif-app.mp3');NT_AUD.preload='auto'}return NT_AUD}
 /* izin suara dibuka saat sentuhan diangkat/klik (iPhone menolak di awal sentuhan); diulang sampai berhasil */
 let NT_OK=false,NT_TRY=false;
-function ntPrime(){ntUnlock();if(NT_OK||NT_TRY)return;try{const a=ntAudio();if(!a.paused)return;NT_TRY=true;a.muted=true;const p=a.play();
+function ntPrime(){ntUnlock();ntBufMuat();if(NT_OK||NT_TRY)return;try{const a=ntAudio();if(!a.paused)return;NT_TRY=true;a.muted=true;const p=a.play();
   if(p&&p.then)p.then(()=>{if(a.muted){a.pause();a.currentTime=0}a.muted=false;NT_OK=true;NT_TRY=false}).catch(()=>{a.muted=false;NT_TRY=false});else NT_TRY=false}catch(e){NT_TRY=false}}
 ['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,ntPrime,{capture:true,passive:true}));
-function ntChime(){if(!ntPref().snd)return;try{const a=ntAudio();a.muted=false;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>ntChimeSynth())}catch(e){ntChimeSynth()}}
+function ntChime(){if(!ntPref().snd)return;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  try{if(NT_AUD&&NT_AUD.error)NT_AUD=null;const a=ntAudio();a.muted=false;a.volume=1;a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>ntChimeBuf())}catch(e){ntChimeBuf()}}
+/* cadangan: MP3 yang sama diputar lewat Web Audio bila pemutar biasa ditolak HP */
+let NT_BUF=null,NT_BUF_MUAT=false;
+function ntBufMuat(){if(NT_BUF||NT_BUF_MUAT||!NT.ac)return;NT_BUF_MUAT=true;fetch('nada/notif-app.mp3').then(r=>r.arrayBuffer()).then(x=>NT.ac.decodeAudioData(x)).then(b=>{NT_BUF=b}).catch(()=>{NT_BUF_MUAT=false})}
+function ntChimeBuf(){try{ntUnlock();if(NT_BUF&&NT.ac&&NT.ac.state==='running'){const n=NT.ac.createBufferSource();n.buffer=NT_BUF;n.connect(NT.ac.destination);n.start();return}}catch(e){}ntChimeSynth()}
 function ntChimeSynth(){if(!ntPref().snd)return;try{ntUnlock();const c=NT.ac;if(!c)return;const t0=c.currentTime+.02,g=c.createGain();g.connect(c.destination);g.gain.setValueAtTime(0,t0);
   [[880,0],[1318.5,.13],[1760,.26]].forEach(([f,d])=>{const o=c.createOscillator(),gg=c.createGain();o.type='sine';o.frequency.value=f;o.connect(gg);gg.connect(c.destination);
     gg.gain.setValueAtTime(0,t0+d);gg.gain.linearRampToValueAtTime(.22,t0+d+.015);gg.gain.exponentialRampToValueAtTime(.001,t0+d+.55);o.start(t0+d);o.stop(t0+d+.6)})}catch(e){}}
@@ -4378,7 +4383,7 @@ Object.assign(A,{
   'pdf-cl':async e=>{const c=(S.closings||[]).find(x=>String(x.ts)===e.dataset.ts);if(!c)return;const nm=(BR?BR.name:pdfShopName());const r=await pdfSend(closePdf(c,nm),'Tutup-toko-'+nm.replace(/[^A-Za-z0-9]+/g,'-')+'-'+dayKey(c.ts)+'.pdf',closeMsg(c));if(r==='unduh')toast('PDF diunduh. WhatsApp pemilik terbuka, lampirkan PDF-nya.')},
   'kom-save':()=>{ONL.forEach(([k])=>{const v=parseFloat(String($('#kom-'+k).value).replace(',','.'));if(isFinite(v)&&v>=0&&v<=60)S.shop['kom_'+k]=Math.round(v*10)/10});save();toast('Komisi tersimpan'+(BRN?' dan dikirim ke cabang.':'.'));if(BRN)brPushShopAll({kom_grab:S.shop.kom_grab,kom_shopee:S.shop.kom_shopee},'Komisi online diperbarui')},
   'pdf-brc':e=>{const s=brStores().find(x=>x.id===e.dataset.id),c=s&&s.st&&(s.st.closings||[])[+e.dataset.i];if(!c)return;download('Tutup-toko-'+s.name.replace(/[^A-Za-z0-9]+/g,'-')+'-'+dayKey(c.ts)+'.pdf',closePdf(c,s.name),'application/pdf')},
-  'brpv':e=>{BRPV[e.dataset.id]=!BRPV[e.dataset.id];brAksesSheet(e.dataset.id)}, 'br-akses':e=>brAksesSheet(e.dataset.id), 'chat-open':e=>chatOpen(e.dataset.id), 'nt-br':()=>ntIzinCabang(), 'chat-pilih':e=>chatPilih(+e.dataset.id), 'chat-tarik':e=>chatTarik(+e.dataset.id), 'chat-send':()=>chatSend(), 'chat-telp':()=>{if(CHAT)callStart(CHAT.id)}, 'call-terima':()=>callTerima(), 'call-tutup':()=>callEnd(true), 'call-mute':()=>{if(CALL&&CALL.mic){CALL.mute=!CALL.mute;CALL.mic.getAudioTracks().forEach(t=>t.enabled=!CALL.mute);callUI()}}, 'chat-emo-tog':()=>{const e=$('#chat-emo');if(e)e.hidden=!e.hidden}, 'chat-emo':e=>{const i=$('#chat-in');if(i&&i.value.length<998)i.value+=e.dataset.e}, 'chat-batal':()=>chatFoto(''), 'chat-zoom':e=>e.classList.toggle('besar'), 'brd-full':()=>{BRD.full=true;vCabang()},
+  'brpv':e=>{BRPV[e.dataset.id]=!BRPV[e.dataset.id];brAksesSheet(e.dataset.id)}, 'br-akses':e=>brAksesSheet(e.dataset.id), 'chat-open':e=>chatOpen(e.dataset.id), 'nt-br':()=>ntIzinCabang(), 'chat-tes':()=>{ntSet({snd:true});ntChime();toast('Nada diputar. Tidak terdengar? Naikkan volume media HP.')}, 'chat-pilih':e=>chatPilih(+e.dataset.id), 'chat-tarik':e=>chatTarik(+e.dataset.id), 'chat-send':()=>chatSend(), 'chat-telp':()=>{if(CHAT)callStart(CHAT.id)}, 'call-terima':()=>callTerima(), 'call-tutup':()=>callEnd(true), 'call-mute':()=>{if(CALL&&CALL.mic){CALL.mute=!CALL.mute;CALL.mic.getAudioTracks().forEach(t=>t.enabled=!CALL.mute);callUI()}}, 'chat-emo-tog':()=>{const e=$('#chat-emo');if(e)e.hidden=!e.hidden}, 'chat-emo':e=>{const i=$('#chat-in');if(i&&i.value.length<998)i.value+=e.dataset.e}, 'chat-batal':()=>chatFoto(''), 'chat-zoom':e=>e.classList.toggle('besar'), 'brd-full':()=>{BRD.full=true;vCabang()},
   'brcp':e=>{const s=brStores().find(x=>x.id===e.dataset.id);if(!s)return;const ak=brAkses()[s.id];copyText('Akun cabang '+s.name+'\nAlamat: '+brLink(s.code||'')+'\nKode cabang: '+(s.code||'')+'\nPIN: '+(ak&&ak.pin?ak.pin:'(belum disimpan)'),'Akses cabang disalin.')},
   'cmp-pick':e=>{const t=+e.dataset.t;CMP=CMP.includes(t)?CMP.filter(x=>x!==t):(CMP.length>=2?[CMP[1],t]:[...CMP,t]);render()},
   'br-edit':e=>{const b=((BRD.data&&BRD.data.items)||[]).find(x=>x.id===e.dataset.id);if(b)brForm(b)},
@@ -4533,7 +4538,7 @@ async function ntIzinCabang(){const p=('Notification' in window&&Notification.pe
   ntSet({on:true,snd:true});ntUnlock();ntChime();closeSheet();
   let izin='';try{izin=p?await p:('Notification' in window?Notification.permission:'')}catch(e){}
   toast(izin==='granted'?'Notifikasi aktif.':'Suara diaktifkan. Notifikasi HP belum diizinkan.')}
-function chatHTML(nama,halaman){return '<div class="chat-hd"><span class="chat-av">'+esc(nama.replace(/^cabang\s+/i,'').slice(0,2).toUpperCase())+'</span><span class="grow"><b>'+esc(nama)+'</b><small>Chat pribadi</small></span><button class="chat-tool chat-telp" data-act="chat-telp" aria-label="Telepon">'+svgI('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>')+'</button>'+(halaman?'':'<button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button>')+'</div>'+
+function chatHTML(nama,halaman){return '<div class="chat-hd"><span class="chat-av">'+esc(nama.replace(/^cabang\s+/i,'').slice(0,2).toUpperCase())+'</span><span class="grow"><b>'+esc(nama)+'</b><small>Chat pribadi</small></span><button class="chat-tool" data-act="chat-tes" aria-label="Tes suara notifikasi" title="Tes suara">'+svgI('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>')+'</button><button class="chat-tool chat-telp" data-act="chat-telp" aria-label="Telepon">'+svgI('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>')+'</button>'+(halaman?'':'<button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button>')+'</div>'+
     '<div id="chat-box" class="chat-box"><div class="chat-kosong">Memuat pesan…</div></div>'+
     '<div id="chat-emo" class="chat-emo" hidden>'+CHAT_EMO.map(e=>'<button data-act="chat-emo" data-e="'+e+'">'+e+'</button>').join('')+'</div>'+
     '<div id="chat-pv" class="chat-pv" hidden><img alt="Foto yang akan dikirim"><span class="grow">Foto siap dikirim</span><button class="btn ghost sm" data-act="chat-batal">Batal</button></div>'+

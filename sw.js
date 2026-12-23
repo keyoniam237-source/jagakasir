@@ -1,5 +1,5 @@
 // Jaga Kasir: simpan aplikasi di perangkat supaya kasir tetap jalan tanpa internet.
-const VERSION = 'jaga-kasir-v208';
+const VERSION = 'jaga-kasir-v209';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing.min.js', 'karakter/rayakan.webp', 'nada/notif-app.mp3'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
@@ -8,6 +8,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // suara: biarkan browser mengambil langsung; pemutar HP (terutama iPhone) menolak salinan simpanan
+  if (url.pathname.endsWith('.mp3') && req.headers.get('range')) return;
   if (url.origin !== location.origin) {
     // font dari Google: pakai simpanan bila ada, perbarui di belakang
     if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
