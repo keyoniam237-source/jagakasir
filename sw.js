@@ -1,6 +1,6 @@
 // Jaga Kasir: simpan aplikasi di perangkat supaya kasir tetap jalan tanpa internet.
-const VERSION = 'jaga-kasir-v210';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing.min.js', 'karakter/rayakan.webp', 'nada/notif-app.mp3'];
+const VERSION = 'jaga-kasir-v211';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'vendor/zxing.min.js', 'karakter/rayakan.webp', 'nada/notif-app.mp3', 'nada/dering.mp3'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
