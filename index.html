@@ -974,7 +974,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v212';
+const APP_VER='jaga-kasir-v213';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -3327,7 +3327,7 @@ const A={
   'owner-pass-yes':async()=>{try{const r=await rpc('jk_owner_resetpass',{p_key:OWN.key,p_id:$('#ow-id').value,p_new:$('#ow-np').value});if(!r.ok)return toast(r.error);closeSheet();toast('Kata sandi baru tersimpan. Beri tahu warung lewat WhatsApp.')}catch(e){toast(e.message)}},
   'sync-now':async()=>{Sync.dirty=true;await Sync.push();if(Sync.state==='ok')toast('Data tersimpan online.');else if(Sync.state!=='err')toast(Sync.err||'Belum tersambung internet.')},
   'sync-pull':async()=>{closeSheet();try{const n=await pullServer();render();toast(n?'Data online dipakai. '+n+' transaksi dari HP ini digabung dan akan dikirim ulang.':'Data online dipakai.')}catch(e){toast(e.message)}},
-  'sync-force':async()=>{closeSheet();Sync.dirty=true;await Sync.push(true);if(Sync.state==='ok')toast('Data HP ini disimpan online.')},
+  'sync-force':async()=>{closeSheet();try{const r=await rpc('jk_backup_get',{p_key:await devKey()},45000);if(r&&r.data){mergeOffline(S,normalize(r.data),Sync.at?Sync.at-600000:0);await Store.set(KEY(),S)}}catch(e){toast('Gagal mengambil data online. Coba lagi saat internet lancar.');return}Sync.dirty=true;await Sync.push(true);if(Sync.state==='ok')toast('Data HP ini disimpan online.')},
   'pass-change':()=>sheet('<div class="hd"><h2>Ganti kata sandi</h2><button class="btn ghost" data-act="close" aria-label="Tutup">'+ico('x')+'</button></div><label class="f">Kata sandi sekarang<input type="password" id="pc-old" autocomplete="current-password"></label><label class="f">Kata sandi baru (min. 6)<input type="password" id="pc-new" autocomplete="new-password"></label><label class="f">Ulangi kata sandi baru<input type="password" id="pc-new2" autocomplete="new-password"></label><button class="btn primary block" data-act="pass-save">Simpan kata sandi</button>'),
   'pass-save':async()=>{const n=$('#pc-new').value;if(n.length<6)return toast('Kata sandi baru minimal 6 karakter.');if(n!==$('#pc-new2').value)return toast('Kedua kata sandi baru tidak sama.');
     try{const r=await rpc('jk_change_pass',{p_key:await devKey(),p_old:$('#pc-old').value,p_new:n});if(!r.ok)return toast(r.error);closeSheet();toast('Kata sandi diganti. Perangkat lain perlu masuk lagi.')}catch(e){if(e.expired)return sessionEnded(e.message);toast(e.message)}},
@@ -4447,20 +4447,31 @@ function conflictSheet(r){
     '<button class="btn primary block" data-act="sync-pull">Pakai data online (terbaru)</button><button class="btn danger block" data-act="sync-force">Timpa dengan data HP ini</button>'+
     '<p class="muted small" style="margin:0">Menimpa membuat perubahan di perangkat lain hilang. Jika ragu, pilih data online.</p>');
 }
-/* transaksi di HP yang belum tersimpan online ikut digabung ke data online (dicocokkan dari nomor struk), beserta pengurangan stoknya */
-function mergeOffline(base,local){
+/* transaksi dari HP lain digabung berdasarkan ID transaksi. Nomor struk yang kembar (dua HP satu cabang) diberi akhiran -2, -3
+   supaya tidak ada penjualan yang terbuang. since: catatan lain (pengeluaran, kas, absen, tutup toko) yang lebih baru dari waktu ini ikut digabung. */
+function mergeOffline(base,local,since){
   const out={data:base,n:0};if(!local||!Array.isArray(local.sales)||!base)return out;
-  const ids=new Set(base.sales.map(x=>x.id)),nos=new Set(base.sales.map(x=>x.no));
-  const extra=local.sales.filter(x=>x&&!ids.has(x.id)&&!(x.no&&nos.has(x.no)));if(!extra.length)return out;
-  const ex=new Set(extra.map(x=>x.no));
-  const hasMv=new Set((base.moves||[]).map(m=>m.ts+'|'+m.pid+'|'+m.ref));
-  const mvs=(local.moves||[]).filter(m=>m&&m.type==='jual'&&m.ref&&[...ex].some(n=>n&&String(m.ref).startsWith(n))&&!hasMv.has(m.ts+'|'+m.pid+'|'+m.ref));
-  base.sales=base.sales.concat(extra);base.moves=(base.moves||[]).concat(mvs);
+  const ids=new Set((base.sales||[]).map(x=>x.id)),nos=new Set((base.sales||[]).map(x=>x.no));
+  const hasMv=new Set((base.moves||[]).map(m=>m.ts+'|'+m.pid+'|'+String(m.ref).replace(/^(\d{6}-\d+)(-\d+)?/,'$1')));
+  const extra=[],mvs=[];
+  local.sales.forEach(x=>{if(!x||ids.has(x.id))return;const s=Object.assign({},x),lama=s.no;
+    if(lama&&nos.has(lama)){const akar=String(lama).replace(/^(\d{6}-\d+)-\d+$/,'$1');let i=2;while(nos.has(akar+'-'+i))i++;s.no=akar+'-'+i}
+    ids.add(s.id);if(s.no)nos.add(s.no);extra.push(s);
+    if(s.void||!lama)return;
+    (local.moves||[]).forEach(m=>{if(!m||m.type!=='jual'||m.ts!==s.ts||!m.ref)return;const r=String(m.ref);if(r!==lama&&!r.startsWith(lama+' '))return;
+      if(s.no===lama&&hasMv.has(m.ts+'|'+m.pid+'|'+r))return;mvs.push(Object.assign({},m,{ref:s.no+r.slice(lama.length)}))})});
+  let lain=0;
+  if(since)['expenses','peti','att','kirim','closings'].forEach(k=>{if(!Array.isArray(local[k]))return;const kunci=r=>r.id||r.ts||r.in,ada=new Set((base[k]||[]).map(kunci));
+    const baru=local[k].filter(r=>r&&(r.ts||r.in||0)>since&&!ada.has(kunci(r)));if(baru.length){base[k]=(base[k]||[]).concat(baru).sort((a,b)=>(a.ts||a.in||0)-(b.ts||b.in||0));lain+=baru.length}});
+  if(!extra.length&&!lain)return out;
+  base.sales=(base.sales||[]).concat(extra).sort((a,b)=>a.ts-b.ts);base.moves=(base.moves||[]).concat(mvs);
   mvs.forEach(m=>{const p=(base.products||[]).find(x=>x.id===m.pid);if(p&&typeof m.qty==='number')p.stock=Math.round((p.stock+m.qty)*10000)/10000});
-  out.n=extra.length;return out}
+  /* nomor berikutnya melanjutkan yang terbesar, agar tidak kembar lagi */
+  if(base.seq&&base.seq.day){const k=base.seq.day.slice(2).replace(/-/g,'')+'-';base.sales.forEach(s=>{if(String(s.no).startsWith(k))base.seq.n=Math.max(base.seq.n||0,parseInt(String(s.no).slice(k.length),10)||0)})}
+  out.n=extra.length+lain;return out}
 async function pullServer(){
   const r=await rpc('jk_backup_get',{p_key:await devKey()},45000);let merged=0;
-  if(r&&r.data){const m=mergeOffline(normalize(r.data),Sync.dirty?S:null);merged=m.n;S=m.data;await Store.set(KEY(),S)}
+  if(r&&r.data){const m=mergeOffline(normalize(r.data),Sync.dirty?S:null,Sync.at?Sync.at-600000:0);merged=m.n;S=m.data;await Store.set(KEY(),S)}
   Sync.rev=r.rev||0;Sync.dirty=false;Sync.at=Date.now();Sync.state='ok';
   if(merged){Sync.touch()}
   await Store.set('jk_rev_'+SESS,Sync.rev);await Store.set('jk_dirty_'+SESS,false);await Store.set('jk_at_'+SESS,Sync.at);
