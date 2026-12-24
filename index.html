@@ -974,7 +974,7 @@ const Store={
 /* ============ data ============ */
 let S=null,SESS=null,ACC=null;
 const SB={url:'https://flwajaadllviewenerya.supabase.co',key:'sb_publishable_1zd0fWLLIKEIABemgeyj6g_3rZssbCq'};
-const APP_VER='jaga-kasir-v211';
+const APP_VER='jaga-kasir-v212';
 const isAcc=()=>typeof SESS==='string'&&SESS.startsWith('acc:');
 const KEY=()=>SESS==='demo'?'jk_state_demo':isAcc()?'jk_state_'+SESS.replace(':','_'):'jk_state';
 const randKey=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
@@ -4566,7 +4566,7 @@ function chatDraw(){const b=$('#chat-box');if(!b||!CHAT)return;const saya=!isBr(
       if(m.tarik)return sek+'<div class="chat-m tarik'+(me?' me':'')+'"><span>🚫 Pesan ditarik</span><small>'+fmtTime(m.ts)+'</small></div>';
       return sek+'<div class="chat-m'+(me?' me':'')+'"'+(me?' data-act="chat-pilih" data-id="'+m.id+'"':'')+'>'+(m.img?'<img src="'+esc(m.img)+'" alt="Foto"'+(me?(CHAT.pilih===m.id?' class="besar"':''):' data-act="chat-zoom"')+'>':'')+(m.body?'<span>'+esc(m.body)+'</span>':'')+'<small>'+fmtTime(m.ts)+(me?(m.read?' <i class="chat-baca">✓✓</i>':' ✓'):'')+'</small></div>'+(me&&CHAT.pilih===m.id?'<div class="chat-aksi"><button class="btn sm" data-act="chat-tarik" data-id="'+m.id+'">Tarik pesan</button><button class="btn ghost sm" data-act="chat-pilih" data-id="'+m.id+'">Batal</button></div>':'')}).join(''):'<div class="chat-kosong">Belum ada pesan.<br>Tulis pesan pertama.</div>';
   if(!CHAT.pilih)b.scrollTop=b.scrollHeight;b.querySelectorAll('img').forEach(i=>i.onload=()=>{b.scrollTop=b.scrollHeight})}
-async function chatLoad(){const c=CHAT;if(c&&c.page&&!$('#view .chat-page')){clearInterval(c.t);CHAT=null;return}if(!c||c.muat||document.hidden)return;c.muat=true;let r=null;
+async function chatLoad(){const c=CHAT;if(c&&!$('#chat-box')){clearInterval(c.t);CHAT=null;return}/* lembar/halaman chat sudah tidak ada: jangan tandai pesan terbaca */if(!c||c.muat||document.hidden)return;c.muat=true;let r=null;
   try{r=await rpc('jk_chat_list',{p_key:await devKey(),p_branch:c.id,p_after:c.last},20000)}catch(e){}
   c.muat=false;if(CHAT!==c)return;
   if(!r||!r.ok){if(!c.ok){const b=$('#chat-box');if(b)b.innerHTML='<div class="chat-kosong">Pesan belum bisa dimuat. Periksa internet.</div>'}return}
@@ -4627,6 +4627,7 @@ async function callPoll(){if(!FX_SENNO()||document.hidden&&!CALL&&!('Notificatio
   try{const r=await rpc('jk_call_poll',{p_key:await devKey(),p_after:CALL_LAST},10000);
     for(const m of (r&&r.ok&&r.items)||[]){CALL_LAST=Math.max(CALL_LAST,m.id);
       if(m.type==='offer'){if(!CALL){const c=CALL={id:m.call,branch:m.branch,st:'masuk',offer:m.data};c.batas=setTimeout(()=>{if(CALL===c)callEnd(false,'Panggilan tidak terjawab.')},40000);callUI()}}
+      else if(CALL&&CALL.id===m.call&&m.type==='diambil'){const d=CALL.pc&&CALL.pc.localDescription;if(CALL.st==='masuk'||(d&&d.sdp!==m.data))callEnd(false,'Diangkat di HP lain.')}
       else if(CALL&&CALL.id===m.call){if(m.type==='end')callEnd(false,'Panggilan berakhir.');else if(m.type==='answer'&&CALL.st==='memanggil'){CALL.st='menyambung';callUI();await CALL.pc.setRemoteDescription({type:'answer',sdp:m.data})}}}}
   catch(e){}CALL_POLLING=false}
 setInterval(callPoll,3000);
